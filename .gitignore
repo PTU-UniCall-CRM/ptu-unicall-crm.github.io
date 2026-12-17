@@ -1,0 +1,11 @@
+.env
+node_modules/
+tests/tw.out.css
+processed_calls.db
+*.jsonl
+
+.env.*
+!.env.example
+.serena/
+__pycache__/
+.venv/

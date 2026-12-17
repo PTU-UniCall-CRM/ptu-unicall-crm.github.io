@@ -1,0 +1,44 @@
+# PTU UniCall SRM: project rules for Claude Code
+
+University admissions CRM + AI call center for PTU (Uzbekistan). Staff: `call_center`, `admissions`, `admin`.
+
+## Files
+- `index.html`: the whole web app (single file, GitHub Pages). **This is the source of truth.** One classic `<script>`; sections are marked with banner comments (`grep -n "UC2-" index.html` lists the 2026 modules: core, actions, views, intel, dialer, analytics, import, shell, nav).
+- `supabase_setup.sql`: schema, RLS, triggers, indexes, `call-audio` bucket. **Must stay idempotent** (run it twice on a scratch Postgres before finishing).
+- `recording_agent.py`: Windows watcher (Gemini analysis, SQLite ledger `processed_calls.db`, retries, rotating JSON logs).
+- `docs/GUIDE.md`: install, use and development guide. `README.md`: short overview. `tests/`: Playwright suites. `test_recording_agent.py`: agent unit tests.
+
+## Hard rules
+1. No TODOs, placeholders or truncated files. Deliver complete files.
+2. Keep `index.html` a single file. Local Demo Mode (no Supabase, no Gemini key) must always work.
+3. Trilingual UZ/RU/EN: every new label, toast, modal, template and AI prompt needs all three. Strings live in the `I18N_V2` dictionary (and older `I18N` / `I18N_EXTRA`); use `t('key', {var})`. Do not hard-code English in new UI.
+4. Keep column names and JSON shapes identical across `supabase_setup.sql`, `recording_agent.py` and `index.html` (call_recordings contract: `call_summary`, `key_objections`, `transcript_segments`, `qa_score`, `qa_breakdown`, `sentiment`, `coaching_tip`, `extracted_next_followup`, `audio_path`; applicants: `lead_score`, `priority`, `phone_status`, `archived`, `merged_into`, `last_contact_at`, `updated_at`). A new applicant column also goes into `NEW_APPLICANT_COLUMNS` (legacy fallback) and, if admissions may write it, into `allowed_admissions_fields` in the trigger.
+5. Security: the browser only has the anon key. Never put the service-role key in the browser. Escape all text with `escapeHtml()`; for values inside inline handlers use `jsArg()`. New UI uses `data-act` event delegation (`CLICK` / `CHANGE` / `INPUT` maps), not inline `onclick`.
+6. Every applicant write goes through `upsertApplicantRecord()` (or `patchApplicant()` to also add a timeline event). Do not write to Supabase or localStorage directly.
+7. DB trigger `enforce_unicall_team_boundaries` is the authority on roles: call center cannot set Contract Sent / Admitted / Rejected or edit admission fields; admissions edit only whitelisted fields; delete is admin-only, so duplicate merge **archives**. Guarded stages route to the Admissions desk. Outreach is logged in `workflow_events`, not `call_history`.
+8. Stage map: DB values `New Application, Contacted, Callback Scheduled, Documents Missing, Docs Submitted, Exam/Interview, Contract Sent, Admitted, Rejected` map to Kanban columns in `PIPELINE_COLUMNS`.
+9. Charts: always `upsertChart` / `destroyCharts` (no leaks). Audio: single `AudioCtl`; stop it when switching applicant or closing the dossier.
+
+## Commands
+```
+npm install
+npx playwright install chromium     # once
+npm test                            # syntax check + 6 browser suites (Demo Mode, 3 languages, cloud-mode simulation)
+npm run test:agent                  # python -m unittest test_recording_agent -v
+npm run serve                       # http://localhost:8080 (or just open index.html)
+```
+Agent: `pip install -r requirements.txt`; copy `.env.example` to `.env`.
+Tests stub the CDNs (Tailwind is compiled by `npm run css`), so they run offline. `tests/lib.js` records any `t()` key that has no translation: suites must report `MISSING []`.
+
+## Definition of done
+`npm test` green; `supabase_setup.sql` run twice with no error on scratch Postgres; agent unit tests pass; UZ/RU/EN parity; no console errors; check a 390px-wide viewport; hostile text (`<img onerror>`) renders inert.
+
+## Known limits / backlog ideas
+- Older screens (dossier field labels, Admissions desk text, funnel board) still show English.
+- Not yet verified against a live Supabase project, live Gemini key or real recordings: do this first.
+- Tailwind is loaded from the CDN; for production compile it and self-host libraries.
+- RLS is role-gated, not column-gated (see GUIDE.md, known limits).
+- Ideas: translate remaining English screens; role-based views for confidential notes; telephony/PBX download integration for the agent; SMS gateway for real delivery tracking; Telegram bot instead of link-based outreach.
+
+## User preference
+Be concise, simplest solution, minimal change, no over-engineering, no greetings or post-answer summaries.

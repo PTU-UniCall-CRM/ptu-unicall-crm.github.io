@@ -1,0 +1,19 @@
+{
+  "name": "ptu-unicall-srm",
+  "private": true,
+  "scripts": {
+    "check": "node -e \"const h=require('fs').readFileSync('index.html','utf8');new (require('vm').Script)(h.slice(h.lastIndexOf('<script>')+8,h.lastIndexOf('</script>')),{filename:'index.html'})\"",
+    "css": "tailwindcss -c tests/tw.config.js -i tests/tw.css -o tests/tw.out.css",
+    "test": "npm run check && npm run css && node tests/smoke.test.js && node tests/workspaces-langs.test.js && node tests/flows.test.js && node tests/cloud-mode.test.js && node tests/palette.test.js && node tests/dialer.test.js",
+    "test:agent": "python -m unittest test_recording_agent -v",
+    "serve": "npx http-server -p 8080 ."
+  },
+  "devDependencies": {
+    "@supabase/supabase-js": "^2",
+    "chart.js": "4.4.7",
+    "lucide": "0.469.0",
+    "playwright": "^1.48.0",
+    "tailwindcss": "^3.4.0",
+    "xlsx": "0.18.5"
+  }
+}
