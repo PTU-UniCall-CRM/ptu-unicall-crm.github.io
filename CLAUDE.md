@@ -6,6 +6,7 @@ University admissions CRM + AI call center for PTU (Uzbekistan). Staff: `call_ce
 - `index.html`: the whole web app (single file, GitHub Pages). **This is the source of truth.** One classic `<script>`; sections are marked with banner comments (`grep -n "UC2-" index.html` lists the 2026 modules: core, actions, views, intel, dialer, analytics, import, shell, nav).
 - `supabase_setup.sql`: schema, RLS, triggers, indexes, `call-audio` bucket. **Must stay idempotent** (run it twice on a scratch Postgres before finishing).
 - `recording_agent.py`: Windows watcher (Gemini analysis, SQLite ledger `processed_calls.db`, retries, rotating JSON logs).
+- `local_server.py`: local-only FastAPI + SQLite backend (`local_srm.db`, same field names as the SQL). `microsip_bridge.py` + `hooks/`: MicroSIP capture. Setup: `INTEGRATION_SETUP.md`.
 - `docs/GUIDE.md`: install, use and development guide. `README.md`: short overview. `tests/`: Playwright suites. `test_recording_agent.py`: agent unit tests.
 
 ## Hard rules

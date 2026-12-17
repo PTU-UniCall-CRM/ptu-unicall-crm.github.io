@@ -9,3 +9,18 @@ processed_calls.db
 .serena/
 __pycache__/
 .venv/
+
+# Local database, logs and call audio: student data never goes to git
+*.db
+*.db-*
+*.log
+*.wav
+*.mp3
+*.m4a
+*.mp4
+*.aac
+*.ogg
+*.flac
+*.webm
+*.mpga
+*.part

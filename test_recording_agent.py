@@ -12,6 +12,7 @@ _TMP = tempfile.mkdtemp(prefix="ptu_agent_test_")
 for _name in ("INCOMING_DIR", "PROCESSED_DIR", "ARCHIVE_DIR", "FAILED_DIR", "LOG_DIR"):
     os.environ[_name] = str(Path(_TMP) / _name.lower())
 os.environ["LEDGER_DB"] = str(Path(_TMP) / "processed_calls.db")
+os.environ["LOCAL_SRM_DB"] = str(Path(_TMP) / "srm.db")
 os.environ["STABLE_POLLS"] = "2"
 os.environ["STABLE_SECONDS"] = "0"
 os.environ["RETRY_BASE_SECONDS"] = "1"

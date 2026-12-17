@@ -2,3 +2,6 @@ google-genai>=1.0.0
 python-dotenv>=1.0.1
 supabase>=2.0.0
 mutagen>=1.47.0
+fastapi>=0.110
+uvicorn>=0.29
+sounddevice>=0.4

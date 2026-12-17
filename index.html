@@ -472,6 +472,21 @@
           </div>
         </div>
 
+        <fieldset class="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
+          <legend class="font-semibold text-emerald-900 px-1" data-i18n="localSectionTitle">Local server (data stays on this PC)</legend>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="cfgLocalUrl" class="block font-semibold text-slate-700 mb-1" data-i18n="localUrlLabel">Local Server URL</label>
+              <input id="cfgLocalUrl" type="url" placeholder="http://127.0.0.1:8000" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+            <div>
+              <label for="cfgLocalToken" class="block font-semibold text-slate-700 mb-1" data-i18n="localTokenLabel">Staff token</label>
+              <input id="cfgLocalToken" type="password" autocomplete="off" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-600" data-i18n="localHint">When both are filled, this is used instead of Supabase.</p>
+        </fieldset>
+
         <div>
           <label class="block font-semibold text-slate-700 mb-1">GEMINI_API_KEY (Google AI Studio — gemini-2.5-flash)</label>
           <input id="cfgGeminiKey" type="password" placeholder="AIzaSy..." class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500" />
@@ -1174,6 +1189,8 @@ function t(key, vars) {
     // =========================================================================
     function getConfig() {
       return {
+        localUrl: localStorage.getItem('unicall_local_url') || '',
+        localToken: localStorage.getItem('unicall_local_token') || '',
         supabaseUrl: localStorage.getItem('unicall_supabase_url') || '',
         supabaseKey: localStorage.getItem('unicall_supabase_key') || '',
         geminiKey: localStorage.getItem('unicall_gemini_key') || '',
@@ -1277,7 +1294,10 @@ function t(key, vars) {
         realtimeChannel = null;
       }
 
-      if (cfg.supabaseUrl && cfg.supabaseKey) {
+      clearInterval(srv.timer);
+      Object.assign(srv, { on: !!(cfg.localUrl && cfg.localToken), url: cfg.localUrl, token: cfg.localToken, real: false, raw: new Map(), sent: new Map() });
+
+      if (!srv.on && cfg.supabaseUrl && cfg.supabaseKey) {
         try {
           supabaseClient = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
             auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
@@ -1355,6 +1375,74 @@ function t(key, vars) {
       setLoginOverlay(false);
       updateStaffSessionUI();
       refreshAllViews();
+      if (srv.on) await startLocalServer();
+    }
+
+    // =========================================================================
+    // LOCAL SERVER (local_server.py + local_srm.db). Same code paths as Demo Mode,
+    // persisted over HTTP. Real records replace the demo data as soon as any exist.
+    // =========================================================================
+    const srv = { on: false, url: '', token: '', real: false, raw: new Map(), sent: new Map(), timer: null };
+
+    async function srvFetch(path, options = {}) {
+      const res = await fetch(srv.url + path, { ...options, headers: { Authorization: 'Bearer ' + srv.token, 'Content-Type': 'application/json' } });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }
+    async function srvPut(table, row) {
+      if (!row.id || String(row.id).startsWith('demo-')) return;
+      const body = JSON.stringify(row), key = table + row.id;
+      if (srv.sent.get(key) === body) return;
+      await srvFetch(`/api/${table}/${encodeURIComponent(row.id)}`, { method: 'PUT', body });
+      srv.sent.set(key, body);
+    }
+    function srvPush(table, rows) {
+      return Promise.all(rows.map(r => srvPut(table, r))).catch(err => showToast(`${t('saveFailed')} ${err.message}`, 'error'));
+    }
+    async function srvPull() {
+      const [apps, calls] = await Promise.all([srvFetch('/api/applicants'), srvFetch('/api/calls')]);
+      if (!srv.real && (apps.length || calls.length)) {
+        srv.real = true;
+        applicants = [];
+        callRecordings = [];
+        scheduleRefresh();
+      }
+      const changed = (table, row) => {
+        const json = JSON.stringify(row), key = table + row.id;
+        if (srv.raw.get(key) === json) return false;
+        srv.raw.set(key, json);
+        return true;
+      };
+      for (const row of apps) {
+        if (!changed('applicants', row)) continue;
+        handleRealtimeApplicantChange({ eventType: 'UPDATE', new: row });
+        if (!row.archived) srv.sent.set('applicants' + row.id, JSON.stringify(ensureApplicantWorkflow(row)));
+      }
+      let newCalls = false;
+      for (const row of calls) {
+        if (!changed('calls', row)) continue;
+        newCalls = true;
+        srv.sent.set('calls' + row.id, JSON.stringify(row));
+        const i = callRecordings.findIndex(r => r.id === row.id || r.source_hash === row.source_hash);
+        if (i >= 0) callRecordings[i] = row; else callRecordings.unshift(row);
+      }
+      if (newCalls) {
+        callRecordings.sort((a, b) => new Date(b.processed_at || 0) - new Date(a.processed_at || 0));
+        rebuildRecIndex();
+        scheduleRefresh();
+      }
+    }
+    async function startLocalServer() {
+      const badge = document.getElementById('connectionBadge'), badgeText = document.getElementById('connectionText');
+      const poll = async () => {
+        let ok = true;
+        try { await srvPull(); }
+        catch (err) { ok = false; console.warn('Local server:', err.message); }
+        badge.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${ok ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30' : 'bg-rose-500/20 text-rose-300 border-rose-400/30'}`;
+        badgeText.textContent = t(ok ? 'localLive' : 'localOffline');
+      };
+      await poll();
+      srv.timer = setInterval(poll, 5000);
     }
 
     async function loadCloudCallRecordings() {
@@ -1385,7 +1473,12 @@ function t(key, vars) {
     
 
     function persistLocalDemo() {
+      if (srv.on) { srvPush('applicants', applicants); return; }
       localStorage.setItem('unicall_demo_applicants', JSON.stringify(applicants));
+    }
+    function persistRecordings() {
+      if (srv.on) { srvPush('calls', callRecordings); return; }
+      localStorage.setItem('unicall_demo_call_recordings', JSON.stringify(callRecordings));
     }
 
     
@@ -1964,6 +2057,8 @@ ${combinedNotes}`;
     // =========================================================================
     function openSettingsModal() {
       const cfg = getConfig();
+      document.getElementById('cfgLocalUrl').value = cfg.localUrl;
+      document.getElementById('cfgLocalToken').value = cfg.localToken;
       document.getElementById('cfgSupabaseUrl').value = cfg.supabaseUrl;
       document.getElementById('cfgSupabaseKey').value = cfg.supabaseKey;
       document.getElementById('cfgGeminiKey').value = cfg.geminiKey;
@@ -2002,6 +2097,8 @@ ${combinedNotes}`;
       const geminiKey = document.getElementById('cfgGeminiKey').value.trim();
       const kb = document.getElementById('cfgKnowledgeBase').value.trim() || DEFAULT_KB;
 
+      localStorage.setItem('unicall_local_url', document.getElementById('cfgLocalUrl').value.trim().replace(/\/+$/, ''));
+      localStorage.setItem('unicall_local_token', document.getElementById('cfgLocalToken').value.trim());
       localStorage.setItem('unicall_supabase_url', supabaseUrl);
       localStorage.setItem('unicall_supabase_key', supabaseKey);
       localStorage.setItem('unicall_gemini_key', geminiKey);
@@ -2031,7 +2128,7 @@ ${combinedNotes}`;
     function resetDemoData() {
       const fresh = getDefaultDemoApplicants();
       localStorage.setItem('unicall_demo_applicants', JSON.stringify(fresh));
-      if (!supabaseClient) {
+      if (!supabaseClient && !srv.on) {
         for (const k of ['unicall_demo_call_recordings', 'unicall_demo_recs_seeded', 'unicall_demo_archived']) localStorage.removeItem(k);
         callRecordings = uc2SeedDemoRecordings([]);
         applicants = fresh.map(ensureApplicantWorkflow);
@@ -2482,6 +2579,7 @@ ${combinedNotes}`;
 
     async function refreshCallRecordingData() {
       if (supabaseClient) await loadCloudCallRecordings();
+      else if (srv.on) await srvPull().catch(err => showToast(`${t('localOffline')}: ${err.message}`, 'error'));
       else { try { callRecordings = JSON.parse(localStorage.getItem('unicall_demo_call_recordings') || '[]'); } catch (e) { callRecordings = []; } }
       renderRecordingReports();
       renderSystemInsights();
@@ -2857,6 +2955,7 @@ ${combinedNotes}`;
         id: r.id || r.source_hash, qa, qaDims: ['greeting', 'needs_discovery', 'kb_accuracy', 'objection_handling', 'next_step'].map(k => ({ key: k, value: num(qaObj[k]), note: txt(qaObj.notes?.[k]) })),
         sentiment: r.sentiment || an.sentiment || '', lang: r.detected_language || an.detected_language || '',
         program: txt(r.detected_program || an.detected_program || an.programme_interest), objections, segments,
+        atRisk: qaObj.at_risk === true, riskReason: txt(qaObj.risk_reason), recovery: txt(qaObj.recovery_script),
         summary: txt(cs.text || r.summary || an.summary), bullets: Array.isArray(cs.bullets) ? cs.bullets.map(txt) : [],
         coaching: txt(r.coaching_tip || an.coaching_tip || (an.call_quality?.coaching_feedback || [])[0]),
         followup: (r.extracted_next_followup && Object.keys(r.extracted_next_followup).length ? r.extracted_next_followup : an.extracted_next_followup) || {},
@@ -2938,6 +3037,14 @@ ${combinedNotes}`;
     // I18N V2 — keys for the 2026 upgrade (generated, UZ/RU/EN parity enforced at build time)
     const I18N_V2 = {
  "en": {
+  "localSectionTitle": "Local server (data stays on this PC)",
+  "localUrlLabel": "Local Server URL",
+  "localTokenLabel": "Staff token",
+  "localHint": "When both are filled, this is used instead of Supabase. Demo data is hidden once the server has records.",
+  "localLive": "Local Server · Live",
+  "localOffline": "Local server offline",
+  "atRiskLead": "At-risk lost lead",
+  "recoveryTip": "Recovery script",
   "stage_new_application": "New Lead",
   "stage_contacted": "Contacted",
   "stage_callback_scheduled": "Callback Scheduled",
@@ -3278,6 +3385,14 @@ ${combinedNotes}`;
   "xlsxMissing": "Excel library is not loaded (check your connection)."
  },
  "ru": {
+  "localSectionTitle": "Локальный сервер (данные остаются на этом ПК)",
+  "localUrlLabel": "Адрес локального сервера",
+  "localTokenLabel": "Токен сотрудника",
+  "localHint": "Если заполнены оба поля, используется вместо Supabase. Демо-данные скрываются, когда на сервере есть записи.",
+  "localLive": "Локальный сервер · Онлайн",
+  "localOffline": "Локальный сервер недоступен",
+  "atRiskLead": "Лид под угрозой потери",
+  "recoveryTip": "Скрипт возврата",
   "stage_new_application": "Новая заявка",
   "stage_contacted": "Связались",
   "stage_callback_scheduled": "Назначен перезвон",
@@ -3618,6 +3733,14 @@ ${combinedNotes}`;
   "xlsxMissing": "Библиотека Excel не загружена (проверьте сеть)."
  },
  "uz": {
+  "localSectionTitle": "Lokal server (ma’lumotlar shu kompyuterda qoladi)",
+  "localUrlLabel": "Lokal server manzili",
+  "localTokenLabel": "Xodim tokeni",
+  "localHint": "Ikkalasi to‘ldirilsa, Supabase o‘rniga shu ishlatiladi. Serverda yozuvlar paydo bo‘lgach, demo ma’lumotlar yashiriladi.",
+  "localLive": "Lokal server · Ulangan",
+  "localOffline": "Lokal server ishlamayapti",
+  "atRiskLead": "Yo‘qotilish xavfidagi nomzod",
+  "recoveryTip": "Qaytarish skripti",
   "stage_new_application": "Yangi ariza",
   "stage_contacted": "Bog‘lanildi",
   "stage_callback_scheduled": "Qayta qo‘ng‘iroq belgilandi",
@@ -4285,7 +4408,7 @@ ${combinedNotes}`;
             localStorage.setItem('unicall_demo_archived', JSON.stringify(arch));
           }
         }
-        if (!supabaseClient) localStorage.setItem('unicall_demo_call_recordings', JSON.stringify(callRecordings));
+        if (!supabaseClient) persistRecordings();
         persistIfDemo();
         showToast(t('mergeDone', { name: fullName(saved) }), 'success');
         rebuildRecIndex();
@@ -4692,6 +4815,7 @@ ${combinedNotes}`;
           <div class="rounded-lg bg-purple-50/60 border border-purple-200 p-2.5 text-xs text-slate-800 space-y-1"><div class="font-bold text-purple-900 text-[11px]">${escapeHtml(t('callSummary'))}</div><p>${escapeHtml(v.summary || '—')}</p>${v.bullets.length ? `<ul class="list-disc pl-4 text-[11px] space-y-0.5">${v.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}</ul>` : ''}</div>
           ${objChips ? `<div><div class="text-[10px] font-bold text-slate-500 mb-1">${escapeHtml(t('keyObjections'))}</div><div class="flex flex-wrap gap-1.5">${objChips}</div></div>` : ''}
           <div><div class="text-[10px] font-bold text-slate-500 mb-1">${escapeHtml(t('qaBreakdown'))}</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">${v.qaDims.map(d => qaBarHtml(t('qa_' + d.key), d.value, d.note)).join('')}</div></div>
+          ${v.atRisk ? `<div class="rounded-lg bg-rose-50 border border-rose-300 p-2.5 text-[11px] text-rose-900"><b>⚠ ${escapeHtml(t('atRiskLead'))}</b>${v.riskReason ? ` — ${escapeHtml(v.riskReason)}` : ''}${v.recovery ? `<p class="mt-1"><b>${escapeHtml(t('recoveryTip'))}:</b> ${escapeHtml(v.recovery)}</p>` : ''}</div>` : ''}
           ${v.coaching ? `<div class="rounded-lg bg-indigo-50 border border-indigo-200 p-2.5 text-[11px] text-indigo-900"><b>💡 ${escapeHtml(t('coachingTip'))}:</b> ${escapeHtml(v.coaching)}</div>` : ''}
           ${hasFu ? `<div class="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-[11px] text-amber-900 flex flex-wrap items-center justify-between gap-2"><span><b>${escapeHtml(t('suggestedFollowup'))}:</b> ${fu.callback_at ? escapeHtml(fmtDateTime(fu.callback_at)) : escapeHtml(fu.when_text || '')}${fu.suggested_stage ? ' · ' + escapeHtml(stageLabel(fu.suggested_stage)) : ''}${fu.action ? ' — ' + escapeHtml(fu.action) : ''}</span>${(fu.callback_at || fu.suggested_stage) ? `<button type="button" data-act="applyFollowup" data-rec="${escapeHtml(key)}" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold">${escapeHtml(t('applySuggestion'))}</button>` : ''}</div>` : ''}
           <div class="rounded-lg border border-slate-200 p-2.5 space-y-2">
@@ -6040,7 +6164,7 @@ ${q}`;
           } else {
             const i = callRecordings.findIndex(r => r.source_hash === row.source_hash);
             if (i >= 0) callRecordings[i] = { ...callRecordings[i], ...row, id: callRecordings[i].id }; else callRecordings.unshift(row);
-            localStorage.setItem('unicall_demo_call_recordings', JSON.stringify(callRecordings));
+            persistRecordings();
           }
           ok++;
         } catch (err) { showToast(`${t('importFailed')} ${file.name}: ${err.message}`, 'error'); }
@@ -6306,6 +6430,7 @@ ${q}`;
       if (!supabaseClient) {
         if (!record.id) record.id = 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
         record.updated_at = new Date().toISOString();
+        if (srv.on) await srvPut('applicants', record); // also covers archived merge records
         const out = sync(record);
         persistLocalDemo();
         return out;

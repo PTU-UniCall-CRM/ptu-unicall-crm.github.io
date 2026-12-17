@@ -1,0 +1,342 @@
+"""Local-only PTU UniCall backend: FastAPI + SQLite (local_srm.db) on http://127.0.0.1:8000.
+
+    python local_server.py
+
+The storage functions are also used directly by recording_agent.py. Student data stays in the
+SQLite file; the only outbound call here is the optional Meta Graph API lead download.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import json
+import os
+import re
+import secrets
+import sqlite3
+import sys
+import urllib.request
+import uuid
+from contextlib import contextmanager
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any, Literal
+
+from dotenv import load_dotenv
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+
+ROOT = Path(__file__).resolve().parent
+load_dotenv(ROOT / ".env")
+
+PORT = 8000
+MAX_BODY_BYTES = 2 * 1024 * 1024
+TABLES = ("applicants", "calls")
+CLOSED_STAGES = ("Admitted", "Rejected")
+# Lists that only grow: a browser saving an older copy must not drop what the agent or webhook added.
+APPEND_ONLY = ("workflow_events", "workflow_tasks", "call_history")
+
+
+def env(name: str) -> str:
+    value = os.getenv(name, "").strip()
+    return "" if value.startswith("replace_with") else value
+
+
+def db_path() -> Path:
+    return Path(env("LOCAL_SRM_DB") or ROOT / "local_srm.db")
+
+
+def utc_now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def normalize_phone(value: str) -> str:
+    """Digits only, same rule as the web app: 9 local Uzbek digits get the 998 prefix."""
+    digits = re.sub(r"\D", "", str(value or ""))
+    if digits.startswith("00"):
+        digits = digits[2:]
+    if len(digits) == 10 and digits.startswith(("0", "8")):
+        digits = digits[1:]
+    if len(digits) == 9:
+        digits = "998" + digits
+    return digits
+
+
+# ---------------------------------------------------------------------------
+# Storage: one JSON document per row, same field names as supabase_setup.sql
+# ---------------------------------------------------------------------------
+@contextmanager
+def store():
+    """One write-locked transaction, so two deliveries of the same lead cannot both insert."""
+    conn = sqlite3.connect(str(db_path()), timeout=30, isolation_level=None)
+    try:
+        conn.execute("PRAGMA journal_mode=WAL")
+        for table in TABLES:
+            conn.execute(f"create table if not exists {table} (id text primary key, data text not null)")
+        conn.execute("create index if not exists applicants_phone on applicants (json_extract(data, '$.normalized_phone'))")
+        conn.execute("begin immediate")
+        try:
+            yield conn
+        except BaseException:
+            conn.execute("rollback")
+            raise
+        conn.execute("commit")
+    finally:
+        conn.close()
+
+
+def _rows(conn: sqlite3.Connection, table: str, where: str = "", args: tuple = ()) -> list[dict[str, Any]]:
+    return [json.loads(row[0]) for row in conn.execute(f"select data from {table} {where}", args)]
+
+
+def _write(conn: sqlite3.Connection, table: str, row: dict[str, Any]) -> None:
+    conn.execute(f"insert or replace into {table} (id, data) values (?, ?)", (row["id"], json.dumps(row, ensure_ascii=False)))
+
+
+def _merge(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
+    merged = {**old, **new}
+    for key in APPEND_ONLY:
+        incoming = list(new.get(key) or [])
+        seen = {item.get("id") for item in incoming if isinstance(item, dict)}
+        missed = [item for item in old.get(key) or [] if isinstance(item, dict) and item.get("id") not in seen]
+        if missed:
+            merged[key] = incoming + missed
+    return merged
+
+
+def list_rows(table: str) -> list[dict[str, Any]]:
+    with store() as conn:
+        return _rows(conn, table)
+
+
+def put_row(table: str, row: dict[str, Any]) -> dict[str, Any]:
+    with store() as conn:
+        old = _rows(conn, table, "where id = ?", (row["id"],))
+        if old and table == "applicants":
+            row = _merge(old[0], row)
+        row.setdefault("created_at", utc_now())
+        _write(conn, table, row)
+    return row
+
+
+def delete_row(table: str, row_id: str) -> None:
+    with store() as conn:
+        conn.execute(f"delete from {table} where id = ?", (row_id,))
+
+
+def put_call(record: dict[str, Any]) -> None:
+    """Insert or update a call recording, keyed by the audio file's hash."""
+    with store() as conn:
+        old = _rows(conn, "calls", "where json_extract(data, '$.source_hash') = ?", (record["source_hash"],))
+        row_id = old[0]["id"] if old else "rec-" + record["source_hash"][:24]
+        _write(conn, "calls", {**(old[0] if old else {}), **record, "id": row_id})
+
+
+def find_applicant(phone: str = "", codes: list[str] | None = None) -> dict[str, Any] | None:
+    """Exact, unambiguous, non-archived match by applicant ID, else by phone."""
+    with store() as conn:
+        found: list[dict[str, Any]] = []
+        if codes:
+            marks = ",".join("?" * len(codes))
+            found = _rows(conn, "applicants", f"where json_extract(data, '$.applicant_id') in ({marks})", tuple(codes))
+        phone = normalize_phone(phone)
+        if not found and len(phone) >= 9:
+            found = _rows(conn, "applicants", "where json_extract(data, '$.normalized_phone') = ?", (phone,))
+    found = [row for row in found if not row.get("archived")]
+    return found[0] if len(found) == 1 else None
+
+
+def upsert_lead(phone: str, *, name: str = "", last_name: str = "", faculty: str = "", email: str = "",
+                source: str = "", note: str = "", event_id: str = "", priority: str = "Normal") -> tuple[dict[str, Any], bool]:
+    """Find-or-create by phone. Returns (row, created). Existing data is never overwritten."""
+    digits = normalize_phone(phone)
+    if not 11 <= len(digits) <= 15:
+        raise ValueError("Invalid phone number")
+    event = {
+        "id": event_id or f"lead-{uuid.uuid4()}", "timestamp": utc_now(), "actor": source or "Integration",
+        "team": "call_center", "kind": "lead", "action": "Inbound lead", "note": note[:1000],
+    }
+    fields = {"name": name[:100], "last_name": last_name[:100], "faculty_type": faculty[:200],
+              "email_address": email[:200], "know_us": source[:100]}
+    with store() as conn:
+        matches = sorted(_rows(conn, "applicants", "where json_extract(data, '$.normalized_phone') = ?", (digits,)),
+                         key=lambda row: (bool(row.get("archived")), str(row.get("created_at") or "")))
+        row = matches[0] if matches else None
+        if row and row.get("archived") and row.get("merged_into"):
+            row = (_rows(conn, "applicants", "where id = ?", (row["merged_into"],)) or [row])[0]
+        if row is None:
+            prefix = "IG-" if source.lower().startswith("instagram") else "TEL-"
+            row = {
+                "id": str(uuid.uuid4()), "applicant_id": prefix + uuid.uuid4().hex[:10].upper(),
+                "created_at": utc_now(), "updated_at": utc_now(),
+                "application_date": datetime.now(timezone(timedelta(hours=5))).date().isoformat(),
+                "phone_number": "+" + digits, "normalized_phone": digits, "source": source[:100],
+                "comment": note[:1000], "priority": priority, "stage": "New Application",
+                "call_history": [], "workflow_events": [event], **fields,
+            }
+            _write(conn, "applicants", row)
+            return row, True
+        events = row.get("workflow_events") or []
+        if event_id and not any(item.get("id") == event_id for item in events):
+            row["workflow_events"] = [event, *events]
+            for key, value in fields.items():
+                row[key] = row.get(key) or value
+            if priority == "High" and row.get("priority", "Normal") in ("Normal", "Low") and row.get("stage") not in CLOSED_STAGES:
+                row["priority"] = "High"
+            row["updated_at"] = utc_now()
+            _write(conn, "applicants", row)
+        return row, False
+
+
+# ---------------------------------------------------------------------------
+# HTTP API
+# ---------------------------------------------------------------------------
+app = FastAPI(title="PTU UniCall local server", docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@app.middleware("http")
+async def local_only(request: Request, call_next):
+    """A tunnel may reach the webhook only; everything else must come from this PC (also blocks DNS rebinding)."""
+    host = request.headers.get("host", "").split(":")[0]
+    tunnelled = "cf-connecting-ip" in request.headers or "x-forwarded-for" in request.headers
+    if request.url.path != "/webhook/instagram" and (tunnelled or host not in ("127.0.0.1", "localhost")):
+        return JSONResponse({"detail": "Not Found"}, status_code=404)
+    return await call_next(request)
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["https://ptu-unicall-srm.github.io", "http://localhost:8080", "http://127.0.0.1:8080"],
+    allow_methods=["GET", "PUT", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+
+def staff(authorization: str = Header("")) -> None:
+    token = env("LOCAL_API_TOKEN")
+    if len(token) < 16 or not hmac.compare_digest(authorization.encode(), f"Bearer {token}".encode()):
+        raise HTTPException(401, "Invalid staff token")
+
+
+async def json_body(request: Request) -> tuple[bytes, dict[str, Any]]:
+    raw = bytearray()
+    async for chunk in request.stream():
+        raw += chunk
+        if len(raw) > MAX_BODY_BYTES:
+            raise HTTPException(413, "Body too large")
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        raise HTTPException(400, "Invalid JSON") from None
+    if not isinstance(data, dict):
+        raise HTTPException(400, "Expected a JSON object")
+    return bytes(raw), data
+
+
+@app.get("/")
+def index() -> FileResponse:
+    return FileResponse(ROOT / "index.html")  # only this file: the folder also holds .env and the database
+
+
+@app.get("/api/{table}", dependencies=[Depends(staff)])
+def read(table: Literal["applicants", "calls"]):
+    return list_rows(table)
+
+
+@app.put("/api/{table}/{row_id}", dependencies=[Depends(staff)])
+async def write(table: Literal["applicants", "calls"], row_id: str, request: Request):
+    _, row = await json_body(request)
+    return put_row(table, {**row, "id": row_id})
+
+
+@app.delete("/api/{table}/{row_id}", dependencies=[Depends(staff)])
+def remove(table: Literal["applicants", "calls"], row_id: str):
+    delete_row(table, row_id)
+    return {"deleted": row_id}
+
+
+# ---------------------------------------------------------------------------
+# Instagram / Meta Lead Ads
+# ---------------------------------------------------------------------------
+@app.get("/webhook/instagram")
+def verify(request: Request):
+    query = request.query_params
+    token = env("META_VERIFY_TOKEN")
+    if token and query.get("hub.mode") == "subscribe" and hmac.compare_digest(query.get("hub.verify_token", "").encode(), token.encode()):
+        return PlainTextResponse(query.get("hub.challenge", ""))
+    raise HTTPException(403, "Verification failed")
+
+
+def authentic(raw: bytes, signature: str, shared: str) -> bool:
+    """Meta signs the body with the app secret; Make / Power Automate send a shared secret header."""
+    app_secret, secret = env("META_APP_SECRET"), env("WEBHOOK_SHARED_SECRET")
+    if signature and app_secret:
+        expected = "sha256=" + hmac.new(app_secret.encode(), raw, hashlib.sha256).hexdigest()
+        return hmac.compare_digest(signature.encode(), expected.encode())
+    return bool(secret and shared) and hmac.compare_digest(shared.encode(), secret.encode())
+
+
+def fetch_meta_lead(lead_id: str) -> dict[str, Any]:
+    """Meta only sends a lead ID; the answers are downloaded with the page token."""
+    request = urllib.request.Request(
+        f"https://graph.facebook.com/{env('META_GRAPH_VERSION') or 'v21.0'}/{lead_id}?fields=field_data,ad_name,campaign_name",
+        headers={"Authorization": "Bearer " + env("META_PAGE_ACCESS_TOKEN")},
+    )
+    with urllib.request.urlopen(request, timeout=15) as response:
+        data = json.load(response)
+    answers = {str(f.get("name", "")).lower(): str((f.get("values") or [""])[0]) for f in data.get("field_data") or []}
+    return {**answers, "ad_name": data.get("ad_name", ""), "campaign_name": data.get("campaign_name", ""), "lead_id": lead_id}
+
+
+def save_instagram_lead(lead: dict[str, Any]) -> bool:
+    """Returns False for a lead without a usable phone (retrying would never help)."""
+    def pick(*names: str) -> str:
+        return next((str(lead[key]).strip() for name in names for key in lead if name in key.lower() and lead[key]), "")
+
+    name, last_name = str(lead.get("first_name") or "").strip(), str(lead.get("last_name") or "").strip()
+    if not name:
+        name, _, last_name = str(lead.get("full_name") or "").strip().partition(" ")
+    note = " | ".join(f"{label}: {lead[key]}" for label, key in (("Ad", "ad_name"), ("Campaign", "campaign_name")) if lead.get(key))
+    lead_id = str(lead.get("lead_id") or "")
+    try:
+        upsert_lead(
+            pick("phone"), name=name, last_name=last_name, faculty=pick("faculty", "program", "yo‘nalish", "направ"),
+            email=pick("email"), source="Instagram Ads", note=note, priority="High",
+            event_id="ig-" + (lead_id or hashlib.sha256(json.dumps(lead, sort_keys=True).encode()).hexdigest()[:24]),
+        )
+    except ValueError:
+        print("Instagram lead skipped: no valid phone number.", file=sys.stderr)
+        return False
+    return True
+
+
+@app.post("/webhook/instagram")
+async def instagram(request: Request):
+    raw, payload = await json_body(request)
+    if not authentic(raw, request.headers.get("x-hub-signature-256", ""), request.headers.get("x-webhook-secret", "")):
+        raise HTTPException(401, "Bad signature")
+    if payload.get("object") != "page":
+        return {"saved": int(save_instagram_lead(payload))}
+    saved = 0
+    for entry in payload.get("entry") or []:
+        for change in entry.get("changes") or []:
+            lead_id = str((change.get("value") or {}).get("leadgen_id") or "")
+            if change.get("field") == "leadgen" and lead_id.isdigit():
+                try:
+                    lead = fetch_meta_lead(lead_id)
+                except OSError as exc:
+                    print(f"Meta lead download failed, Meta will retry: {exc}", file=sys.stderr)
+                    raise HTTPException(502, "Lead download failed") from None
+                saved += save_instagram_lead(lead)
+    return {"saved": saved}
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    if len(env("LOCAL_API_TOKEN")) < 16:
+        sys.exit(f"Add this line to .env, then start again:\nLOCAL_API_TOKEN={secrets.token_urlsafe(24)}")
+    options: dict[str, Any] = {"log_config": None} if sys.stdout is None else {}  # pythonw has no console
+    uvicorn.run(app, host="127.0.0.1", port=PORT, proxy_headers=False, **options)

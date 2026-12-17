@@ -43,6 +43,8 @@ from pathlib import Path
 from typing import Any, Callable, TypeVar
 
 from dotenv import load_dotenv
+
+import local_server as local_db
 from google import genai
 from google.genai import types
 
@@ -103,6 +105,10 @@ GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
 GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
 SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
+# Local mode writes to local_srm.db instead of Supabase. Default unless a Supabase project is configured.
+LOCAL_SRM = _env_bool("LOCAL_SRM", not SUPABASE_URL or "YOUR_PROJECT" in SUPABASE_URL)
+# Set by microsip_bridge.py: (path, recorded_at) -> real caller-ID number or "".
+CALLER_ID: Callable[[Path, datetime], str] | None = None
 SUPPORTED = {".wav", ".mp3", ".m4a", ".mp4", ".aac", ".ogg", ".flac", ".webm", ".mpga"}
 MIME_BY_EXT = {
     ".wav": "audio/wav", ".mp3": "audio/mpeg", ".m4a": "audio/mp4",
@@ -239,7 +245,10 @@ Required JSON structure:
       "kb_accuracy": "one short observable reason",
       "objection_handling": "one short observable reason",
       "next_step": "one short observable reason"
-    }
+    },
+    "at_risk": false,
+    "risk_reason": "why PTU may lose this applicant, in the call language, or empty string",
+    "recovery_script": "exact words the operator should say on the callback, in the call language (UZ, RU or EN), or empty string"
   },
   "coaching_tip": "ONE specific, respectful, actionable coaching tip for the operator, in the call language",
   "extracted_next_followup": {
@@ -295,14 +304,20 @@ Required JSON structure:
   ]
 }
 
-QA scoring rules (each dimension 0-100):
-- greeting: the operator greets, names PTU and themselves, and is polite and clear.
-- needs_discovery: the operator asks about programme, English level/IELTS, documents, timing and motivation.
-- kb_accuracy: every fee, scholarship, IELTS requirement, deadline, document list or programme claim is checked against the
-  Knowledge Base below. Correct claims score high; contradictions with the Knowledge Base score low; claims that cannot be
-  verified from the Knowledge Base are flagged in compliance_and_risk_flags as "requires verification" and are not declared wrong.
-- objection_handling: objections are acknowledged, answered with facts from the Knowledge Base and checked for resolution.
-- next_step: the call ends with one clear, time-bound next step (callback time, documents to send, deadline).
+Lead-Saving Quality scoring rules: five sales steps, each 0-100.
+- greeting (Greeting & Rapport): the operator greets, names PTU and themselves, is warm and clear, and uses the caller's language.
+- needs_discovery (Needs & IELTS/Program Discovery): asks about programme, English level/IELTS, documents, timing and motivation.
+- kb_accuracy (Accurate PTU Answers): every fee, scholarship, IELTS requirement, deadline, document list or programme claim is
+  checked against the Knowledge Base below. Correct claims score high; contradictions score low; claims that cannot be verified
+  are flagged in compliance_and_risk_flags as "requires verification" and are not declared wrong.
+- objection_handling (Objection Handling & Value Framing): each objection is acknowledged, answered with Knowledge Base facts,
+  framed around the value to this applicant, and checked for resolution.
+- next_step (Next-Step Commitment / Callback Lock): ends with a next step the applicant agreed to, with a date and time.
+
+Set at_risk to true when a real conversation leaves PTU likely to lose the applicant: an unresolved objection, a hesitant or
+frustrated caller, or no agreed next step. Then fill risk_reason and a recovery_script of 2-4 sentences that uses only
+Knowledge Base facts, answers that exact concern and asks for a specific callback time.
+
 Do not reward unsupported promises. Be fair: a short or poor-quality recording may not support a reliable score; say so in
 coaching_tip. Never invent timestamps: use 0.0 when timing cannot be determined. If the call has no real conversation
 (voicemail, silence), return empty arrays and score every dimension 0.
@@ -340,16 +355,7 @@ def normalize_id(value: str) -> str:
     return re.sub(r"\s+", "", re.sub(r"^id[\s:#-]*", "", str(value or "").strip(), flags=re.I)).lower()
 
 
-def normalize_phone(value: str) -> str:
-    """Digits only, same rule as the web app: 9 local Uzbek digits get the 998 prefix."""
-    digits = re.sub(r"\D", "", str(value or ""))
-    if digits.startswith("00"):
-        digits = digits[2:]
-    if len(digits) == 10 and digits.startswith(("0", "8")):
-        digits = digits[1:]
-    if len(digits) == 9:
-        digits = "998" + digits
-    return digits
+normalize_phone = local_db.normalize_phone
 
 
 def atomic_write_text(path: Path, content: str) -> None:
@@ -618,14 +624,15 @@ def recorded_at_for(path: Path) -> datetime:
 
 
 def operator_from_filename(path: Path) -> str:
+    fallback = os.getenv("OPERATOR_NAME", "").strip()  # one operator per workstation
     if not OPERATOR_FILENAME_REGEX:
-        return ""
+        return fallback
     try:
         match = re.search(OPERATOR_FILENAME_REGEX, path.stem)
     except re.error:
         log.warning("OPERATOR_FILENAME_REGEX is not a valid regular expression; ignoring it.")
         return ""
-    return (match.group("operator").strip() if match and "operator" in match.groupdict() and match.group("operator") else "")
+    return (match.group("operator").strip() if match and "operator" in match.groupdict() and match.group("operator") else fallback)
 
 
 def _gemini_state_name(uploaded: Any) -> str:
@@ -835,6 +842,14 @@ def normalize_followup(raw: Any, recorded_at: datetime) -> dict[str, Any]:
     }
 
 
+def lead_at_risk(breakdown: dict[str, int], total: int, sentiment: str, objections: list[dict[str, Any]], model_flag: bool) -> bool:
+    """All-zero scores mean there was no conversation."""
+    if not any(breakdown.values()):
+        return False
+    unresolved = any(not item["handled"] for item in objections)
+    return model_flag or total < 60 or breakdown["next_step"] < 50 or (unresolved and sentiment in ("Hesitant", "Frustrated"))
+
+
 def normalize_analysis(analysis: dict[str, Any], recorded_at: datetime, measured_duration: float | None = None) -> dict[str, Any]:
     """Return the analysis with the canonical 2026 keys guaranteed (and legacy keys kept)."""
     result = dict(analysis)
@@ -880,6 +895,9 @@ def normalize_analysis(analysis: dict[str, Any], recorded_at: datetime, measured
         "total": total,
         **breakdown,
         "notes": {dimension: str(notes_raw.get(dimension) or "").strip() for dimension in QA_WEIGHTS},
+        "at_risk": lead_at_risk(breakdown, total, result["sentiment"], objections, qa_raw.get("at_risk") is True),
+        "risk_reason": str(qa_raw.get("risk_reason") or "").strip(),
+        "recovery_script": str(qa_raw.get("recovery_script") or "").strip(),
     }
 
     quality = result.get("call_quality") if isinstance(result.get("call_quality"), dict) else {}
@@ -971,7 +989,7 @@ def build_markdown(report: dict[str, Any]) -> str:
 
 
 def connect_supabase():
-    if not (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY):
+    if LOCAL_SRM or not (SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY):
         return None
     if "YOUR_PROJECT" in SUPABASE_URL or "replace_with" in SUPABASE_SERVICE_ROLE_KEY:
         return None
@@ -987,6 +1005,10 @@ def match_applicant(db, reference: dict[str, Any]) -> tuple[dict[str, Any] | Non
     phone = normalize_phone(reference.get("phone_number") or "")
     columns = "id,applicant_id,name,last_name,normalized_phone,operator_name,call_history,workflow_tasks,workflow_events,workflow_owner,last_contact_at"
     candidates: list[dict[str, Any]] = []
+    if db is None and LOCAL_SRM:
+        codes = [code, f"ID {normalize_id(code)}", normalize_id(code)] if code else []
+        found = local_db.find_applicant(phone, codes)
+        return found, code or (found or {}).get("applicant_id", ""), phone
     if db and code:
         code_norm = normalize_id(code)
         code_options = list(dict.fromkeys([code, f"ID {code_norm}", code_norm]))
@@ -1083,6 +1105,10 @@ def build_recording_record(report: dict[str, Any], analysis: dict[str, Any], app
 
 
 def upsert_recording(db, record: dict[str, Any]) -> None:
+    if db is None:
+        local_db.put_call(record)
+        return
+
     def write(payload: dict[str, Any]) -> None:
         db.table("call_recordings").upsert(payload, on_conflict="source_hash").execute()
 
@@ -1100,10 +1126,15 @@ def upsert_recording(db, record: dict[str, Any]) -> None:
 def sync_to_supabase(db, report: dict[str, Any], analysis: dict[str, Any], audio_path: str = "", audio_size: int = 0) -> str:
     """Write the recording row, link it to an applicant and create reviewable follow-up tasks.
     Returns the audio object path (possibly empty)."""
-    if not db:
+    if not (db or LOCAL_SRM):
         return audio_path
     ref = report.get("applicant_match") or {}
     applicant, code, phone = match_applicant(db, ref)
+    if not applicant and db is None and ref.get("caller_id"):  # real caller ID only, never a number the model heard
+        try:
+            applicant = local_db.upsert_lead(ref["phone_number"], source="Phone Inquiry")[0]
+        except ValueError:
+            log.warning("Caller number is not a valid phone; the recording stays unlinked.")
     report["applicant_match"]["matched"] = bool(applicant)
     if applicant:
         report["applicant_match"]["applicant_code"] = applicant.get("applicant_id") or code
@@ -1177,7 +1208,10 @@ def sync_to_supabase(db, report: dict[str, Any], analysis: dict[str, Any], audio
         previous_contact = applicant.get("last_contact_at")
         if recorded_at and (not previous_contact or str(recorded_at) > str(previous_contact)):
             update["last_contact_at"] = recorded_at
-        retry_call(lambda: db.table("applicants").update(update).eq("id", applicant["id"]).execute(), what="Applicant task update")
+        if db is None:
+            local_db.put_row("applicants", {**update, "id": applicant["id"]})
+        else:
+            retry_call(lambda: db.table("applicants").update(update).eq("id", applicant["id"]).execute(), what="Applicant task update")
     return audio_path
 
 
@@ -1233,9 +1267,12 @@ def process_file(path: Path, db, knowledge_base: str, ledger: Ledger) -> bool:
         raw_analysis = gemini_analyse(path, knowledge_base, recorded_at)
         analysis = normalize_analysis(raw_analysis, recorded_at, audio_duration_seconds(path))
         report = make_report(path, digest, analysis, recorded_at, operator_from_filename(path))
+        caller = CALLER_ID(path, recorded_at) if CALLER_ID else ""
+        if caller:
+            report["applicant_match"].update(phone_number=caller, caller_id=True)
         cloud_status = "local_only"
         audio_path = ""
-        if db:
+        if db or LOCAL_SRM:
             try:
                 audio_path = upload_audio(db, path, digest, recorded_at)
                 sync_to_supabase(db, report, analysis, audio_path, size_bytes)
@@ -1264,7 +1301,7 @@ def process_file(path: Path, db, knowledge_base: str, ledger: Ledger) -> bool:
 
 def resync_pending(db, ledger: Ledger) -> int:
     """Retry cloud sync for reports that were saved locally while Supabase was unreachable."""
-    if not db:
+    if not (db or LOCAL_SRM):
         return 0
     done = 0
     for row in ledger.pending_cloud_sync():
@@ -1324,7 +1361,9 @@ def watch_forever() -> None:
         raise RuntimeError("Add a valid GEMINI_API_KEY to .env before starting the watcher.")
     ledger = Ledger(LEDGER_DB)
     db = connect_supabase()
-    if db:
+    if LOCAL_SRM:
+        log.info("Local mode: results are saved to %s. No cloud database is used.", local_db.db_path())
+    elif db:
         log.info("Supabase cloud sync enabled. Service-role key remains on this workstation.")
     else:
         log.warning("Supabase sync is not configured. Reports will be saved locally and can be imported into UniCall.")
@@ -1341,7 +1380,7 @@ def watch_forever() -> None:
                 if time.time() - kb_loaded_at > 1800:  # pick up Knowledge Base edits without a restart
                     knowledge_base = load_knowledge_base(db)
                     kb_loaded_at = time.time()
-                if db and time.time() - last_resync > RESYNC_EVERY_SECONDS:
+                if (db or LOCAL_SRM) and time.time() - last_resync > RESYNC_EVERY_SECONDS:
                     resync_pending(db, ledger)
                     last_resync = time.time()
                 for path in iter_incoming():
