@@ -77,6 +77,11 @@ alter table public.applicants add column if not exists last_contact_at timestamp
 alter table public.applicants add column if not exists phone_status text not null default 'ok';
 alter table public.applicants add column if not exists archived boolean not null default false;
 alter table public.applicants add column if not exists merged_into uuid;
+alter table public.applicants add column if not exists parent_name text not null default '';
+alter table public.applicants add column if not exists parent_phone text not null default '';
+alter table public.applicants add column if not exists parent_status text not null default '';
+alter table public.applicants add column if not exists visit_at timestamptz;
+alter table public.applicants add column if not exists visit_status text not null default '';
 
 do $$
 begin
@@ -398,7 +403,8 @@ declare
   allowed_admissions_fields text[] := array[
     'reply', 'contract', 'stage', 'admission_status', 'admission_notes',
     'admission_checklist', 'workflow_owner', 'workflow_tasks', 'workflow_events',
-    'updated_at', 'lead_score'
+    'updated_at', 'lead_score',
+    'parent_name', 'parent_phone', 'parent_status', 'visit_at', 'visit_status'
   ];
   has_completed_admission_task boolean := false;
   has_open_call_task boolean := false;

@@ -10,9 +10,9 @@ products) and get PTU approval and caller consent before recording.
 3. Edit `.env`: set `GEMINI_API_KEY`, `OPERATOR_NAME`, and keep `LOCAL_SRM=true`.
 4. In this folder run `.venv\Scripts\python.exe local_server.py`. The first run prints a `LOCAL_API_TOKEN=...` line:
    paste it into `.env` and run it again.
-5. Open **http://127.0.0.1:8000** (not the GitHub Pages address; some browsers block it from reaching your PC).
-6. **Settings & KB** → *Local Server URL* `http://127.0.0.1:8000`, *Staff token* = your token → **Save & Connect**.
-   The badge shows *Local Server · Live*. Demo data disappears once the database has a record.
+5. Open the `http://127.0.0.1:8000/#token=...` link the server prints (not the GitHub Pages address; some browsers
+   block it from reaching your PC). It signs this browser in; keep the link private.
+6. Without the link: **Settings & KB** → *Local Server URL* and *Staff token* → **Save & Connect**. The badge shows *Local Server · Live*. Demo data disappears once the database has a record.
 
 The token gives full access to every record. The role restrictions of the Supabase setup do not apply in local mode.
 
@@ -64,6 +64,26 @@ schtasks /Create /SC ONLOGON /TN "UniCall Bridge" /TR "\"C:\PTU_UniCall\.venv\Sc
 schtasks /Create /SC ONLOGON /TN "UniCall Tunnel" /TR "cloudflared tunnel run --url http://127.0.0.1:8000 unicall"
 ```
 In Task Scheduler, untick **Stop the task if it runs longer than** for each. The tunnel task needs the fixed tunnel.
+
+## 5. Recordings do not appear?
+- `recording_agent.py` or `microsip_bridge.py` must stay running: a file is analysed only after it is 20 s unchanged.
+- The app must show *Local Server · Live*, not *Local Demo Mode*.
+- Check `LOG_DIR\recording_agent.jsonl` and the `FAILED_DIR` folder. A Gemini `503` is retried automatically.
+- Put the caller's number in the file name (`call_998901234567.wav`) to link it even if nobody says it.
+  A number heard in the call also creates the applicant: check it, speech recognition can be wrong.
+
+## 6. OneDrive Excel two-way sync
+1. In `.env` set `ONEDRIVE_EXCEL_PATH` to an `.xlsx` inside your OneDrive folder; optionally `OPERATORS=Ali,Vali`.
+2. Restart `local_server.py`. It syncs every 30 s; **Sync Excel Now** in the header syncs at once.
+- The first sheet is used; a phone column is required. Headers may be Uzbek, Russian or English. Missing columns are added.
+- A cell you change in Excel updates the app; otherwise the app's value is written back. If both changed, the app wins.
+- While the file is open in desktop Excel nothing is written; it is retried after you close it.
+- *Contract Sent* / *Admitted* typed into Excel are refused until all four documents are verified.
+- Keep a copy of the workbook before the first sync: images and some advanced formatting may not survive a rewrite.
+
+## 7. Live in-call coaching
+With `VBCABLE_DEVICE` set, the bridge sends 6-second chunks to the local server while you talk, and the battlecard panel
+opens the matching card. Each chunk is sent to Gemini. MicroSIP's own recording gives no live audio, only the report.
 
 ## Backup
 Stop both programs and copy `local_srm.db` to an encrypted drive. It is not encrypted itself: turn on BitLocker.

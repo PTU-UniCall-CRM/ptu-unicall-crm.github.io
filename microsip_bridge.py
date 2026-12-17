@@ -1,34 +1,29 @@
-"""MicroSIP companion: analyses call recordings into local_srm.db (never a cloud database).
-
-    python microsip_bridge.py            # watch INCOMING_DIR (the MicroSIP recording folder)
-    python microsip_bridge.py devices    # list audio devices for VBCABLE_DEVICE
-
-This runs the recording_agent.py watcher, so do not run both at once.
-MicroSIP's cmdCallStart / cmdCallEnd hooks (hooks/*.pyw) log the caller number to call_events.log.
-"""
-
+"""MicroSIP & VB-Cable companion: analyses call recordings into local_srm.db (never a cloud database)."""
 from __future__ import annotations
 
+import base64
+import io
+import json
 import os
-import re
 import sys
 import threading
 import time
+import urllib.request
 import wave
+from array import array
 from datetime import datetime
 from pathlib import Path
 
-os.environ["LOCAL_SRM"] = "true"  # before the import: this companion never syncs to the cloud
+os.environ["LOCAL_SRM"] = "true"
 
 import recording_agent as agent  # noqa: E402
 
 EVENT_LOG = Path(__file__).resolve().parent / "call_events.log"
-TIMESTAMP = re.compile(r"20\d{2}[-_.]?\d{2}[-_.]?\d{2}[-_ T.]?\d{2}[-_.:]?\d{2}[-_.:]?\d{2}")
+CHUNK_SECONDS = 6
 MAX_CALL_SECONDS = 2 * 3600
 
 
 def events() -> list[tuple[float, str, str]]:
-    """(epoch, 'start' | 'end', digits) for every hook call, oldest first."""
     if not EVENT_LOG.exists():
         return []
     rows = []
@@ -40,12 +35,10 @@ def events() -> list[tuple[float, str, str]]:
 
 
 def caller_id(path: Path, recorded_at: datetime) -> str:
-    """Number from the file name, else from the hook log around the recording time."""
-    for run in re.findall(r"\d{9,15}", TIMESTAMP.sub(" ", path.stem)):
-        number = agent.normalize_phone(run)
-        if len(number) >= 11:
-            return number
-    moment = recorded_at.timestamp()  # start time from the file name, or end time from the file date
+    named = agent.filename_phone(path)
+    if named:
+        return named
+    moment = recorded_at.timestamp()
     log_rows = events()
     for started, kind, number in reversed(log_rows):
         if kind != "start" or len(number) < 11 or started - 120 > moment:
@@ -62,34 +55,108 @@ def active_call() -> tuple[float, str] | None:
     return None
 
 
+def rms(raw: bytes) -> float:
+    samples = array("h", raw)
+    return (sum(x * x for x in samples) / len(samples)) ** 0.5 if samples else 0.0
+
+
+def normalize_gain(raw: bytes, target: int = 23000, max_gain: float = 20.0) -> bytes:
+    """Peak-normalise quiet Telegram / softphone audio. Loud audio is never touched."""
+    samples = array("h", raw)
+    peak = max(map(abs, samples), default=0)
+    gain = min(max_gain, target / peak) if peak else 1.0
+    if gain <= 1.0:
+        return raw
+    return array("h", (int(x * gain) for x in samples)).tobytes()
+
+
+def wav_bytes(pcm: bytes, rate: int) -> bytes:
+    buffer = io.BytesIO()
+    with wave.open(buffer, "wb") as out:
+        out.setnchannels(1)
+        out.setsampwidth(2)
+        out.setframerate(rate)
+        out.writeframes(pcm)
+    return buffer.getvalue()
+
+
+def send_live_chunk(pcm: bytes, rate: int, phone: str) -> None:
+    """Best effort: coaching must never interrupt the recording."""
+    token = os.getenv("LOCAL_API_TOKEN", "").strip()
+    if not token:
+        return
+    body = json.dumps({"audio": base64.b64encode(wav_bytes(normalize_gain(pcm), rate)).decode(), "phone": phone}).encode()
+    request = urllib.request.Request("http://127.0.0.1:8000/api/live-whisper", data=body,
+                                     headers={"Authorization": "Bearer " + token, "Content-Type": "application/json"})
+    try:
+        urllib.request.urlopen(request, timeout=20).close()
+    except OSError as exc:
+        agent.log.warning("Live whisper unavailable: %s", exc)
+
+
+def find_device(sounddevice, wanted: str) -> int:
+    """Windows lists one cable under several host APIs: take the first input (MME, which resamples to 16 kHz)."""
+    if wanted.isdigit():
+        return int(wanted)
+    for index, info in enumerate(sounddevice.query_devices()):
+        if info["max_input_channels"] > 0 and wanted.lower() in info["name"].lower():
+            return index
+    raise ValueError(f"No input device matching '{wanted}'. Run: microsip_bridge.py devices")
+
+
 def record_vbcable(device: str) -> None:
-    """Record the cable while a call is active; the watcher then analyses the WAV."""
-    import sounddevice  # optional: only needed for live capture
+    """Record CABLE Output automatically whenever call audio starts (Telegram, Phone Link, or MicroSIP)."""
+    import sounddevice
+
+    agent.log.info("VB-Cable voice-activated capture enabled on: %s", device)
+    rate = 16000
+    chunk = 8000          # 0.5 second per read
+    threshold = agent.to_float(os.getenv("VBCABLE_THRESHOLD"), 12.0)  # an idle cable is digital silence
+    silence_limit = 5.0   # finalize WAV after 5s of silence
+    min_seconds = 3.0     # ignore brief notification chimes
+    live_frames = CHUNK_SECONDS * rate // chunk
 
     while True:
-        call = active_call()
-        if not call:
-            time.sleep(1)
-            continue
-        name = f"vbcable_{call[1] or 'unknown'}_{datetime.now():%Y%m%d_%H%M%S}"
-        part = agent.INCOMING / f"{name}.part"
         try:
-            with wave.open(str(part), "wb") as out, sounddevice.RawInputStream(samplerate=16000, channels=1, dtype="int16", device=device) as stream:
-                out.setnchannels(1)
-                out.setsampwidth(2)
-                out.setframerate(16000)
-                while active_call() == call:
-                    out.writeframes(bytes(stream.read(16000)[0]))
-            os.replace(part, agent.INCOMING / f"{name}.wav")
-        except Exception as exc:  # noqa: BLE001 - a missing device must not stop the file watcher
-            agent.log.error("VB-Cable capture failed: %s", exc)
-            time.sleep(30)
+            with sounddevice.RawInputStream(samplerate=rate, channels=1, dtype="int16", device=find_device(sounddevice, device)) as stream:
+                frames: list[bytes] = []
+                recording = False
+                last_sound = 0.0
+                while True:
+                    raw = bytes(stream.read(chunk)[0])
+                    now = time.time()
+                    if rms(raw) > threshold:
+                        if not recording:
+                            recording = True
+                            frames = []
+                            agent.log.info("VB-Cable audio detected: recording call...")
+                        last_sound = now
+                    if not recording:
+                        continue
+                    frames.append(raw)
+                    call = active_call()
+                    phone = call[1] if call else ""
+                    if len(frames) % live_frames == 0 and now - last_sound < silence_limit:
+                        threading.Thread(target=send_live_chunk, args=(b"".join(frames[-live_frames:]), rate, phone), daemon=True).start()
+                    if now - last_sound < silence_limit:
+                        continue
+                    recording = False
+                    duration = len(frames) * chunk / rate
+                    if duration >= min_seconds:
+                        name = f"vbcable_{phone or 'telegram'}_{datetime.now():%Y%m%d_%H%M%S}"
+                        part = agent.INCOMING / f"{name}.part"
+                        part.write_bytes(wav_bytes(normalize_gain(b"".join(frames)), rate))
+                        os.replace(part, agent.INCOMING / f"{name}.wav")
+                        agent.log.info("VB-Cable saved %s.wav (%.1fs) -> queued for AI analysis", name, duration)
+                    frames = []
+        except Exception as exc:  # noqa: BLE001
+            agent.log.error("VB-Cable capture error: %s", exc)
+            time.sleep(10)
 
 
 def main() -> int:
     if sys.argv[1:] == ["devices"]:
         import sounddevice
-
         print(sounddevice.query_devices())
         return 0
     agent.CALLER_ID = caller_id

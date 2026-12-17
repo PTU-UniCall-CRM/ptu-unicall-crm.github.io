@@ -8,6 +8,8 @@ SQLite file; the only outbound call here is the optional Meta Graph API lead dow
 
 from __future__ import annotations
 
+import base64
+import binascii
 import hashlib
 import hmac
 import json
@@ -16,6 +18,8 @@ import re
 import secrets
 import sqlite3
 import sys
+import threading
+import time
 import urllib.request
 import uuid
 from contextlib import contextmanager
@@ -25,11 +29,14 @@ from typing import Any, Literal
 
 from dotenv import load_dotenv
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 
 ROOT = Path(__file__).resolve().parent
 load_dotenv(ROOT / ".env")
+
+import excel_sync  # noqa: E402 - needs .env loaded first
 
 PORT = 8000
 MAX_BODY_BYTES = 2 * 1024 * 1024
@@ -148,6 +155,15 @@ def find_applicant(phone: str = "", codes: list[str] | None = None) -> dict[str,
     return found[0] if len(found) == 1 else None
 
 
+def assign_operator(rows: list[dict[str, Any]]) -> str:
+    """Round-robin by load: the OPERATORS entry with the fewest open applicants (list order breaks ties)."""
+    names = [name.strip() for name in env("OPERATORS").split(",") if name.strip()]
+    if not names:
+        return ""
+    open_rows = [r for r in rows if not r.get("archived") and r.get("stage") not in CLOSED_STAGES]
+    return min(names, key=lambda name: sum(r.get("operator_name") == name for r in open_rows))
+
+
 def upsert_lead(phone: str, *, name: str = "", last_name: str = "", faculty: str = "", email: str = "",
                 source: str = "", note: str = "", event_id: str = "", priority: str = "Normal") -> tuple[dict[str, Any], bool]:
     """Find-or-create by phone. Returns (row, created). Existing data is never overwritten."""
@@ -167,6 +183,7 @@ def upsert_lead(phone: str, *, name: str = "", last_name: str = "", faculty: str
         if row and row.get("archived") and row.get("merged_into"):
             row = (_rows(conn, "applicants", "where id = ?", (row["merged_into"],)) or [row])[0]
         if row is None:
+            operator = assign_operator(_rows(conn, "applicants"))
             prefix = "IG-" if source.lower().startswith("instagram") else "TEL-"
             row = {
                 "id": str(uuid.uuid4()), "applicant_id": prefix + uuid.uuid4().hex[:10].upper(),
@@ -174,7 +191,7 @@ def upsert_lead(phone: str, *, name: str = "", last_name: str = "", faculty: str
                 "application_date": datetime.now(timezone(timedelta(hours=5))).date().isoformat(),
                 "phone_number": "+" + digits, "normalized_phone": digits, "source": source[:100],
                 "comment": note[:1000], "priority": priority, "stage": "New Application",
-                "call_history": [], "workflow_events": [event], **fields,
+                "call_history": [], "workflow_events": [event], "operator_name": operator, **fields,
             }
             _write(conn, "applicants", row)
             return row, True
@@ -209,7 +226,7 @@ async def local_only(request: Request, call_next):
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["https://ptu-unicall-srm.github.io", "http://localhost:8080", "http://127.0.0.1:8080"],
-    allow_methods=["GET", "PUT", "DELETE"],
+    allow_methods=["GET", "PUT", "POST", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
 
@@ -238,6 +255,69 @@ async def json_body(request: Request) -> tuple[bytes, dict[str, Any]]:
 @app.get("/")
 def index() -> FileResponse:
     return FileResponse(ROOT / "index.html")  # only this file: the folder also holds .env and the database
+
+
+# ---------------------------------------------------------------------------
+# Live whisper: the bridge posts 6-second chunks, the app polls the latest result
+# (these routes must stay above /api/{table})
+# ---------------------------------------------------------------------------
+OBJECTIONS = ("tuition_fee", "no_ielts", "scholarship", "accreditation", "competitor")
+live: dict[str, Any] = {"at": 0.0, "objection": "", "transcript": "", "phone": ""}
+
+
+def classify_chunk(audio: bytes) -> dict[str, str]:
+    """The model only transcribes and names the objection; the counter-script is the app's fixed battlecard."""
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(api_key=env("GEMINI_API_KEY"))
+    response = client.models.generate_content(
+        model=env("GEMINI_MODEL") or "gemini-3.5-flash-lite",
+        contents=[types.Part.from_bytes(data=audio, mime_type="audio/wav"),
+                  "A few seconds of a university admissions call (Uzbek, Russian or English). Return JSON "
+                  '{"transcript": "what was said", "objection": "one of ' + ", ".join(OBJECTIONS) +
+                  ', or empty string if the caller raises none"}. Never invent words.'],
+        config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0.0),
+    )
+    data = json.loads(response.text or "{}")
+    objection = str(data.get("objection") or "")
+    return {"transcript": str(data.get("transcript") or "")[:500], "objection": objection if objection in OBJECTIONS else ""}
+
+
+@app.post("/api/live-whisper", dependencies=[Depends(staff)])
+async def live_chunk(request: Request):
+    _, body = await json_body(request)
+    try:
+        audio = base64.b64decode(str(body.get("audio") or ""), validate=True)
+    except binascii.Error:
+        raise HTTPException(400, "Invalid audio") from None
+    if not audio.startswith(b"RIFF"):
+        raise HTTPException(400, "Expected WAV audio")
+    try:
+        result = await run_in_threadpool(classify_chunk, audio)
+    except Exception as exc:  # noqa: BLE001 - coaching is optional, report and carry on
+        print(f"Live whisper failed: {type(exc).__name__}", file=sys.stderr)
+        raise HTTPException(502, "Live analysis failed") from None
+    live.update(result, at=time.time(), phone=normalize_phone(str(body.get("phone") or "")))
+    return result
+
+
+@app.get("/api/live-whisper", dependencies=[Depends(staff)])
+def live_latest():
+    return live if time.time() - live["at"] < 60 else {}
+
+
+# ---------------------------------------------------------------------------
+# OneDrive Excel
+# ---------------------------------------------------------------------------
+@app.get("/api/excel/status", dependencies=[Depends(staff)])
+def excel_status():
+    return excel_sync.status
+
+
+@app.post("/api/excel/sync", dependencies=[Depends(staff)])
+def excel_now():
+    return excel_sync.sync()
 
 
 @app.get("/api/{table}", dependencies=[Depends(staff)])
@@ -339,4 +419,7 @@ if __name__ == "__main__":
     if len(env("LOCAL_API_TOKEN")) < 16:
         sys.exit(f"Add this line to .env, then start again:\nLOCAL_API_TOKEN={secrets.token_urlsafe(24)}")
     options: dict[str, Any] = {"log_config": None} if sys.stdout is None else {}  # pythonw has no console
+    if env("ONEDRIVE_EXCEL_PATH"):
+        threading.Thread(target=excel_sync.watch, daemon=True).start()
+    print(f"Open the app (signs this browser in): http://127.0.0.1:{PORT}/#token={env('LOCAL_API_TOKEN')}")
     uvicorn.run(app, host="127.0.0.1", port=PORT, proxy_headers=False, **options)

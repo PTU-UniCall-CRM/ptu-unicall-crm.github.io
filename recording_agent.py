@@ -82,7 +82,7 @@ PROCESSED = Path(os.getenv("PROCESSED_DIR", r"C:\PTU_Call_Center\Recordings\Proc
 ARCHIVE = Path(os.getenv("ARCHIVE_DIR", r"C:\PTU_Call_Center\Recordings\Archive"))
 FAILED = Path(os.getenv("FAILED_DIR", r"C:\PTU_Call_Center\Recordings\Failed"))
 LOG_DIR = Path(os.getenv("LOG_DIR", r"C:\PTU_Call_Center\Logs"))
-LEDGER_DB = Path(os.getenv("LEDGER_DB", str(ROOT / "processed_calls.db")))
+LEDGER_DB = ROOT / os.getenv("LEDGER_DB", "processed_calls.db")  # absolute values stay absolute
 POLL_SECONDS = _env_int("POLL_SECONDS", 10, 3)
 STABLE_POLLS = _env_int("STABLE_POLLS", 3, 2)
 STABLE_SECONDS = _env_int("STABLE_SECONDS", 20, 0)
@@ -102,7 +102,7 @@ LOCAL_UTC_OFFSET_HOURS = _env_int("LOCAL_UTC_OFFSET_HOURS", 5, 0)  # Asia/Tashke
 OPERATOR_FILENAME_REGEX = os.getenv("OPERATOR_FILENAME_REGEX", "").strip()  # needs (?P<operator>...)
 SOURCE_MACHINE = os.getenv("SOURCE_MACHINE", os.environ.get("COMPUTERNAME", "PTU-CALL-CENTER-PC"))
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "").strip()
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.5-flash-lite"
 SUPABASE_URL = os.getenv("SUPABASE_URL", "").strip()
 SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
 # Local mode writes to local_srm.db instead of Supabase. Default unless a Supabase project is configured.
@@ -248,7 +248,11 @@ Required JSON structure:
     },
     "at_risk": false,
     "risk_reason": "why PTU may lose this applicant, in the call language, or empty string",
-    "recovery_script": "exact words the operator should say on the callback, in the call language (UZ, RU or EN), or empty string"
+    "recovery_script": "exact words the operator should say on the callback, in the call language (UZ, RU or EN), or empty string",
+    "trust_events": [
+      {"type": "hesitation or trust_drop or competitor", "topic": "tuition_fee|ielts_exam|accreditation|visa_recognition|other", "competitor": "university name or empty string", "timestamp_sec": 0.0, "quote": "exact words from the call", "reason": "why this is a hesitation / what the operator did that reduced trust"}
+    ],
+    "recovery_messages": {"uz": "trust-rebuilding script in Uzbek or empty string", "ru": "same in Russian", "en": "same in English"}
   },
   "coaching_tip": "ONE specific, respectful, actionable coaching tip for the operator, in the call language",
   "extracted_next_followup": {
@@ -317,6 +321,13 @@ Lead-Saving Quality scoring rules: five sales steps, each 0-100.
 Set at_risk to true when a real conversation leaves PTU likely to lose the applicant: an unresolved objection, a hesitant or
 frustrated caller, or no agreed next step. Then fill risk_reason and a recovery_script of 2-4 sentences that uses only
 Knowledge Base facts, answers that exact concern and asks for a specific callback time.
+
+trust_events: list every moment where the applicant (a) hesitates or doubts (tuition, IELTS, accreditation, visa or diploma
+recognition) = "hesitation"; (b) loses trust because of a vague answer, defensive tone or pushiness = "trust_drop"; (c) names a
+competing university such as WIUT, INHA, Webster, Turin Polytechnic or New Uzbekistan University = "competitor". Quote the real
+words with their timestamp. Whenever the list is not empty, fill recovery_messages: a 2-4 sentence script in each of the three
+languages that rebuilds trust, uses only Knowledge Base facts, promises to confirm anything the Knowledge Base does not cover
+and never criticises a competitor.
 
 Do not reward unsupported promises. Be fair: a short or poor-quality recording may not support a reliable score; say so in
 coaching_tip. Never invent timestamps: use 0.0 when timing cannot be determined. If the call has no real conversation
@@ -623,6 +634,16 @@ def recorded_at_for(path: Path) -> datetime:
     return datetime.fromtimestamp(path.stat().st_mtime, timezone.utc)
 
 
+def filename_phone(path: Path) -> str:
+    """Phone number written into the file name by the recorder; timestamps are not phone numbers."""
+    stem = re.sub(r"20\d{2}[-_.]?\d{2}[-_.]?\d{2}[-_ T.]?\d{2}[-_.:]?\d{2}[-_.:]?\d{2}", " ", path.stem)
+    for run in re.findall(r"\d{9,15}", stem):
+        number = normalize_phone(run)
+        if len(number) >= 11:
+            return number
+    return ""
+
+
 def operator_from_filename(path: Path) -> str:
     fallback = os.getenv("OPERATOR_NAME", "").strip()  # one operator per workstation
     if not OPERATOR_FILENAME_REGEX:
@@ -818,6 +839,40 @@ def normalize_segments(raw: Any, transcript: str) -> list[dict[str, Any]]:
     return segments
 
 
+TRUST_TYPES = ("hesitation", "trust_drop", "competitor")
+# Safety net for competitor names the model left out of trust_events.
+COMPETITORS = {
+    "WIUT": r"\bwiut\b|westminster|вестминстер|vestminster",
+    "INHA": r"\binha\b|\bинха\b",
+    "Webster": r"webster|вебстер",
+    "Turin": r"\bturin\b|турин",
+    "New Uzbekistan University": r"new uzbekistan univ|новый узбекистан|yangi o.?zbekiston",
+}
+
+
+def normalize_trust_events(raw: Any, segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    def seconds(value: Any) -> float | None:
+        number = to_float(value)
+        return round(number, 2) if number is not None and number >= 0 else None
+
+    events = []
+    for item in _as_list(raw):
+        if isinstance(item, dict) and item.get("type") in TRUST_TYPES:
+            events.append({
+                "type": item["type"], "timestamp_sec": seconds(item.get("timestamp_sec")),
+                **{key: str(item.get(key) or "").strip() for key in ("topic", "competitor", "quote", "reason")},
+            })
+    for name, pattern in COMPETITORS.items():
+        if any(re.search(pattern, event["competitor"], re.I) for event in events):
+            continue
+        for seg in segments:
+            if seg["speaker"] == "Applicant" and re.search(pattern, seg["text"], re.I):
+                events.append({"type": "competitor", "timestamp_sec": seg["start_sec"], "topic": "other",
+                               "competitor": name, "quote": seg["text"][:200], "reason": ""})
+                break
+    return events
+
+
 def normalize_followup(raw: Any, recorded_at: datetime) -> dict[str, Any]:
     data = raw if isinstance(raw, dict) else {}
     callback_at = None
@@ -912,6 +967,12 @@ def normalize_analysis(analysis: dict[str, Any], recorded_at: datetime, measured
 
     segments = normalize_segments(result.get("transcript_segments"), transcript)
     result["transcript_segments"] = segments
+    trust = normalize_trust_events(qa_raw.get("trust_events"), segments)
+    messages = qa_raw.get("recovery_messages") if isinstance(qa_raw.get("recovery_messages"), dict) else {}
+    result["qa_score"]["trust_events"] = trust
+    result["qa_score"]["recovery_messages"] = {lang: str(messages.get(lang) or "").strip() for lang in ("uz", "ru", "en")}
+    if any(event["type"] == "trust_drop" for event in trust):
+        result["qa_score"]["at_risk"] = True
     if not transcript and segments:
         result["transcript"] = "\n".join(f"{seg['speaker']}: {seg['text']}" for seg in segments)
     model_duration = to_float(result.get("duration_seconds"))
@@ -1130,9 +1191,12 @@ def sync_to_supabase(db, report: dict[str, Any], analysis: dict[str, Any], audio
         return audio_path
     ref = report.get("applicant_match") or {}
     applicant, code, phone = match_applicant(db, ref)
-    if not applicant and db is None and ref.get("caller_id"):  # real caller ID only, never a number the model heard
+    number = str(ref.get("phone_number") or "")
+    misheard = number.startswith("998") and len(number) != 12  # a garbled spoken number must not become a lead
+    if not applicant and db is None and number and not misheard:  # caller ID, else the number spoken in the call
+        name, _, last_name = str(ref.get("applicant_name") or "").partition(" ")
         try:
-            applicant = local_db.upsert_lead(ref["phone_number"], source="Phone Inquiry")[0]
+            applicant = local_db.upsert_lead(ref["phone_number"], name=name, last_name=last_name, source="Phone Inquiry")[0]
         except ValueError:
             log.warning("Caller number is not a valid phone; the recording stays unlinked.")
     report["applicant_match"]["matched"] = bool(applicant)
@@ -1267,7 +1331,7 @@ def process_file(path: Path, db, knowledge_base: str, ledger: Ledger) -> bool:
         raw_analysis = gemini_analyse(path, knowledge_base, recorded_at)
         analysis = normalize_analysis(raw_analysis, recorded_at, audio_duration_seconds(path))
         report = make_report(path, digest, analysis, recorded_at, operator_from_filename(path))
-        caller = CALLER_ID(path, recorded_at) if CALLER_ID else ""
+        caller = CALLER_ID(path, recorded_at) if CALLER_ID else filename_phone(path)
         if caller:
             report["applicant_match"].update(phone_number=caller, caller_id=True)
         cloud_status = "local_only"

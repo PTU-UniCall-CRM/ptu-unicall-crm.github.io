@@ -5,3 +5,4 @@ mutagen>=1.47.0
 fastapi>=0.110
 uvicorn>=0.29
 sounddevice>=0.4
+openpyxl>=3.1

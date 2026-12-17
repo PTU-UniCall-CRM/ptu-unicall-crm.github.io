@@ -32,7 +32,11 @@
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-lg font-bold tracking-tight" data-i18n="appTitle">UniCall SRM</h1>
-            <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-400/30">
+            <span id="excelBar" class="hidden items-center flex-wrap gap-2">
+          <span id="excelStatus" role="status" class="px-2.5 py-0.5 rounded-full text-xs font-medium border border-slate-500/40 text-slate-300 break-all"></span>
+          <button type="button" data-act="excelSync" data-i18n="excelSyncNow" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Sync Excel Now</button>
+        </span>
+        <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-400/30">
               <span id="connectionText">Local Demo Mode</span>
             </span>
           </div>
@@ -197,6 +201,8 @@
           </div>
 
           <!-- Full Candidate & Call Edit Form -->
+          <div id="popOps" class="space-y-2"></div>
+          <div data-battle></div>
           <form id="callLogForm" onsubmit="saveCallForm(event)" class="space-y-2.5 pt-2 border-t border-slate-200">
             <input type="hidden" id="formCandidateId" />
 
@@ -376,13 +382,13 @@
       </div>
     </section>
 
-    <!-- RIGHT PANEL: 24/7 FREE AI CALL COPILOT (GEMINI 2.5 FLASH) -->
+    <!-- RIGHT PANEL: 24/7 FREE AI CALL COPILOT (GEMINI 3.5 FLASH) -->
     <aside class="xl:col-span-3 space-y-4">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="bg-gradient-to-r from-[#0F172A] to-indigo-900 text-white px-4 py-3 flex items-center justify-between">
           <div class="flex items-center gap-2">
             <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
-            <h2 class="text-sm font-bold" data-i18n="aiTitle">AI Call Copilot (Gemini 2.5)</h2>
+            <h2 class="text-sm font-bold" data-i18n="aiTitle">AI Call Copilot (Gemini 3.5)</h2>
           </div>
           <span id="aiModeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-white/15 text-slate-200">KB Grounded</span>
         </div>
@@ -488,7 +494,9 @@
         </fieldset>
 
         <div>
-          <label class="block font-semibold text-slate-700 mb-1">GEMINI_API_KEY (Google AI Studio — gemini-2.5-flash)</label>
+          <label for="cfgOperators" class="block font-semibold text-slate-700 mb-1" data-i18n="operatorsLabel">Active operators (comma separated)</label>
+          <input id="cfgOperators" type="text" class="w-full px-3 py-2 mb-3 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500" />
+          <label class="block font-semibold text-slate-700 mb-1">GEMINI_API_KEY (Google AI Studio — gemini-3.5-flash-lite)</label>
           <input id="cfgGeminiKey" type="password" placeholder="AIzaSy..." class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-indigo-500" />
         </div>
 
@@ -631,7 +639,7 @@
         colStatus: 'Stage & AI Score',
         colCallback: 'Callback / Reply',
         colActions: 'Action',
-        aiTitle: 'AI Call Copilot (Gemini 2.5)',
+        aiTitle: 'AI Call Copilot (Gemini 3.5)',
         aiQuestionLabel: 'Live Caller Question (Strict KB Mode)',
         aiAskBtn: 'Get 3-Bullet Operator Answer',
         aiPlaceholder: 'AI answers strictly from your Official University Knowledge Base in the active UI language (UZ/RU/EN).',
@@ -692,7 +700,7 @@
         colStatus: 'Bosqich va AI Reyting',
         colCallback: 'Qayta aloqa / Javob',
         colActions: 'Amal',
-        aiTitle: 'AI Call Yordamchi (Gemini 2.5)',
+        aiTitle: 'AI Call Yordamchi (Gemini 3.5)',
         aiQuestionLabel: 'Abituriyent Savoli (Faqat Rasmiy Baza asosida)',
         aiAskBtn: '3-Bandli Operator Javobini Olish',
         aiPlaceholder: 'AI faqat Rasmiy Universitet Bilimlar Bazasi asosida tanlangan tilda (UZ/RU/EN) javob beradi.',
@@ -753,7 +761,7 @@
         colStatus: 'Этап и AI Рейтинг',
         colCallback: 'Перезвон / Ответ',
         colActions: 'Действие',
-        aiTitle: 'AI Ассистент (Gemini 2.5)',
+        aiTitle: 'AI Ассистент (Gemini 3.5)',
         aiQuestionLabel: 'Вопрос звонящего (Строго по Базе Знаний)',
         aiAskBtn: 'Получить ответ (3 пункта)',
         aiPlaceholder: 'AI отвечает строго на основе Официальной Базы Знаний на выбранном языке (UZ/RU/EN).',
@@ -1295,6 +1303,8 @@ function t(key, vars) {
       }
 
       clearInterval(srv.timer);
+      document.getElementById('excelBar').classList.replace('flex', 'hidden');
+      opsLocalSignIn(cfg);
       Object.assign(srv, { on: !!(cfg.localUrl && cfg.localToken), url: cfg.localUrl, token: cfg.localToken, real: false, raw: new Map(), sent: new Map() });
 
       if (!srv.on && cfg.supabaseUrl && cfg.supabaseKey) {
@@ -1442,7 +1452,8 @@ function t(key, vars) {
         badgeText.textContent = t(ok ? 'localLive' : 'localOffline');
       };
       await poll();
-      srv.timer = setInterval(poll, 5000);
+      srv.timer = setInterval(() => { poll(); opsPoll(); }, 3000);
+      opsPoll();
     }
 
     async function loadCloudCallRecordings() {
@@ -1565,11 +1576,13 @@ function t(key, vars) {
       updateAiSummaryDisplay(c);
       const workflow = document.getElementById('popWorkflowState');
       if (workflow) workflow.textContent = `Owner: ${teamLabel(c.workflow_owner || 'call_center')} · ${c.admission_status || 'Not started'}`;
+      document.getElementById('popOps').innerHTML = riskBannerHtml(c) + opsHtml(c);
       renderRecordingReports();
     }
 
     function resetCallForm() {
       currentCallCandidateId = null;
+      document.getElementById('popOps').innerHTML = '';
       document.getElementById('activeCandidateBanner').classList.add('hidden');
       document.getElementById('screenPopInput').value = '';
       document.getElementById('screenPopResults').classList.add('hidden');
@@ -1934,14 +1947,14 @@ function t(key, vars) {
     
 
     // =========================================================================
-    // 11. 24/7 FREE AI CALL COPILOT (GOOGLE GEMINI 2.5 FLASH)
+    // 11. 24/7 FREE AI CALL COPILOT (GOOGLE GEMINI 3.5 FLASH)
     // =========================================================================
     async function callGeminiFlash(promptText) {
       const { geminiKey } = getConfig();
       if (!geminiKey) {
         throw new Error('NO_GEMINI_KEY');
       }
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(geminiKey)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(geminiKey)}`;
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -2058,6 +2071,7 @@ ${combinedNotes}`;
     function openSettingsModal() {
       const cfg = getConfig();
       document.getElementById('cfgLocalUrl').value = cfg.localUrl;
+      document.getElementById('cfgOperators').value = localStorage.getItem('unicall_operators') || '';
       document.getElementById('cfgLocalToken').value = cfg.localToken;
       document.getElementById('cfgSupabaseUrl').value = cfg.supabaseUrl;
       document.getElementById('cfgSupabaseKey').value = cfg.supabaseKey;
@@ -2102,6 +2116,7 @@ ${combinedNotes}`;
       localStorage.setItem('unicall_supabase_url', supabaseUrl);
       localStorage.setItem('unicall_supabase_key', supabaseKey);
       localStorage.setItem('unicall_gemini_key', geminiKey);
+      localStorage.setItem('unicall_operators', document.getElementById('cfgOperators').value.trim());
       localStorage.setItem('unicall_kb', kb);
 
       closeModal('settingsModal');
@@ -2418,7 +2433,7 @@ ${combinedNotes}`;
         const status = selected.admission_checklist?.[d.key] || (d.present ? 'pending' : 'missing');
         if (['verified', 'not_required'].includes(status)) complete++;
         const statusStyle = status === 'verified' ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : status === 'problem' ? 'text-rose-700 bg-rose-50 border-rose-200' : status === 'not_required' ? 'text-slate-600 bg-slate-100 border-slate-200' : 'text-amber-800 bg-amber-50 border-amber-200';
-        return `<div class="rounded-lg border border-slate-200 p-3"><div class="flex items-start justify-between gap-2"><div><div class="text-xs font-bold text-slate-800">${escapeHtml(d.label)}</div><div class="text-[10px] text-slate-500 mt-1">${d.present ? 'Evidence recorded' : 'No evidence recorded in applicant profile'}</div>${d.present && isHttpUrl(d.url) ? `<a href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 text-[10px] text-blue-700 underline">Open source document ↗</a>` : ''}</div><span class="text-[9px] rounded-full border px-2 py-1 ${statusStyle}">${escapeHtml(status.replace('_', ' '))}</span></div><div class="grid grid-cols-3 gap-1 mt-2"><button type="button" onclick="setAdmissionDocStatus('${d.key}','verified')" class="rounded px-2 py-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Verified</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','problem')" class="rounded px-2 py-1 text-[10px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100">Problem</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','not_required')" class="rounded px-2 py-1 text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">N/A</button></div></div>`;
+        return `<div class="rounded-lg border border-slate-200 p-3"><div class="flex items-start justify-between gap-2"><div><div class="text-xs font-bold text-slate-800">${escapeHtml(d.label)}</div><div class="text-[10px] text-slate-500 mt-1">${d.present ? 'Evidence recorded' : 'No evidence recorded in applicant profile'}</div>${d.present && isHttpUrl(d.url) ? `<a href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 text-[10px] text-blue-700 underline">Open source document ↗</a>` : ''}</div><span class="text-[9px] rounded-full border px-2 py-1 ${statusStyle}">${escapeHtml(status.replace('_', ' '))}</span></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-1 mt-2"><button type="button" onclick="setAdmissionDocStatus('${d.key}','uploaded')" class="rounded px-2 py-1 text-[10px] font-bold bg-amber-50 text-amber-800 hover:bg-amber-100">${escapeHtml(t('docUploaded'))}</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','verified')" class="rounded px-2 py-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Verified</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','problem')" class="rounded px-2 py-1 text-[10px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100">Problem</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','not_required')" class="rounded px-2 py-1 text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">N/A</button></div></div>`;
       }).join('');
       document.getElementById('admissionDocProgress').textContent = `${complete}/4 accepted`;
 
@@ -2675,7 +2690,7 @@ ${combinedNotes}`;
     const SLA_RULES = { firstContactHours: 24, firstContactWarnHours: 4, staleHours: 72, staleWarnHours: 48, contractHours: 48 };
     const LOCALES = { en: 'en-GB', ru: 'ru-RU', uz: 'uz-UZ' };
     const UZ_CODE = /^(20|33|50|55|6[1-9]|7[0-9]|88|9[0-9])$/;
-    const NEW_APPLICANT_COLUMNS = ['updated_at', 'lead_score', 'priority', 'last_contact_at', 'phone_status', 'archived', 'merged_into'];
+    const NEW_APPLICANT_COLUMNS = ['updated_at', 'lead_score', 'priority', 'last_contact_at', 'phone_status', 'archived', 'merged_into', 'parent_name', 'parent_phone', 'parent_status', 'visit_at', 'visit_status'];
 
     const uc2 = {
       table: { sortKey: 'score', sortDir: 'desc', page: 1, pageSize: 50, cols: ['applicant', 'phone', 'faculty', 'stage', 'priority', 'score', 'sla', 'callback', 'operator', 'actions'] },
@@ -2867,6 +2882,7 @@ ${combinedNotes}`;
       const last = lastContactMs(a);
       if (a.stage === 'New Application' && !last) {
         const h = ageHours(createdMs(a));
+        if (h > 0.25 && h <= SLA_RULES.firstContactHours && (a.ai_score === 'Hot' || ['Urgent', 'High'].includes(a.priority))) return { level: 2, key: 'sla_hot_15m', hours: Math.round(h) };
         if (h > SLA_RULES.firstContactHours) return { level: 2, key: 'sla_first_contact', hours: Math.round(h) };
         if (h > SLA_RULES.firstContactWarnHours) return { level: 1, key: 'sla_first_contact_warn', hours: Math.round(h) };
       }
@@ -2955,7 +2971,7 @@ ${combinedNotes}`;
         id: r.id || r.source_hash, qa, qaDims: ['greeting', 'needs_discovery', 'kb_accuracy', 'objection_handling', 'next_step'].map(k => ({ key: k, value: num(qaObj[k]), note: txt(qaObj.notes?.[k]) })),
         sentiment: r.sentiment || an.sentiment || '', lang: r.detected_language || an.detected_language || '',
         program: txt(r.detected_program || an.detected_program || an.programme_interest), objections, segments,
-        atRisk: qaObj.at_risk === true, riskReason: txt(qaObj.risk_reason), recovery: txt(qaObj.recovery_script),
+        atRisk: qaObj.at_risk === true, trust: Array.isArray(qaObj.trust_events) ? qaObj.trust_events.filter(e => e && TRUST_TYPES.includes(e.type)) : [], messages: qaObj.recovery_messages || {}, riskReason: txt(qaObj.risk_reason), recovery: txt(qaObj.recovery_script),
         summary: txt(cs.text || r.summary || an.summary), bullets: Array.isArray(cs.bullets) ? cs.bullets.map(txt) : [],
         coaching: txt(r.coaching_tip || an.coaching_tip || (an.call_quality?.coaching_feedback || [])[0]),
         followup: (r.extracted_next_followup && Object.keys(r.extracted_next_followup).length ? r.extracted_next_followup : an.extracted_next_followup) || {},
@@ -4326,7 +4342,7 @@ ${combinedNotes}`;
       m.last_contact_at = all.map(r => r.last_contact_at).filter(Boolean).sort().pop() || null;
       m.stage = all.map(r => r.stage).filter(s => s !== 'Rejected').sort((x, y) => STAGE_RANK[y] - STAGE_RANK[x])[0] || primary.stage;
       m.admission_notes = [...new Set(all.map(r => txt(r.admission_notes).trim()).filter(Boolean))].join('\n---\n');
-      const cr = ['pending', 'problem', 'not_required', 'verified'];
+      const cr = ['pending', 'uploaded', 'problem', 'not_required', 'verified'];
       m.admission_checklist = {};
       for (const k of ['passport', 'photo', 'english', 'academic']) m.admission_checklist[k] = all.map(r => r.admission_checklist?.[k] || 'pending').sort((x, y) => mergeRankOf(cr, y) - mergeRankOf(cr, x))[0];
       m.contract = ['Signed', 'Issued', 'Pending', ''].find(v => all.some(r => txt(r.contract) === v)) ?? '';
@@ -4806,6 +4822,8 @@ ${combinedNotes}`;
         <summary class="cursor-pointer px-3 py-2.5 flex flex-wrap items-center gap-2">
           <span class="text-xs font-bold text-slate-800 truncate max-w-[220px]">${escapeHtml(v.file || t('recordedCall'))}</span>
           <span class="text-[10px] text-slate-500">${escapeHtml(fmtDateTime(v.when))}</span>
+          ${applicantForRec(r) ? '' : `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">${escapeHtml(t('unlinkedCall'))}</span>`}
+          ${v.trust.length ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">⚠ ${v.trust.length}</span>` : ''}
           ${v.lang ? `<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold">${escapeHtml(v.lang)}</span>` : ''}
           ${v.sentiment ? `<span class="px-1.5 py-0.5 rounded-full text-[10px] font-bold ${SENTIMENT_CLASS[v.sentiment] || 'bg-slate-100 text-slate-700'}">${escapeHtml(t('sent_' + v.sentiment))}</span>` : ''}
           <span class="ml-auto px-2 py-0.5 rounded-md text-[11px] font-extrabold tabular-nums ${qaColor}" title="${escapeHtml(t('qaScore'))}">QA ${v.qa === null ? '—' : Math.round(v.qa)}</span>
@@ -4816,6 +4834,7 @@ ${combinedNotes}`;
           ${objChips ? `<div><div class="text-[10px] font-bold text-slate-500 mb-1">${escapeHtml(t('keyObjections'))}</div><div class="flex flex-wrap gap-1.5">${objChips}</div></div>` : ''}
           <div><div class="text-[10px] font-bold text-slate-500 mb-1">${escapeHtml(t('qaBreakdown'))}</div><div class="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">${v.qaDims.map(d => qaBarHtml(t('qa_' + d.key), d.value, d.note)).join('')}</div></div>
           ${v.atRisk ? `<div class="rounded-lg bg-rose-50 border border-rose-300 p-2.5 text-[11px] text-rose-900"><b>⚠ ${escapeHtml(t('atRiskLead'))}</b>${v.riskReason ? ` — ${escapeHtml(v.riskReason)}` : ''}${v.recovery ? `<p class="mt-1"><b>${escapeHtml(t('recoveryTip'))}:</b> ${escapeHtml(v.recovery)}</p>` : ''}</div>` : ''}
+          ${trustHtml(r, v, key)}
           ${v.coaching ? `<div class="rounded-lg bg-indigo-50 border border-indigo-200 p-2.5 text-[11px] text-indigo-900"><b>💡 ${escapeHtml(t('coachingTip'))}:</b> ${escapeHtml(v.coaching)}</div>` : ''}
           ${hasFu ? `<div class="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-[11px] text-amber-900 flex flex-wrap items-center justify-between gap-2"><span><b>${escapeHtml(t('suggestedFollowup'))}:</b> ${fu.callback_at ? escapeHtml(fmtDateTime(fu.callback_at)) : escapeHtml(fu.when_text || '')}${fu.suggested_stage ? ' · ' + escapeHtml(stageLabel(fu.suggested_stage)) : ''}${fu.action ? ' — ' + escapeHtml(fu.action) : ''}</span>${(fu.callback_at || fu.suggested_stage) ? `<button type="button" data-act="applyFollowup" data-rec="${escapeHtml(key)}" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold">${escapeHtml(t('applySuggestion'))}</button>` : ''}</div>` : ''}
           <div class="rounded-lg border border-slate-200 p-2.5 space-y-2">
@@ -4997,6 +5016,8 @@ ${kb}`;
         </div>
         ${nbaHtml(a, false)}
         ${quickContactHtml(a)}
+        ${riskBannerHtml(a)}
+        ${opsHtml(a)}
         <div class="flex flex-wrap items-center gap-1.5 text-[11px]"><span class="text-slate-500 font-semibold">${escapeHtml(t('callbackLabel'))}:</span><b class="${sla.key === 'sla_callback_overdue' ? 'text-rose-600' : 'text-slate-800'}">${escapeHtml(fmtDateTime(a.callback_date))}</b>${['30m', '1h', '3h', 'tomorrow', '3d'].map(k => `<button type="button" data-act="cbPreset" data-id="${escapeHtml(a.id)}" data-preset="${k}" class="px-2 py-0.5 rounded-full border border-slate-300 hover:bg-slate-50 font-semibold">${escapeHtml(t('cb_' + k))}</button>`).join('')}</div>
         <section><h4 class="text-xs font-bold text-slate-800 mb-2">${escapeHtml(t('docChecklist'))}</h4>${renderChecklistHtml(a)}</section>
         <section><h4 class="text-xs font-bold text-slate-800 mb-2">🎙 ${escapeHtml(t('callIntel'))}</h4>${renderRecordingsHtml(a)}</section>
@@ -5049,6 +5070,9 @@ ${kb}`;
         if (d.filter === 'hot' && !isHotLead(a)) return false;
         if (d.filter === 'new' && a.stage !== 'New Application') return false;
         if (d.filter === 'requests' && !tasks.length) return false;
+        if (d.filter === 'sla' && slaState(a).level !== 2) return false;
+        if (d.filter === 'atrisk' && !riskInfo(a)) return false;
+        if (d.filter === 'noshow' && a.visit_status !== 'No-Show') return false;
         if (q && !applicantBlob(a).includes(q) && !(qd.length >= 3 && (a.normalized_phone || '').includes(qd))) return false;
         return true;
       }).map(a => {
@@ -5064,6 +5088,8 @@ ${kb}`;
         rank += { Urgent: 300, High: 150, Low: -100 }[a.priority] || 0;
         if (isHotLead(a)) rank += 200;
         if (sla.level === 2) rank += 200;
+        if (sla.key === 'sla_hot_15m') rank += 1500; // uncalled hot lead stays on top with overdue callbacks
+        if (riskInfo(a)) rank += 250;
         return { a, rank };
       });
       rows.sort((x, y) => y.rank - x.rank);
@@ -5203,9 +5229,10 @@ ${kb}`;
             <div class="p-3 space-y-2 border-b border-slate-100">
               <label class="flex items-center justify-between gap-2 text-xs font-semibold text-slate-700"><span>${escapeHtml(t('autoAdvance'))}</span><input id="dialerAuto" type="checkbox" data-act="dialerAuto" ${uc2.dialer.auto ? 'checked' : ''} class="w-4 h-4"/></label>
               <div class="grid grid-cols-2 gap-2"><input id="dialerOperator" type="text" data-act="dialerOperator" placeholder="${escapeHtml(t('userNamePh'))}" value="${escapeHtml(localStorage.getItem('unicall_last_operator') || '')}" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:ring-1 focus:ring-blue-500"/>
-              <select id="dialerFilter" data-act="dialerFilter" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none">${['all', 'callbacks', 'hot', 'new', 'requests'].map(k => `<option value="${k}" ${uc2.dialer.filter === k ? 'selected' : ''}>${escapeHtml(t('dq_' + k))}</option>`).join('')}</select></div>
+              <select id="dialerFilter" data-act="dialerFilter" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none">${['all', 'callbacks', 'sla', 'atrisk', 'noshow', 'hot', 'new', 'requests'].map(k => `<option value="${k}" ${uc2.dialer.filter === k ? 'selected' : ''}>${escapeHtml(t('dq_' + k))}</option>`).join('')}</select></div>
               <input id="dialerSearch" type="search" data-act="dialerSearch" placeholder="${escapeHtml(t('searchPh'))}" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:ring-1 focus:ring-blue-500"/>
             </div>
+            <button type="button" data-act="handover" class="w-full px-3 py-2 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border-b border-emerald-200">⬇ ${escapeHtml(t('handoverBtn'))}</button>
             <div id="dialerQueue" class="max-h-[360px] overflow-y-auto divide-y divide-slate-100" role="listbox" aria-label="${escapeHtml(t('dialerTitle'))}"></div>
           </div>
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
@@ -5217,6 +5244,7 @@ ${kb}`;
               <div class="flex gap-1.5"><button type="button" data-act="dialerPrev" class="flex-1 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-bold" aria-label="${escapeHtml(t('prevLead'))}">↑</button><button type="button" data-act="dialerNext" class="flex-1 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-bold" aria-label="${escapeHtml(t('nextLead'))}">↓</button></div></div>
             <div><p class="text-[10px] font-bold text-slate-500 mb-1.5">${escapeHtml(t('quickDisposition'))}</p><div class="grid grid-cols-2 gap-1.5">${Object.keys(DISPOSITIONS).map(code => `<button type="button" data-act="disp" data-code="${code}" class="px-2 py-2 rounded-lg border text-[11px] font-semibold text-left ${{ noanswer: 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100', busy: 'bg-orange-50 border-orange-200 text-orange-700 hover:bg-orange-100', callback: 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100', interested: 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100', notinterested: 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100', wrongnumber: 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100' }[code]}"><kbd class="mr-1 text-[9px] opacity-60">${DISPOSITIONS[code].key}</kbd>${escapeHtml(t('disp_' + code))}</button>`).join('')}</div></div>
             <div class="grid grid-cols-2 gap-2 items-center"><label class="text-[10px] font-bold text-slate-500" for="dialerCbChoice">${escapeHtml(t('callbackLabel'))}</label><select id="dialerCbChoice" data-act="dialerCbChoice" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">${['30m', '1h', '3h', 'tomorrow', '3d', 'custom'].map(k => `<option value="${k}" ${k === '3h' ? 'selected' : ''}>${escapeHtml(t(k === 'custom' ? 'cb_custom' : 'cb_' + k))}</option>`).join('')}</select><input id="dialerCbCustom" type="datetime-local" class="hidden col-span-2 px-2 py-1.5 text-xs border border-slate-300 rounded-lg"/></div>
+            <div data-battle></div>
             <textarea id="dialerNotes" rows="2" placeholder="${escapeHtml(t('fieldNotes'))}" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:ring-1 focus:ring-blue-500"></textarea>
           </div>
         </aside>
@@ -5246,6 +5274,7 @@ ${kb}`;
       pane.innerHTML = a ? renderApplicantPaneHtml(a, 'dialer') : `<div class="p-12 text-center text-sm text-slate-500">${escapeHtml(t('dialerEmpty'))}</div>`;
       if (a && document.getElementById('dlrAiQ')) { document.getElementById('dlrAiQ').value = aiQ; if (aiOut && uc2.dialerAiFor === a.id) document.getElementById('dlrAiOut').innerHTML = aiOut; }
       dialerPaintTimer();
+      renderBattle();
       AudioCtl.sync();
     }
     function dialFromAnywhere(id) {
@@ -5382,6 +5411,7 @@ ${kb}`;
         <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
           <h3 class="text-sm font-bold text-slate-900 mb-3">${escapeHtml(t('qaDashboard'))} <span id="anQaCount" class="text-[11px] font-normal text-slate-500"></span></h3>
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-4"><div class="relative h-56"><canvas id="chQaDims" role="img" aria-label="${escapeHtml(t('qaBreakdown'))}"></canvas></div><div class="relative h-56"><canvas id="chSentiment" role="img" aria-label="${escapeHtml(t('sentimentMix'))}"></canvas></div><div class="relative h-56"><canvas id="chObjections" role="img" aria-label="${escapeHtml(t('topObjections'))}"></canvas></div></div>
+          <div id="anTrust" class="mt-4"></div>
           <h4 class="text-xs font-bold text-slate-800 mt-4 mb-2">${escapeHtml(t('lowQaCalls'))}</h4><div id="anLowQa" class="space-y-2"></div>
         </section>
       </div>`;
@@ -5389,6 +5419,7 @@ ${kb}`;
     function renderAnalytics() {
       if (currentWorkspace !== 'analytics' || !document.getElementById('anKpis')) return;
       const b = rangeBounds();
+      renderTrustDashboard(b);
       const chips = document.getElementById('anRangeChips');
       chips.innerHTML = ['today', '7d', '30d', 'intake', 'custom'].map(k => `<button type="button" data-act="range" data-range="${k}" aria-pressed="${uc2.range.key === k}" class="px-2.5 py-1 rounded-md text-xs font-semibold ${uc2.range.key === k ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(t('range_' + k))}</button>`).join('');
       const custom = document.getElementById('anCustom');
@@ -5859,6 +5890,10 @@ ${kb}`;
       if (!uc2.shellReady) return;
       UC2_MODALS.forEach(closeUc2Modal);
       if (!uc2.dialer.running) rebuildShells();
+      renderBattle();
+      const openId = document.getElementById('formCandidateId')?.value;
+      const openApplicant = openId && getApplicantById(openId);
+      if (openApplicant) document.getElementById('popOps').innerHTML = riskBannerHtml(openApplicant) + opsHtml(openApplicant);
       renderColumnChooser();
       renderAllViewsV2();
     }
@@ -6183,7 +6218,10 @@ ${q}`;
       if (!target) return;
       const selectedId = document.getElementById('formCandidateId')?.value || currentCallCandidateId;
       const selected = selectedId ? getApplicantById(selectedId) : null;
-      const rows = (selected ? recordingsFor(selected) : [...callRecordings].sort((a, b) => new Date(b.recorded_at || b.processed_at || 0) - new Date(a.recorded_at || a.processed_at || 0))).slice(0, 6);
+      const byTime = list => [...list].sort((a, b) => new Date(b.recorded_at || b.processed_at || 0) - new Date(a.recorded_at || a.processed_at || 0));
+      // unlinked calls stay visible whichever applicant is open
+      const unlinked = byTime(callRecordings.filter(r => !applicantForRec(r))).slice(0, 4);
+      const rows = selected ? [...recordingsFor(selected).slice(0, 6), ...unlinked] : byTime(callRecordings).slice(0, 10);
       target.innerHTML = rows.map(recordingCardHtml).join('') || `<p class="text-xs text-slate-400">${escapeHtml(t('noRecordings'))}</p>`;
       AudioCtl.sync();
     }
@@ -6215,6 +6253,12 @@ ${q}`;
     }
     const CLICK = {
       open: el => { AudioCtl.stop(); openDossier(el.dataset.id); },
+      battle: el => { uc2.battle = uc2.battle === el.dataset.key ? '' : el.dataset.key; renderBattle(); },
+      missingDocs: el => sendMissingDocs(el.dataset.id),
+      trustCopy: el => trustMessage(el.dataset.rec, el.dataset.lang, 'copy'),
+      trustSend: el => trustMessage(el.dataset.rec, el.dataset.lang, el.dataset.channel),
+      excelSync: () => excelSyncNow(),
+      handover: () => exportHandover(),
       dial: el => dialFromAnywhere(el.dataset.id),
       msg: el => openOutreach(el.dataset.id),
       msgChannel: el => openOutreach(el.dataset.id, { channel: el.dataset.channel }),
@@ -6247,6 +6291,7 @@ ${q}`;
       exportXlsx: () => exportRecords('xlsx'), exportCsv: () => exportRecords('csv')
     };
     const CHANGE = {
+      opsField: el => saveOpsField(el.dataset.id, el.dataset.field, el.value),
       rowStage: el => setApplicantStage(el.dataset.id, el.value, t('viaTable')),
       rowPriority: el => setApplicantPriority(el.dataset.id, el.value),
       cardMove: el => moveToColumn(el.dataset.id, el.value),
@@ -6338,6 +6383,7 @@ ${q}`;
       initStageSelects();
       uc2.shellReady = true;
       wireEvents();
+      renderBattle();
       renderColumnChooser();
       uc2OnLanguage();
       setViewMode(localStorage.getItem('unicall_view_mode') === 'kanban' ? 'kanban' : 'table');
@@ -6419,6 +6465,7 @@ ${q}`;
         record.phone_number = p.valid || p.digits ? p.e164 : txt(record.phone_number);
       }
       record.lead_score = computeLeadScore(record).score;
+      if (!record.id && !txt(record.operator_name)) record.operator_name = nextOperator();
       const sync = row => {
         const fresh = ensureApplicantWorkflow(row);
         const idx = applicants.findIndex(a => a.id === fresh.id);
@@ -6485,6 +6532,212 @@ ${q}`;
       scheduleRefresh();
     }
 
+
+    // =========================================================================
+    // UC2-10. ADMISSIONS OPS: trust alerts, battlecards, parents, visits, documents, Excel, handover
+    // =========================================================================
+    const TRUST_TYPES = ['hesitation', 'trust_drop', 'competitor'];
+    const PARENT_STATUSES = ['Pending', 'Approved', 'Hesitant', 'Declined'];
+    const VISIT_STATUSES = ['Scheduled', 'Showed Up', 'No-Show'];
+    const BATTLE_KEYS = ['tuition_fee', 'no_ielts', 'scholarship', 'accreditation', 'competitor'];
+    // Facts come from PTU_KNOWLEDGE_BASE.txt only. Where it says nothing, the card says to confirm, not to claim.
+    const BATTLECARDS = {
+      en: {
+        tuition_fee: ['Foundation $4,500; BSc Business Data Analytics and Biochemistry & Biotechnology $5,200; Industrial Pharmacy $5,400; MSci Pharmacy $5,800 per year.', 'IELTS 6.5–7.0 gives a 25–50% tuition discount; IELTS 7.5+ with 90%+ GPA gives a 100% merit grant.', 'Ask for their IELTS and school results, then book a callback with the parents.'],
+        no_ielts: ['Foundation accepts IELTS 5.5 (no band below 5.0) or the internal English placement test plus transcript.', 'Direct BSc/MSci needs IELTS 6.0–6.5 plus GCSE or school diploma.', 'Offer to book the placement test now.'],
+        scholarship: ['100% merit grant: IELTS 7.5+ and GCSE/Lyceum GPA 90%+.', '25–50% discount: IELTS 6.5–7.0.', 'Ask for their scores; promise nothing before documents are verified.'],
+        accreditation: ['Do not claim an accreditation or recognition you cannot show in writing.', 'Offer to send the official licence and recognition documents and name the day you will send them.', 'Invite the applicant and parents for a campus visit to check for themselves.'],
+        competitor: ['Never criticise another university; ask what matters most to them.', 'Compare facts: programme, fee per year, scholarship bands, entry route through Foundation.', 'Invite them to a campus visit before they decide.']
+      },
+      ru: {
+        tuition_fee: ['Foundation $4 500; BSc Business Data Analytics и Biochemistry & Biotechnology $5 200; Industrial Pharmacy $5 400; MSci Pharmacy $5 800 в год.', 'IELTS 6.5–7.0 даёт скидку 25–50%; IELTS 7.5+ и GPA 90%+ дают 100% грант.', 'Уточните IELTS и школьные оценки, назначьте звонок с родителями.'],
+        no_ielts: ['Foundation: IELTS 5.5 (не ниже 5.0 по каждому блоку) или внутренний тест по английскому и транскрипт.', 'Прямое поступление BSc/MSci: IELTS 6.0–6.5 и диплом школы или GCSE.', 'Предложите сразу записаться на тест.'],
+        scholarship: ['100% грант: IELTS 7.5+ и GPA GCSE/лицея 90%+.', 'Скидка 25–50%: IELTS 6.5–7.0.', 'Уточните баллы; ничего не обещайте до проверки документов.'],
+        accreditation: ['Не заявляйте об аккредитации или признании, которые не можете показать документально.', 'Предложите отправить официальную лицензию и документы о признании и назовите день отправки.', 'Пригласите абитуриента и родителей на кампус, чтобы всё проверить лично.'],
+        competitor: ['Не критикуйте другой вуз; спросите, что для них важнее всего.', 'Сравните факты: программа, стоимость в год, скидки, поступление через Foundation.', 'Пригласите на экскурсию по кампусу до принятия решения.']
+      },
+      uz: {
+        tuition_fee: ['Foundation $4 500; BSc Business Data Analytics va Biochemistry & Biotechnology $5 200; Industrial Pharmacy $5 400; MSci Pharmacy $5 800 (yiliga).', 'IELTS 6.5–7.0 — 25–50% chegirma; IELTS 7.5+ va 90%+ GPA — 100% grant.', 'IELTS va maktab baholarini so‘rang, ota-onasi bilan qayta qo‘ng‘iroqni belgilang.'],
+        no_ielts: ['Foundation: IELTS 5.5 (har bir bo‘limda 5.0 dan past emas) yoki ichki ingliz tili testi va transkript.', 'To‘g‘ridan-to‘g‘ri BSc/MSci: IELTS 6.0–6.5 va maktab diplomi yoki GCSE.', 'Testga hoziroq yozilishni taklif qiling.'],
+        scholarship: ['100% grant: IELTS 7.5+ va GCSE/litsey GPA 90%+.', '25–50% chegirma: IELTS 6.5–7.0.', 'Ballarini so‘rang; hujjatlar tekshirilmaguncha hech narsa va’da qilmang.'],
+        accreditation: ['Hujjat bilan ko‘rsata olmaydigan akkreditatsiya yoki tan olinishni aytmang.', 'Rasmiy litsenziya va tan olinish hujjatlarini yuborishni taklif qiling va yuborish kunini ayting.', 'Abituriyent va ota-onasini kampusga taklif qiling, o‘zlari tekshirsin.'],
+        competitor: ['Boshqa universitetni yomonlamang; ular uchun eng muhimi nima ekanini so‘rang.', 'Faktlarni solishtiring: dastur, yillik narx, chegirmalar, Foundation orqali kirish.', 'Qaror qilishdan oldin kampusga taklif qiling.']
+      }
+    };
+    const OPS_I18N = {
+      en: { unlinkedCall: 'Unlinked', docUploaded: 'Uploaded', docMissing: 'Missing', docVerified: 'Verified', operatorsLabel: 'Active operators (comma separated)', excelSyncNow: 'Sync Excel Now', excelNever: 'Excel: not synced yet', excelSynced: 'Excel synced {time}', excelError: 'Excel: {error}', excelDone: 'Excel sync: {created} new, {updated} updated, {written} cells written', trustTitle: 'Trust-Drop & Hesitation Alerts', trust_hesitation: 'Hesitation', trust_trust_drop: 'Trust-Drop', trust_competitor: 'Competitor', competitorTitle: 'Competitor mentions', trustNone: 'No alerts in this period.', recoveryScripts: 'Trust-rebuilding script', battleTitle: 'In-call whisper & battlecards', battleLive: 'Live: {text}', bc_tuition_fee: 'Tuition fee', bc_no_ielts: 'No IELTS', bc_scholarship: 'Scholarship / grant', bc_accreditation: 'Accreditation', bc_competitor: 'Competitor', parentTitle: 'Parent / sponsor', parentName: 'Parent name', parentPhone: 'Parent phone', parentStatus: 'Parent decision', ps_Pending: 'Pending', ps_Approved: 'Approved', ps_Hesitant: 'Hesitant', ps_Declined: 'Declined', visitTitle: 'Campus tour / internal exam', visitAt: 'Date and time', visitStatus: 'Attendance', vs_Scheduled: 'Scheduled', 'vs_Showed Up': 'Showed up', 'vs_No-Show': 'No-show', missingDocsBtn: 'Missing documents message', missingDocsHello: 'Hello {name}! To continue your PTU application, please send:', docsComplete: 'All documents are verified.', sla_hot_15m: 'Hot lead not called within 15 min', dq_sla: 'SLA alerts', dq_atrisk: 'At risk', dq_noshow: 'No-show recovery', handoverBtn: 'Daily shift handover', hoCalls: 'Calls today', hoOverdue: 'Overdue', hoRisk: 'At risk', hoVisits: 'Visits', localNeedToken: 'Enter the staff token (or open the link printed by local_server.py).' },
+      ru: { unlinkedCall: 'Не привязан', docUploaded: 'Загружен', docMissing: 'Нет', docVerified: 'Проверен', operatorsLabel: 'Активные операторы (через запятую)', excelSyncNow: 'Синхронизировать Excel', excelNever: 'Excel: ещё не синхронизирован', excelSynced: 'Excel синхронизирован {time}', excelError: 'Excel: {error}', excelDone: 'Excel: новых {created}, обновлено {updated}, записано ячеек {written}', trustTitle: 'Сигналы потери доверия и сомнений', trust_hesitation: 'Сомнение', trust_trust_drop: 'Потеря доверия', trust_competitor: 'Конкурент', competitorTitle: 'Упоминания конкурентов', trustNone: 'За этот период сигналов нет.', recoveryScripts: 'Скрипт восстановления доверия', battleTitle: 'Подсказки во время звонка', battleLive: 'Эфир: {text}', bc_tuition_fee: 'Стоимость', bc_no_ielts: 'Нет IELTS', bc_scholarship: 'Скидка / грант', bc_accreditation: 'Аккредитация', bc_competitor: 'Конкуренты', parentTitle: 'Родитель / спонсор', parentName: 'Имя родителя', parentPhone: 'Телефон родителя', parentStatus: 'Решение родителей', ps_Pending: 'Ожидает', ps_Approved: 'Одобрено', ps_Hesitant: 'Сомневаются', ps_Declined: 'Отказ', visitTitle: 'Экскурсия / внутренний экзамен', visitAt: 'Дата и время', visitStatus: 'Посещение', vs_Scheduled: 'Запланировано', 'vs_Showed Up': 'Пришёл', 'vs_No-Show': 'Не пришёл', missingDocsBtn: 'Сообщение о недостающих документах', missingDocsHello: 'Здравствуйте, {name}! Чтобы продолжить поступление в PTU, пришлите, пожалуйста:', docsComplete: 'Все документы проверены.', sla_hot_15m: 'Горячий лид без звонка 15 мин', dq_sla: 'Нарушения SLA', dq_atrisk: 'Под угрозой', dq_noshow: 'Возврат не пришедших', handoverBtn: 'Отчёт о передаче смены', hoCalls: 'Звонки сегодня', hoOverdue: 'Просрочено', hoRisk: 'Под угрозой', hoVisits: 'Визиты', localNeedToken: 'Введите токен сотрудника (или откройте ссылку из local_server.py).' },
+      uz: { unlinkedCall: 'Bog‘lanmagan', docUploaded: 'Yuklangan', docMissing: 'Yo‘q', docVerified: 'Tasdiqlangan', operatorsLabel: 'Faol operatorlar (vergul bilan)', excelSyncNow: 'Excelni sinxronlash', excelNever: 'Excel: hali sinxronlanmagan', excelSynced: 'Excel sinxronlandi {time}', excelError: 'Excel: {error}', excelDone: 'Excel: yangi {created}, yangilandi {updated}, yozilgan kataklar {written}', trustTitle: 'Ishonch pasayishi va ikkilanish signallari', trust_hesitation: 'Ikkilanish', trust_trust_drop: 'Ishonch pasayishi', trust_competitor: 'Raqobatchi', competitorTitle: 'Raqobatchilar tilga olinishi', trustNone: 'Bu davrda signal yo‘q.', recoveryScripts: 'Ishonchni tiklash matni', battleTitle: 'Qo‘ng‘iroq paytidagi maslahatlar', battleLive: 'Jonli: {text}', bc_tuition_fee: 'To‘lov narxi', bc_no_ielts: 'IELTS yo‘q', bc_scholarship: 'Chegirma / grant', bc_accreditation: 'Akkreditatsiya', bc_competitor: 'Raqobatchilar', parentTitle: 'Ota-ona / homiy', parentName: 'Ota-ona ismi', parentPhone: 'Ota-ona telefoni', parentStatus: 'Ota-ona qarori', ps_Pending: 'Kutilmoqda', ps_Approved: 'Rozi', ps_Hesitant: 'Ikkilanmoqda', ps_Declined: 'Rad etdi', visitTitle: 'Kampus sayohati / ichki imtihon', visitAt: 'Sana va vaqt', visitStatus: 'Davomat', vs_Scheduled: 'Rejalashtirilgan', 'vs_Showed Up': 'Keldi', 'vs_No-Show': 'Kelmadi', missingDocsBtn: 'Yetishmayotgan hujjatlar xabari', missingDocsHello: 'Assalomu alaykum, {name}! PTU arizasini davom ettirish uchun quyidagilarni yuboring:', docsComplete: 'Barcha hujjatlar tasdiqlangan.', sla_hot_15m: 'Issiq nomzodga 15 daqiqada qo‘ng‘iroq qilinmadi', dq_sla: 'SLA signallari', dq_atrisk: 'Xavf ostida', dq_noshow: 'Kelmaganlarni qaytarish', handoverBtn: 'Smena topshirish hisoboti', hoCalls: 'Bugungi qo‘ng‘iroqlar', hoOverdue: 'Muddati o‘tgan', hoRisk: 'Xavf ostida', hoVisits: 'Tashriflar', localNeedToken: 'Xodim tokenini kiriting (yoki local_server.py chiqargan havolani oching).' }
+    };
+    for (const lang of ['en', 'ru', 'uz']) Object.assign(I18N[lang], OPS_I18N[lang]);
+
+    // local_server.py prints a #token= link; a URL fragment is never sent to the server
+    function opsLocalSignIn(cfg) {
+      if (!['127.0.0.1:8000', 'localhost:8000'].includes(location.host)) return;
+      const token = new URLSearchParams(location.hash.slice(1)).get('token');
+      if (token) {
+        localStorage.setItem('unicall_local_url', location.origin);
+        localStorage.setItem('unicall_local_token', token);
+        history.replaceState(null, '', location.pathname);
+        Object.assign(cfg, { localUrl: location.origin, localToken: token });
+      } else if (!cfg.localToken) {
+        setTimeout(() => { openSettingsModal(); document.getElementById('cfgLocalUrl').value = location.origin; showToast(t('localNeedToken'), 'info'); }, 300);
+      }
+    }
+
+    function riskInfo(a) {
+      const rec = recordingsFor(a)[0];
+      if (!rec) return null;
+      const v = recView(rec);
+      return v.atRisk || v.trust.some(e => e.type !== 'competitor') ? { rec, v } : null;
+    }
+    function riskBannerHtml(a) {
+      const risk = riskInfo(a);
+      if (!risk) return '';
+      const items = risk.v.trust.map(e => `${t('trust_' + e.type)}${e.competitor ? ': ' + e.competitor : ''}${e.quote ? ' — “' + e.quote + '”' : ''}`);
+      return `<div role="alert" class="rounded-lg bg-rose-50 border border-rose-300 p-2.5 text-[11px] text-rose-900"><b>⚠ ${escapeHtml(t('trustTitle'))}</b>${(items.length ? items.slice(0, 3) : [risk.v.riskReason]).map(x => `<div>${escapeHtml(x)}</div>`).join('')}</div>`;
+    }
+    function trustHtml(r, v, key) {
+      const at = e => (e.timestamp_sec === null || e.timestamp_sec === undefined ? null : Number(e.timestamp_sec) || 0);
+      const events = v.trust.map(e => `<li class="flex gap-2"><button type="button" ${at(e) === null ? '' : `data-act="seekRec" data-rec="${escapeHtml(key)}" data-t="${at(e)}"`} class="shrink-0 font-mono text-blue-700">${at(e) === null ? '—' : fmtDuration(at(e))}</button><span><b>${escapeHtml(t('trust_' + e.type))}${e.competitor ? ': ' + escapeHtml(e.competitor) : ''}</b>${e.quote ? ` — “${escapeHtml(e.quote)}”` : ''}${e.reason ? `<span class="block text-slate-600">${escapeHtml(e.reason)}</span>` : ''}</span></li>`).join('');
+      const send = (lang, channel) => `<button type="button" data-act="trustSend" data-rec="${escapeHtml(key)}" data-lang="${lang}" data-channel="${channel}" class="px-2 py-1 rounded bg-blue-700 text-white font-semibold">${escapeHtml(t('ch_' + channel))}</button>`;
+      const scripts = ['uz', 'ru', 'en'].filter(l => txt(v.messages[l])).map(l => `<div class="rounded-lg border border-slate-200 bg-white p-2 space-y-1"><b>${l.toUpperCase()}</b><p>${escapeHtml(txt(v.messages[l]))}</p><div class="flex flex-wrap gap-1.5"><button type="button" data-act="trustCopy" data-rec="${escapeHtml(key)}" data-lang="${l}" class="px-2 py-1 rounded border border-slate-300 font-semibold">${escapeHtml(t('copy'))}</button>${applicantForRec(r) ? send(l, 'telegram') + send(l, 'whatsapp') : ''}</div></div>`).join('');
+      if (!events && !scripts) return '';
+      return `<div class="rounded-lg border border-rose-200 bg-rose-50/50 p-2.5 text-[11px] space-y-2">${events ? `<b class="text-rose-900">${escapeHtml(t('trustTitle'))}</b><ul class="space-y-1">${events}</ul>` : ''}${scripts ? `<b class="text-slate-800">${escapeHtml(t('recoveryScripts'))}</b>${scripts}` : ''}</div>`;
+    }
+    function trustMessage(key, lang, channel) {
+      const r = findRec(key);
+      if (!r) return;
+      const text = txt(recView(r).messages[lang]);
+      if (channel === 'copy') { navigator.clipboard?.writeText(text).then(() => showToast(t('copy') + ' ✓', 'success')).catch(() => showToast(text, 'info')); return; }
+      const a = applicantForRec(r);
+      if (a) openOutreach(a.id, { channel, lang, text });
+    }
+    function renderTrustDashboard(bounds) {
+      const host = document.getElementById('anTrust');
+      if (!host) return;
+      const rows = callRecordings.filter(r => inRange(new Date(r.recorded_at || r.processed_at || 0).getTime(), bounds)).map(r => ({ r, v: recView(r) })).filter(x => x.v.trust.length);
+      const rivals = {};
+      for (const x of rows) for (const e of x.v.trust) if (e.type === 'competitor') rivals[e.competitor || '—'] = (rivals[e.competitor || '—'] || 0) + 1;
+      const doubts = x => x.v.trust.filter(e => e.type !== 'competitor');
+      const alerts = rows.filter(x => doubts(x).length).slice(0, 10).map(x => {
+        const a = applicantForRec(x.r);
+        const who = a ? `<button type="button" data-act="open" data-id="${escapeHtml(a.id)}" class="font-bold text-blue-700">${escapeHtml(fullName(a))}</button>` : `<b>${escapeHtml(x.v.file)}</b>`;
+        return `<div class="text-[11px] border-b border-slate-100 py-1">${who} — ${doubts(x).map(e => escapeHtml(t('trust_' + e.type) + (e.quote ? ': “' + e.quote + '”' : ''))).join('; ')}</div>`;
+      }).join('');
+      const none = `<span class="text-[11px] text-slate-400">${escapeHtml(t('trustNone'))}</span>`;
+      const chips = Object.entries(rivals).sort((x, y) => y[1] - x[1]).map(([name, n]) => `<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[11px] font-bold">${escapeHtml(name)} · ${n}</span>`).join('');
+      host.innerHTML = `<h4 class="text-xs font-bold text-slate-800 mb-2">${escapeHtml(t('trustTitle'))}</h4>${alerts || none}
+        <h4 class="text-xs font-bold text-slate-800 mt-3 mb-1">${escapeHtml(t('competitorTitle'))}</h4><div class="flex flex-wrap gap-1.5">${chips || none}</div>`;
+    }
+
+    function renderBattle() {
+      const key = uc2.battle || '';
+      const pill = k => `<button type="button" data-act="battle" data-key="${k}" aria-pressed="${k === key}" class="px-2 py-1 rounded-full border text-[11px] font-semibold ${k === key ? 'bg-violet-700 border-violet-700 text-white' : 'bg-white border-violet-200 text-violet-900'}">${escapeHtml(t('bc_' + k))}</button>`;
+      const html = `<section class="rounded-xl border border-violet-200 bg-violet-50/50 p-2.5 space-y-2"><h4 class="text-xs font-bold text-violet-900">🎧 ${escapeHtml(t('battleTitle'))}</h4>
+        <div class="flex flex-wrap gap-1">${BATTLE_KEYS.map(pill).join('')}</div>
+        ${uc2.liveText ? `<p class="text-[10px] text-slate-600" aria-live="polite">${escapeHtml(t('battleLive', { text: uc2.liveText }))}</p>` : ''}
+        ${BATTLE_KEYS.includes(key) ? `<ul class="list-disc pl-4 text-[11px] text-slate-800 space-y-1">${(BATTLECARDS[currentLang] || BATTLECARDS.en)[key].map(line => `<li>${escapeHtml(line)}</li>`).join('')}</ul>` : ''}</section>`;
+      document.querySelectorAll('[data-battle]').forEach(el => { el.innerHTML = html; });
+    }
+
+    function opsHtml(a) {
+      const id = escapeHtml(a.id);
+      const cls = 'mt-0.5 w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white';
+      const field = (name, label, value, type = 'text') => `<label class="text-[11px] font-semibold text-slate-600">${escapeHtml(t(label))}<input type="${type}" data-act="opsField" data-id="${id}" data-field="${name}" value="${escapeHtml(value || '')}" class="${cls}"></label>`;
+      const select = (name, label, options, prefix) => `<label class="text-[11px] font-semibold text-slate-600">${escapeHtml(t(label))}<select data-act="opsField" data-id="${id}" data-field="${name}" class="${cls}"><option value="">—</option>${options.map(o => `<option value="${o}" ${a[name] === o ? 'selected' : ''}>${escapeHtml(t(prefix + o))}</option>`).join('')}</select></label>`;
+      const chip = d => { const s = docState(a, d); return `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${s === 'docVerified' ? 'bg-emerald-100 text-emerald-800' : s === 'docUploaded' ? 'bg-amber-100 text-amber-800' : 'bg-rose-100 text-rose-800'}">${escapeHtml(docLabel(d.key))}: ${escapeHtml(t(s))}</span>`; };
+      return `<section class="rounded-xl border border-slate-200 p-2.5 space-y-2">
+        <h4 class="text-xs font-bold text-slate-800">${escapeHtml(t('parentTitle'))}</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">${field('parent_name', 'parentName', a.parent_name)}${field('parent_phone', 'parentPhone', a.parent_phone, 'tel')}${select('parent_status', 'parentStatus', PARENT_STATUSES, 'ps_')}</div>
+        <h4 class="text-xs font-bold text-slate-800">${escapeHtml(t('visitTitle'))}</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${field('visit_at', 'visitAt', a.visit_at ? toDatetimeLocal(a.visit_at) : '', 'datetime-local')}${select('visit_status', 'visitStatus', VISIT_STATUSES, 'vs_')}</div>
+        <div class="flex flex-wrap gap-1.5">${docsPresent(a).map(chip).join('')}</div>
+        <button type="button" data-act="missingDocs" data-id="${id}" class="px-2.5 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-[11px] font-semibold">📋 ${escapeHtml(t('missingDocsBtn'))}</button></section>`;
+    }
+    function docState(a, d) {
+      const st = a.admission_checklist?.[d.key] || 'pending';
+      if (st === 'verified' || st === 'not_required') return 'docVerified';
+      return st === 'uploaded' || (st === 'pending' && d.present) ? 'docUploaded' : 'docMissing';
+    }
+    function sendMissingDocs(id) {
+      const a = getApplicantById(id);
+      if (!a) return;
+      const docs = docsPresent(a);
+      const missing = docs.filter(d => docState(a, d) === 'docMissing');
+      const list = missing.length ? missing : docs.filter(d => docState(a, d) !== 'docVerified');
+      if (!list.length) { showToast(t('docsComplete'), 'success'); return; }
+      // the message is in the applicant's language, which may differ from the screen language
+      const lang = preferredLang(a), ui = currentLang;
+      currentLang = lang;
+      const text = `${t('missingDocsHello', { name: a.name || '' })}\n${list.map(d => '• ' + docLabel(d.key)).join('\n')}`;
+      currentLang = ui;
+      openOutreach(id, { lang, text });
+    }
+    async function saveOpsField(id, field, value) {
+      let next = value.trim();
+      if (field === 'visit_at') next = next ? new Date(next).toISOString() : null;
+      const patch = { [field]: next };
+      if (field === 'visit_at' && next && !getApplicantById(id)?.visit_status) patch.visit_status = 'Scheduled';
+      const saved = await patchApplicant(id, patch, null);
+      if (!saved) return;
+      if (document.getElementById('formCandidateId').value === id) document.getElementById('popOps').innerHTML = riskBannerHtml(saved) + opsHtml(saved);
+      scheduleRefresh();
+    }
+
+    function nextOperator() {
+      const names = (localStorage.getItem('unicall_operators') || '').split(',').map(x => x.trim()).filter(Boolean);
+      const load = name => applicants.filter(a => !isClosed(a) && !a.archived && a.operator_name === name).length;
+      return names.sort((x, y) => load(x) - load(y))[0] || '';
+    }
+
+    async function opsPoll() {
+      if (!srv.on) return;
+      try {
+        const [whisper, excel] = await Promise.all([srvFetch('/api/live-whisper'), srvFetch('/api/excel/status')]);
+        if (whisper.at && whisper.at !== uc2.liveAt) {
+          uc2.liveAt = whisper.at;
+          uc2.liveText = txt(whisper.transcript);
+          if (BATTLE_KEYS.includes(whisper.objection)) uc2.battle = whisper.objection;
+          renderBattle();
+        }
+        showExcelStatus(excel);
+      } catch (err) { console.warn('Local server:', err.message); }
+    }
+    function showExcelStatus(s) {
+      const bar = document.getElementById('excelBar');
+      bar.classList.toggle('hidden', !s.configured);
+      bar.classList.toggle('flex', !!s.configured);
+      document.getElementById('excelStatus').textContent = s.error ? t('excelError', { error: s.error }) : s.last_synced ? t('excelSynced', { time: fmtDateTime(s.last_synced) }) : t('excelNever');
+    }
+    async function excelSyncNow() {
+      try {
+        const s = await srvFetch('/api/excel/sync', { method: 'POST', body: '{}' });
+        showExcelStatus(s);
+        if (s.error) showToast(t('excelError', { error: s.error }), 'error');
+        else showToast(t('excelDone', s), 'success');
+        await srvPull();
+      } catch (err) { showToast(`${t('localOffline')}: ${err.message}`, 'error'); }
+    }
+
+    function exportHandover() {
+      if (!window.XLSX) { showToast(t('xlsxMissing'), 'error'); return; }
+      const open = activeApplicants().filter(a => !isClosed(a));
+      const today = new Date().toDateString();
+      const headers = [t('colApplicant'), 'ID', t('colPhone'), t('fieldStage'), t('fieldOperator'), t('colCallback'), t('colSla'), t('parentStatus'), t('visitAt'), t('visitStatus')];
+      const row = a => {
+        const sla = slaState(a);
+        const values = [fullName(a), a.applicant_id, formatPhone(a.phone_number), stageLabel(a.stage), a.operator_name || '', a.callback_date ? fmtDateTime(a.callback_date) : '', sla.level ? t(sla.key, { h: sla.hours }) : '', a.parent_status ? t('ps_' + a.parent_status) : '', a.visit_at ? fmtDateTime(a.visit_at) : '', a.visit_status ? t('vs_' + a.visit_status) : ''];
+        return Object.fromEntries(headers.map((h, i) => [h, values[i]]));
+      };
+      const wb = XLSX.utils.book_new();
+      const add = (title, list) => XLSX.utils.book_append_sheet(wb, sheetFromRows(list.map(row), headers), title.slice(0, 31));
+      add(t('hoOverdue'), open.filter(a => slaState(a).level === 2));
+      add(t('hoCalls'), activeApplicants().filter(a => (a.call_history || []).some(h => isCallEntry(h) && new Date(h.timestamp).toDateString() === today)));
+      add(t('hoRisk'), open.filter(a => riskInfo(a)));
+      add(t('hoVisits'), open.filter(a => a.visit_status === 'No-Show' || (a.visit_at && new Date(a.visit_at) >= new Date(today))));
+      XLSX.writeFile(wb, `UniCall_Handover_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
 
     // =========================================================================
     // 13. BOOTSTRAP APPLICATION

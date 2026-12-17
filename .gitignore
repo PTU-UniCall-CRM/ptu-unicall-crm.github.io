@@ -24,3 +24,10 @@ __pycache__/
 *.webm
 *.mpga
 *.part
+
+# Student spreadsheets (OneDrive sync) never go to git
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+~$*

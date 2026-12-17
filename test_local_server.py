@@ -1,11 +1,13 @@
 """Self-check for local_server.py and the agent's local mode: temp database, no network."""
 
+import base64
 import hashlib
 import hmac
 import json
 import os
 import tempfile
 import unittest
+from unittest import mock
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -18,6 +20,7 @@ os.environ["LEDGER_DB"] = str(Path(_TMP) / "ledger.db")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
+import excel_sync  # noqa: E402
 import local_server  # noqa: E402
 import microsip_bridge as bridge  # noqa: E402
 import recording_agent as agent  # noqa: E402
@@ -90,6 +93,104 @@ class AgentLocalModeTests(unittest.TestCase):
         t = moment.timestamp()
         bridge.EVENT_LOG.write_text(f"{t - 60}\tstart\t901112233\n{t}\tend\t901112233\n", encoding="utf-8")
         self.assertEqual(bridge.caller_id(Path("20260501_115900.mp3"), moment), "998901112233")
+
+
+class UpgradeTests(unittest.TestCase):
+    def test_spoken_or_filename_number_creates_applicant_and_trust_is_kept(self):
+        recorded = datetime(2026, 5, 1, 7, 0, tzinfo=timezone.utc)
+        analysis = agent.normalize_analysis({
+            "transcript": "Applicant: WIUT is cheaper",
+            "qa_score": {"greeting": 90, "trust_events": [{"type": "trust_drop", "quote": "not sure", "timestamp_sec": 4}],
+                         "recovery_messages": {"uz": "a", "ru": "b", "en": "c"}},
+        }, recorded)
+        qa = analysis["qa_score"]
+        self.assertTrue(qa["at_risk"])
+        self.assertEqual([e["type"] for e in qa["trust_events"]], ["trust_drop", "competitor"])
+        self.assertEqual(qa["recovery_messages"]["ru"], "b")
+        self.assertEqual(agent.filename_phone(Path("test_applicant_998907770001.wav")), "998907770001")
+        self.assertEqual(agent.filename_phone(Path("call_20260501_120000.wav")), "")
+        report = agent.make_report(Path("x.wav"), "s" * 64, analysis, recorded, "Op")
+        report["applicant_match"].update(phone_number="998907770002", applicant_name="Spoken Name")
+        agent.sync_to_supabase(None, report, analysis)
+        row = next(r for r in applicants() if r.get("normalized_phone") == "998907770002")
+        self.assertEqual((row["name"], row["last_name"]), ("Spoken", "Name"))
+        garbled = agent.make_report(Path("y.wav"), "g" * 64, analysis, recorded, "Op")
+        garbled["applicant_match"].update(phone_number="998909100230045")
+        agent.sync_to_supabase(None, garbled, analysis)
+        self.assertNotIn("998909100230045", [r.get("normalized_phone") for r in applicants()])
+
+    def test_quiet_audio_is_amplified_and_loud_audio_untouched(self):
+        from array import array
+        quiet, loud = array("h", [0, 100, -200]).tobytes(), array("h", [30000, -30000]).tobytes()
+        self.assertEqual(max(array("h", bridge.normalize_gain(quiet))), 2000)  # gain is capped at 20x
+        self.assertEqual(bridge.normalize_gain(loud), loud)
+
+    def test_live_whisper(self):
+        self.assertEqual(client.post("/api/live-whisper", json={"audio": "aGk="}, headers=AUTH).status_code, 400)
+        audio = base64.b64encode(bridge.wav_bytes(b"\0\0" * 100, 16000)).decode()
+        answer = {"transcript": "too expensive", "objection": "tuition_fee"}
+        with mock.patch.object(local_server, "classify_chunk", return_value=answer):
+            self.assertEqual(client.post("/api/live-whisper", json={"audio": audio}, headers=AUTH).json(), answer)
+        self.assertEqual(client.get("/api/live-whisper", headers=AUTH).json()["objection"], "tuition_fee")
+        self.assertEqual(client.get("/api/live-whisper").status_code, 401)
+
+    def test_round_robin(self):
+        with mock.patch.dict(os.environ, OPERATORS="Ali,Vali"):
+            got = [local_server.upsert_lead(f"99890888000{i}")[0]["operator_name"] for i in range(4)]
+        self.assertEqual(sorted(got), ["Ali", "Ali", "Vali", "Vali"])
+
+
+class ExcelSyncTests(unittest.TestCase):
+    def test_two_way_sync(self):
+        import openpyxl
+        path = Path(_TMP) / "sync.xlsx"
+        book = openpyxl.Workbook()
+        sheet = book.active
+        sheet.append(["Телефон", "Ism", "Bosqich", "Izoh", "Ota-ona qarori", "Total"])
+        sheet.append(["90 555 00 11", "Aziz", "Contacted", "from excel", "rozi", "=1+1"])
+        sheet.append(["+998905550011", "Duplicate", "", "", "", ""])
+        sheet.append([998905550022, "Laylo", "Admitted", "", "maybe", ""])
+        book.save(path)
+
+        def find(phone):
+            return next(r for r in applicants() if r.get("normalized_phone") == phone)
+
+        def cells(row):
+            current = openpyxl.load_workbook(path).active
+            return {h.value: c.value for h, c in zip(current[1], current[row])}
+
+        with mock.patch.dict(os.environ, ONEDRIVE_EXCEL_PATH=str(path)):
+            first = excel_sync.sync()
+            self.assertEqual((first["error"], first["created"], first["skipped"]), ("", 2, 1))
+            aziz = find("998905550011")
+            self.assertEqual((aziz["name"], aziz["stage"], aziz["comment"], aziz["parent_status"]),
+                             ("Aziz", "Contacted", "from excel", "Approved"))
+            self.assertEqual(find("998905550022")["stage"], "New Application")  # document gate
+            self.assertEqual(cells(4)["Bosqich"], "New Application")
+            self.assertEqual(cells(4)["Ota-ona qarori"], "maybe")  # unreadable text is left alone
+            self.assertEqual(cells(2)["Total"], "=1+1")
+            self.assertEqual(excel_sync.sync()["written"], 0)  # stable: nothing to do
+
+            local_server.put_row("applicants", {"id": aziz["id"], "comment": "from app", "visit_status": "No-Show",
+                                                "callback_date": "2026-05-02T09:00:00+00:00"})
+            excel_sync.sync()
+            self.assertEqual((cells(2)["Izoh"], cells(2)["Attendance"]), ("from app", "No-Show"))
+            self.assertEqual(cells(2)["Callback date"], datetime(2026, 5, 2, 14, 0))  # Tashkent time
+
+            book = openpyxl.load_workbook(path)
+            book.active["D2"] = "edited in excel"
+            book.save(path)
+            excel_sync.sync()
+            self.assertEqual(find("998905550011")["comment"], "edited in excel")
+
+            lock = path.with_name("~$" + path.name)
+            lock.write_text("x")
+            local_server.put_row("applicants", {"id": aziz["id"], "comment": "while locked"})
+            self.assertIn("open in Excel", excel_sync.sync()["error"])
+            lock.unlink()
+            excel_sync.sync()
+            self.assertEqual(cells(2)["Izoh"], "while locked")
+            self.assertEqual(list(path.parent.glob("*.part")), [])
 
 
 if __name__ == "__main__":
