@@ -1,5 +1,7 @@
 # PTU UniCall SRM — 2026 enterprise upgrade
 
+**Cloud processing, staff review, Telegram caller names and shift scripts:** see [docs/CLOUD.md](docs/CLOUD.md) and [INTEGRATION_SETUP.md](INTEGRATION_SETUP.md).
+
 Files: `index.html` (single-file app, GitHub Pages ready), `supabase_setup.sql` (idempotent — safe to re-run), `recording_agent.py` (Windows watcher), `test_recording_agent.py`, `.env.example`, `requirements.txt`, `.bat` helpers and `PTU_KNOWLEDGE_BASE.txt`.
 
 ## Deploy order
@@ -128,7 +130,7 @@ On the Call Center PC:
 5. Keep the default folders or set the actual `INCOMING_DIR`, `PROCESSED_DIR`, `ARCHIVE_DIR`, `FAILED_DIR`, and `LOG_DIR`.
 6. To enable cloud sync, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in this PC's `.env` file. The service-role key bypasses RLS, so keep the `.env` file readable only by the Windows service/operator account. Never distribute it with the web application or share it with ordinary users.
 7. Run `scan_once.bat` with a test recording first. Review the Markdown report and JSON. Then run `start_watcher.bat` for continuous monitoring.
-8. To run at every staff login, place a shortcut to `start_watcher.bat` in the Windows Startup folder (`Win + R` → `shell:startup`) or register it as a managed scheduled task. Do not run multiple watcher instances against the same folders.
+8. Record only during shifts: use `start_shift.bat` / `stop_shift.bat`; do not add recording to Windows startup.
 
 Supported extensions: `.wav`, `.mp3`, `.m4a`, `.mp4`, `.aac`, `.ogg`, `.flac`, `.webm`, `.mpga`. Maximum file size is configurable with `MAX_FILE_MB` (default 250 MB). The agent waits until the file size is stable before analysing it.
 

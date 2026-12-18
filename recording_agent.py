@@ -177,6 +177,19 @@ class JsonLineFormatter(logging.Formatter):
         return json.dumps(payload, ensure_ascii=False, default=str)
 
 
+class RedactPhones(logging.Filter):
+    """Recording file names and error text can carry phone numbers; logs keep only the last two digits."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        def hide(value):
+            return re.sub(r"(?<![0-9a-fA-F-])\+?\d{7,13}(\d\d)(?![0-9a-fA-F-])", r"***\1", value) if isinstance(value, str) else value
+
+        record.msg, record.args = hide(record.getMessage()), ()
+        if isinstance(getattr(record, "ctx", None), dict):
+            record.ctx = {key: hide(value) for key, value in record.ctx.items()}
+        return True
+
+
 def configure_logging() -> logging.Logger:
     logger = logging.getLogger("ptu-recording-agent")
     if logger.handlers:
@@ -192,6 +205,7 @@ def configure_logging() -> logging.Logger:
         encoding="utf-8",
     )
     rotating.setFormatter(JsonLineFormatter())
+    logger.addFilter(RedactPhones())
     logger.addHandler(console)
     logger.addHandler(rotating)
     return logger

@@ -69,7 +69,7 @@ update public.profiles set role='admissions', is_active=true, full_name='Admissi
    Alternative: any company web server with HTTPS (copy the single file).
 2. Open it → **Settings & KB** → paste Project URL and anon key → Save. The page reloads and shows a sign-in screen.
 3. Sign in with an activated staff account. The badge turns green: **PTU Staff · Live**.
-4. Optional: in Settings add a **Gemini API key** (free: https://aistudio.google.com/apikey → **Create API key**) to enable the AI Copilot and the Follow-Up generator. It is stored in that browser only. Without it the app still works and uses local templates.
+4. The AI copilot needs a server: the `ai-proxy` function in cloud mode (see `CLOUD.md`) or `local_server.py` with `GEMINI_API_KEY` in `.env`. The browser holds no API key.
 5. Admin: paste the official facts into the **Knowledge Base** box and publish. The Copilot answers only from this text.
 
 If sign-in says "account pending", step B1.4 was not run for that email.
@@ -84,7 +84,7 @@ If sign-in says "account pending", step B1.4 was not run for that email.
    - Folders: `INCOMING_DIR` must be where your phone system saves recordings. Others can stay default.
 5. Optional settings (defaults are fine): `UPLOAD_AUDIO=true` (needed for the in-app player), `OPERATOR_FILENAME_REGEX` (read operator name from file name, e.g. `^(?P<operator>[A-Za-z]+)_`), `LOCAL_UTC_OFFSET_HOURS=5` (Tashkent).
 6. **Test:** drop one test recording into `Incoming`, double-click `scan_once.bat`. Check `Processed` for `.summary.json`/`.summary.md`, then open the applicant in the app: the call appears with summary, QA score and transcript.
-7. Run continuously: `start_watcher.bat`. To start at login: `Win+R` → `shell:startup` → put a shortcut to `start_watcher.bat`. Run only one watcher per folder.
+7. During shifts: `start_shift.bat`, then `stop_shift.bat`. Do not add recording to Windows startup.
 8. Important: the agent does **not** download calls from your phone system. Configure the PBX/recorder to export files into `Incoming`.
 
 Agent commands (from the agent folder):
@@ -170,7 +170,7 @@ Choose Today / 7 days / 30 days / This intake (1 Sep – 31 Aug) / Custom. Funne
 | Call not linked to applicant | Say/record the applicant ID or ensure the phone matches; relink by editing the ID. |
 | No audio player for a call | `UPLOAD_AUDIO=true` and run `--resync`; check the file is below `MAX_AUDIO_UPLOAD_MB`. |
 | Agent keeps retrying | Read `recording_agent.jsonl`; common causes: wrong Gemini key, no internet, file locked by the recorder. |
-| AI answers "add a key" | Add the Gemini key in Settings. |
+| AI says it is not connected | Sign in to Supabase (with `ai-proxy` deployed) or connect the local server. |
 
 ---
 

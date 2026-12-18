@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import sqlite3
 import subprocess
 import sys
 import time
@@ -85,7 +86,23 @@ def stop(timeout: float = 600) -> int:
     return 0
 
 
+def outbox_counts() -> str:
+    """Upload pipeline at a glance: states, retries and waiting files."""
+    conn = sqlite3.connect(str(agent.LEDGER_DB))
+    try:
+        rows = conn.execute("select upload_status, count(*), sum(upload_attempts) from outbox group by 1").fetchall()
+    except sqlite3.OperationalError:  # no outbox yet (local mode)
+        rows = []
+    finally:
+        conn.close()
+    waiting = sum(1 for p in agent.INCOMING.iterdir() if p.suffix.lower() in agent.SUPPORTED)
+    failed = sum(1 for p in agent.FAILED.iterdir() if p.suffix.lower() in agent.SUPPORTED)
+    states = ", ".join(f"{state}: {count} ({retries or 0} retries)" for state, count, retries in rows)
+    return f"Waiting in Incoming: {waiting}. Failed: {failed}. Uploads: {states or 'none'}."
+
+
 def status() -> int:
+    print(outbox_counts())
     if not running():
         print("Stopped.")
         return 1

@@ -1,0 +1,8 @@
+*
+!Dockerfile
+!requirements-worker.txt
+!cloud_worker.py
+!recording_agent.py
+!local_server.py
+!excel_sync.py
+!PTU_KNOWLEDGE_BASE.txt

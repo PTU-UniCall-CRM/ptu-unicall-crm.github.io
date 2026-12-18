@@ -24,13 +24,27 @@ The token gives full access to every record. The role restrictions of the Supaba
    cmdCallStart=C:\PTU_UniCall\hooks\call_start.pyw
    cmdCallEnd=C:\PTU_UniCall\hooks\call_end.pyw
    ```
-4. Start `.venv\Scripts\python.exe microsip_bridge.py`. Do not also run `recording_agent.py` / `start_watcher.bat`.
+4. Double-click `start_shift.bat` (and `stop_shift.bat` when the shift ends). A second start is refused.
 5. Make a test call. `call_events.log` gets a `start` and an `end` line; within a few minutes the caller appears in the
    app with the transcript, the five-step score and, if at risk, a recovery script.
 
-**VB-Cable (optional, only if MicroSIP cannot record):** install VB-CABLE, set `VBCABLE_DEVICE=CABLE Output`
-(`microsip_bridge.py devices` lists names). The cable must carry **both voices** (mix your microphone in with
-VoiceMeeter), otherwise the operator cannot be scored. Never use this together with MicroSIP recording.
+**VB-Cable, for Telegram Desktop and Phone Link calls:** install VB-CABLE and set `VBCABLE_DEVICE=CABLE Output` (use
+the name, not a number: numbers move between reboots and may point at your microphone). Play the call app's sound into
+the cable. It must carry **both voices** (mix your microphone in with VoiceMeeter), otherwise the operator cannot be
+heard. Set only the Telegram / Phone Link apps to use the cable, so MicroSIP stays the one recorder for SIP calls;
+while a SIP call is active the bridge does not record the cable. Audio is written to disk as it arrives, and an
+interrupted recording is finished on the next start.
+
+## 2b. Telegram caller names
+Passive: it never answers, rejects or acknowledges a call. It needs the institution's approval to read this account's calls.
+1. Create an API ID and hash at https://my.telegram.org with the call-centre account; put `TELEGRAM_API_ID` and
+   `TELEGRAM_API_HASH` in `.env`.
+2. `.venv\Scripts\python.exe telegram_caller.py selftest` (offline), then `... telegram_caller.py login` once.
+3. `start_shift.bat` then runs the listener. A ring is linked to a cable recording only when it is the single ring
+   within `TELEGRAM_MATCH_SECONDS` (15) before the audio starts, or the phone number matches. Otherwise the call stays
+   unlinked for staff. Calls answered after a long ring may need a larger value.
+4. The session file is in `%LOCALAPPDATA%\PTU_UniCall` (owner-only), never in the project. To end it:
+   `... telegram_caller.py logout`. If the PC is lost, also end the session in Telegram → Settings → Devices.
 
 ## 3. Instagram leads through Cloudflare Tunnel
 Only `/webhook/instagram` answers through the tunnel; the app and records stay reachable from this PC only.
@@ -56,17 +70,19 @@ Only `/webhook/instagram` answers through the tunnel; the app and records stay r
 
 Leads sent while this PC is off are retried by Meta only for a limited time, so check Meta's Leads Center after downtime.
 
-## 4. Start automatically with Windows
-Run once in **Command Prompt** (replace `C:\PTU_UniCall`):
+## 4. Starting and stopping
+Recording runs only between `start_shift.bat` and `stop_shift.bat`; do not add it to Windows startup.
+If you added the older `UniCall Bridge` scheduled task, remove it: `schtasks /Delete /TN "UniCall Bridge" /F`.
+The server and tunnel for Instagram leads may still start at logon:
 ```
 schtasks /Create /SC ONLOGON /TN "UniCall Server" /TR "\"C:\PTU_UniCall\.venv\Scripts\pythonw.exe\" \"C:\PTU_UniCall\local_server.py\""
-schtasks /Create /SC ONLOGON /TN "UniCall Bridge" /TR "\"C:\PTU_UniCall\.venv\Scripts\pythonw.exe\" \"C:\PTU_UniCall\microsip_bridge.py\""
 schtasks /Create /SC ONLOGON /TN "UniCall Tunnel" /TR "cloudflared tunnel run --url http://127.0.0.1:8000 unicall"
 ```
 In Task Scheduler, untick **Stop the task if it runs longer than** for each. The tunnel task needs the fixed tunnel.
+Cloud processing and staff access are described in `docs/CLOUD.md`.
 
 ## 5. Recordings do not appear?
-- `recording_agent.py` or `microsip_bridge.py` must stay running: a file is analysed only after it is 20 s unchanged.
+- The shift must be running (`python shift.py status`): a file is handled only after it is 20 s unchanged.
 - The app must show *Local Server · Live*, not *Local Demo Mode*.
 - Check `LOG_DIR\recording_agent.jsonl` and the `FAILED_DIR` folder. A Gemini `503` is retried automatically.
 - Put the caller's number in the file name (`call_998901234567.wav`) to link it even if nobody says it.
