@@ -23,6 +23,7 @@ public.call_recordings and the keys of the `analysis` JSON are defined in
 
 from __future__ import annotations
 
+import contextlib
 import functools
 import hashlib
 import json
@@ -83,6 +84,8 @@ ARCHIVE = Path(os.getenv("ARCHIVE_DIR", r"C:\PTU_Call_Center\Recordings\Archive"
 FAILED = Path(os.getenv("FAILED_DIR", r"C:\PTU_Call_Center\Recordings\Failed"))
 LOG_DIR = Path(os.getenv("LOG_DIR", r"C:\PTU_Call_Center\Logs"))
 LEDGER_DB = ROOT / os.getenv("LEDGER_DB", "processed_calls.db")  # absolute values stay absolute
+STOP_FILE = LOG_DIR / "shift.stop"       # created by shift.py to ask the watcher to finish
+HEARTBEAT = LOG_DIR / "heartbeat.txt"    # touched every loop; shift.py reads it to report health
 POLL_SECONDS = _env_int("POLL_SECONDS", 10, 3)
 STABLE_POLLS = _env_int("STABLE_POLLS", 3, 2)
 STABLE_SECONDS = _env_int("STABLE_SECONDS", 20, 0)
@@ -1394,6 +1397,40 @@ def resync_pending(db, ledger: Ledger) -> int:
     return done
 
 
+@contextlib.contextmanager
+def single_instance():
+    """Two watchers would process and record every call twice. The OS drops the lock if the process dies."""
+    handle = (LOG_DIR / "agent.lock").open("a+b")
+    try:
+        if os.name == "nt":
+            import msvcrt
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except OSError:
+        handle.close()
+        raise RuntimeError("The recording watcher is already running.") from None
+    try:
+        yield
+    finally:
+        handle.close()
+
+
+def retry_failed(ledger: Ledger) -> int:
+    """Put quarantined recordings back into Incoming with a fresh attempt budget."""
+    moved = 0
+    for path in list(FAILED.iterdir()):
+        if path.suffix.lower() not in SUPPORTED:
+            continue
+        ledger.conn.execute("delete from processed_calls where source_hash = ? and status <> 'completed'", (sha256_file(path),))
+        ledger.conn.commit()
+        shutil.move(str(path), str(INCOMING / path.name))
+        moved += 1
+    return moved
+
+
 def iter_incoming() -> list[Path]:
     return [p for p in sorted(INCOMING.iterdir()) if p.is_file() and p.suffix.lower() in SUPPORTED]
 
@@ -1439,8 +1476,9 @@ def watch_forever() -> None:
     tracker = StabilityTracker()
 
     try:
-        while True:
+        while not STOP_FILE.exists():
             try:
+                HEARTBEAT.write_text(utc_now(), encoding="utf-8")
                 if time.time() - kb_loaded_at > 1800:  # pick up Knowledge Base edits without a restart
                     knowledge_base = load_knowledge_base(db)
                     kb_loaded_at = time.time()
@@ -1476,6 +1514,12 @@ def watch_forever() -> None:
 if __name__ == "__main__":
     if "--once" in sys.argv:
         run_once()
+    elif "--retry-failed" in sys.argv:
+        _ledger = Ledger(LEDGER_DB)
+        try:
+            log.info("Returned %s failed recording(s) to Incoming.", retry_failed(_ledger))
+        finally:
+            _ledger.close()
     elif "--resync" in sys.argv:
         _ledger = Ledger(LEDGER_DB)
         try:
@@ -1483,4 +1527,6 @@ if __name__ == "__main__":
         finally:
             _ledger.close()
     else:
-        watch_forever()
+        with single_instance():
+            STOP_FILE.unlink(missing_ok=True)
+            watch_forever()

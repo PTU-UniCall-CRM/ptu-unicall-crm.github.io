@@ -1,0 +1,81 @@
+"""Capture, hooks and shift lock: temporary folders only, no audio device."""
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+import unittest
+import wave
+from array import array
+from pathlib import Path
+
+_TMP = Path(tempfile.mkdtemp(prefix="ptu_capture_test_"))
+for _name in ("INCOMING_DIR", "PROCESSED_DIR", "ARCHIVE_DIR", "FAILED_DIR", "LOG_DIR"):
+    os.environ.setdefault(_name, str(_TMP / _name.lower()))
+os.environ.setdefault("LEDGER_DB", str(_TMP / "ledger.db"))
+os.environ.setdefault("LOCAL_SRM_DB", str(_TMP / "srm.db"))
+
+import microsip_bridge as bridge  # noqa: E402
+import recording_agent as agent  # noqa: E402
+
+RATE = 8000
+LOUD = array("h", [3000, -3000] * RATE).tobytes()  # 1 s of stereo at 8 kHz
+QUIET = bytes(len(LOUD))
+
+
+class CaptureTests(unittest.TestCase):
+    def setUp(self):
+        self.folder = Path(tempfile.mkdtemp(dir=_TMP))
+
+    def test_partial_file_is_playable_then_finalized(self):
+        capture = bridge.Capture(self.folder, RATE, 2, 12)
+        for _ in range(4):
+            capture.feed(LOUD)
+        with wave.open(str(capture.part), "rb") as handle:  # what a crash would leave behind
+            self.assertEqual((handle.getnframes(), handle.getnchannels()), (4 * RATE, 2))
+        for _ in range(12):
+            capture.feed(QUIET)
+        self.assertEqual([p.suffix for p in self.folder.iterdir()], [".wav"])
+
+    def test_chime_is_discarded(self):
+        capture = bridge.Capture(self.folder, RATE, 2, 12)
+        capture.feed(LOUD)
+        capture.close()
+        self.assertEqual(list(self.folder.iterdir()), [])
+
+    def test_crash_leftover_is_recovered(self):
+        capture = bridge.Capture(self.folder, RATE, 2, 12)
+        capture.feed(LOUD)
+        capture.file.close()  # process died: no close(), no rename
+        self.assertEqual(bridge.recover_partials(self.folder), 1)
+        self.assertEqual(len(list(self.folder.glob("*.wav"))), 1)
+
+
+class HookAndLockTests(unittest.TestCase):
+    def test_hooks_log_digits_only(self):
+        root = Path(tempfile.mkdtemp(dir=_TMP))
+        shutil.copytree(Path(__file__).parent / "hooks", root / "hooks")
+        for name in ("call_start.pyw", "call_end.pyw"):
+            subprocess.run([sys.executable, str(root / "hooks" / name), "+998 90 123-45-67 & calc"], check=True)
+        rows = [line.split("\t")[1:] for line in (root / "call_events.log").read_text().splitlines()]
+        self.assertEqual(rows, [["start", "998901234567"], ["end", "998901234567"]])
+
+    def test_second_watcher_is_refused(self):
+        with agent.single_instance():
+            with self.assertRaises(RuntimeError):
+                with agent.single_instance():
+                    pass
+
+    def test_failed_recording_returns_to_the_queue(self):
+        (agent.FAILED / "again.wav").write_bytes(b"x")
+        ledger = agent.Ledger(_TMP / "retry.db")
+        try:
+            self.assertEqual(agent.retry_failed(ledger), 1)
+        finally:
+            ledger.close()
+        self.assertTrue((agent.INCOMING / "again.wav").exists())
+        (agent.INCOMING / "again.wav").unlink()
+
+
+if __name__ == "__main__":
+    unittest.main()

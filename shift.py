@@ -1,0 +1,98 @@
+"""Start / stop / check the call-centre shift: python shift.py start|stop|status"""
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import recording_agent as agent
+
+ROOT = Path(__file__).resolve().parent
+STATE = agent.LOG_DIR / "shift.json"
+
+
+def running() -> bool:
+    try:
+        with agent.single_instance():
+            return False
+    except RuntimeError:
+        return True
+
+
+def spawn(script: str) -> int:
+    pythonw = Path(sys.executable).with_name("pythonw.exe")
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
+    return subprocess.Popen([str(pythonw if pythonw.exists() else sys.executable), str(ROOT / script)], cwd=ROOT,
+                            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                            creationflags=flags).pid
+
+
+def heartbeat_age() -> float:
+    try:
+        return time.time() - agent.HEARTBEAT.stat().st_mtime
+    except OSError:
+        return float("inf")
+
+
+def start(timeout: float = 30) -> int:
+    if running():
+        print("The shift is already running.")
+        return 0
+    ledger = agent.Ledger(agent.LEDGER_DB)
+    try:
+        print(f"Returned {agent.retry_failed(ledger)} failed recording(s) to the queue.")
+    finally:
+        ledger.close()
+    began = time.time()
+    agent.STOP_FILE.unlink(missing_ok=True)
+    state = {"bridge": spawn("microsip_bridge.py")}
+    if os.getenv("LOCAL_API_TOKEN", "").strip():
+        state["server"] = spawn("local_server.py")
+    STATE.write_text(json.dumps(state), encoding="utf-8")
+    while time.time() - began < timeout:
+        if running() and heartbeat_age() < time.time() - began:
+            agent.log.info("Shift started: %s", state)
+            print("Shift started. Recording is ON.")
+            return 0
+        time.sleep(1)
+    print(f"Startup FAILED. See {agent.LOG_DIR / 'recording_agent.jsonl'}")
+    stop()
+    return 1
+
+
+def stop(timeout: float = 600) -> int:
+    agent.STOP_FILE.write_text("stop", encoding="utf-8")
+    began = time.time()
+    while running() and time.time() - began < timeout:
+        time.sleep(1)  # an analysis in progress is allowed to finish
+    try:
+        state = json.loads(STATE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        state = {}
+    if state.get("server"):  # the local API holds no unsaved data; the image filter guards against a reused PID
+        subprocess.run(["taskkill", "/F", "/FI", f"PID eq {int(state['server'])}", "/FI", "IMAGENAME eq python*"],
+                       capture_output=True, check=False)
+    STATE.unlink(missing_ok=True)
+    if running():
+        print("The watcher is still busy; it will stop when the current file is done.")
+        return 1
+    print("Shift stopped. Recording is OFF.")
+    return 0
+
+
+def status() -> int:
+    if not running():
+        print("Stopped.")
+        return 1
+    print(f"Running. Last heartbeat {heartbeat_age():.0f}s ago.")
+    return 0
+
+
+if __name__ == "__main__":
+    commands = {"start": start, "stop": stop, "status": status}
+    if len(sys.argv) != 2 or sys.argv[1] not in commands:
+        sys.exit(__doc__)
+    sys.exit(commands[sys.argv[1]]())
