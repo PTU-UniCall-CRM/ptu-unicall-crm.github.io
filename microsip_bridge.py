@@ -15,6 +15,7 @@ from datetime import datetime
 from pathlib import Path
 
 import recording_agent as agent
+import telegram_caller
 
 EVENT_LOG = Path(__file__).resolve().parent / "call_events.log"
 CHUNK_SECONDS = 6
@@ -203,6 +204,7 @@ def main() -> int:
         print(sounddevice.query_devices())
         return 0
     agent.CALLER_ID = caller_id
+    agent.CALLER_TELEGRAM = telegram_caller.match
     device = os.getenv("VBCABLE_DEVICE", "").strip()
     with agent.single_instance():
         agent.STOP_FILE.unlink(missing_ok=True)

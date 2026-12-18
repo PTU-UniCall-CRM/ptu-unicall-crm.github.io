@@ -1144,8 +1144,10 @@ def upload_audio(db, path: Path, source_hash: str, recorded_at: datetime) -> str
 
 def build_recording_record(report: dict[str, Any], analysis: dict[str, Any], applicant: dict[str, Any] | None, code: str, phone: str, audio_path: str, audio_size: int) -> dict[str, Any]:
     qa = analysis.get("qa_score") or {}
+    telegram = {"telegram": report["telegram"]} if report.get("telegram") else {}
     operator_name = report.get("operator_name") or (applicant.get("operator_name") if applicant else "") or ""
     return {
+        **telegram,
         "source_hash": report["source_hash"],
         "file_name": report["source_file"],
         "source_machine": SOURCE_MACHINE,
@@ -1350,6 +1352,10 @@ def process_file(path: Path, db, knowledge_base: str, ledger: Ledger) -> bool:
         analysis = normalize_analysis(raw_analysis, recorded_at, audio_duration_seconds(path))
         report = make_report(path, digest, analysis, recorded_at, operator_from_filename(path))
         caller = CALLER_ID(path, recorded_at) if CALLER_ID else filename_phone(path)
+        telegram = CALLER_TELEGRAM(path, recorded_at) if CALLER_TELEGRAM else None
+        if telegram:
+            report["telegram"] = telegram
+            caller = caller or telegram.get("phone") or ""
         if caller:
             report["applicant_match"].update(phone_number=caller, caller_id=True)
         cloud_status = "local_only"

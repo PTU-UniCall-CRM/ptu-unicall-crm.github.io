@@ -31,3 +31,9 @@ __pycache__/
 *.xlsm
 *.csv
 ~$*
+
+# Telegram sessions live outside the repo; never commit one by accident
+*.session
+*.session-journal
+eval/data/
+eval/last_report.json

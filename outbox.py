@@ -224,4 +224,5 @@ def metadata_for(path: Path) -> dict:
         duration = meta["duration_seconds"] or 0
         started = recorded if path.name.startswith("vbcable_") else datetime.fromtimestamp(path.stat().st_mtime - duration, timezone.utc)
         meta["telegram"] = agent.CALLER_TELEGRAM(path, started)
+        meta["phone"] = meta["phone"] or (meta["telegram"] or {}).get("phone", "")
     return meta

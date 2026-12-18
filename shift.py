@@ -22,10 +22,10 @@ def running() -> bool:
         return True
 
 
-def spawn(script: str) -> int:
+def spawn(script: str, *args: str) -> int:
     pythonw = Path(sys.executable).with_name("pythonw.exe")
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    return subprocess.Popen([str(pythonw if pythonw.exists() else sys.executable), str(ROOT / script)], cwd=ROOT,
+    return subprocess.Popen([str(pythonw if pythonw.exists() else sys.executable), str(ROOT / script), *args], cwd=ROOT,
                             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                             creationflags=flags).pid
 
@@ -51,6 +51,8 @@ def start(timeout: float = 30) -> int:
     state = {"bridge": spawn("microsip_bridge.py")}
     if os.getenv("LOCAL_API_TOKEN", "").strip():
         state["server"] = spawn("local_server.py")
+    if os.getenv("TELEGRAM_API_ID", "").strip():
+        state["telegram"] = spawn("telegram_caller.py", "listen")  # exits on the stop file; logs if not signed in
     STATE.write_text(json.dumps(state), encoding="utf-8")
     while time.time() - began < timeout:
         if running() and heartbeat_age() < time.time() - began:
