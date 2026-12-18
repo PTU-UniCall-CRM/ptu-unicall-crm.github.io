@@ -6196,8 +6196,8 @@ ${q}`;
           const row = recordingRowFromReport(report, file.name, applicant, code, phone);
           if (supabaseClient) {
             const cloudRow = { ...row }; delete cloudRow.id; delete cloudRow.demo;
-            let { error } = await supabaseClient.from('call_recordings').upsert(uc2.legacyRecordings ? legacyRecordingRow(cloudRow) : cloudRow, { onConflict: 'source_hash' });
-            if (error && /column|schema cache/i.test(error.message)) { uc2.legacyRecordings = true; ({ error } = await supabaseClient.from('call_recordings').upsert(legacyRecordingRow(cloudRow), { onConflict: 'source_hash' })); }
+            let { error } = await supabaseClient.from('call_recordings').upsert(uc2.legacyRecordings ? legacyRecordingRow(cloudRow) : cloudRow, { onConflict: 'source_hash', ignoreDuplicates: true });
+            if (error && /column|schema cache/i.test(error.message)) { uc2.legacyRecordings = true; ({ error } = await supabaseClient.from('call_recordings').upsert(legacyRecordingRow(cloudRow), { onConflict: 'source_hash', ignoreDuplicates: true })); }
             if (error) throw error;
           } else {
             const i = callRecordings.findIndex(r => r.source_hash === row.source_hash);

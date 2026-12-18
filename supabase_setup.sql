@@ -325,7 +325,7 @@ drop policy if exists "admin delete call recordings" on public.call_recordings;
 create policy "staff read call recordings" on public.call_recordings
   for select to authenticated using (public.is_active_staff());
 create policy "staff insert call recordings" on public.call_recordings
-  for insert to authenticated with check (public.is_active_staff());
+  for insert to authenticated with check (public.current_staff_role() in ('call_center', 'admin'));
 create policy "staff update call recordings" on public.call_recordings
   for update to authenticated using (public.is_active_staff()) with check (public.is_active_staff());
 create policy "admin delete call recordings" on public.call_recordings

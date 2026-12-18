@@ -1,0 +1,84 @@
+\set ON_ERROR_STOP on
+insert into auth.users values ('00000000-0000-0000-0000-00000000000c', 'cc@t', '{}'), ('00000000-0000-0000-0000-00000000000a', 'adm@t', '{}'),
+  ('00000000-0000-0000-0000-00000000000f', 'admin@t', '{}'), ('00000000-0000-0000-0000-0000000000ee', 'pending@t', '{}');
+update public.profiles set is_active = true, role = 'call_center' where email = 'cc@t';
+update public.profiles set is_active = true, role = 'admissions' where email = 'adm@t';
+update public.profiles set is_active = true, role = 'admin' where email = 'admin@t';
+insert into public.applicants (id, applicant_id, name, normalized_phone) values ('11111111-1111-1111-1111-111111111111', 'ID 1', 'Old', '998901234567');
+
+create or replace function pg_temp.expect_error(q text, fragment text) returns void language plpgsql as $$
+begin
+  execute q;
+  raise exception 'NO ERROR for: %', q;
+exception when others then
+  if sqlerrm like 'NO ERROR%' or sqlerrm not ilike '%' || fragment || '%' then
+    raise exception 'unexpected for %: %', q, sqlerrm;
+  end if;
+end $$;
+create or replace function pg_temp.ok(cond boolean, label text) returns void language plpgsql as $$
+begin if cond is not true then raise exception 'FAILED: %', label; end if; end $$;
+grant execute on function pg_temp.expect_error(text, text), pg_temp.ok(boolean, text) to authenticated, service_role;
+
+-- queue: duplicate registration makes one job; lease, stale worker, retry, dead letter, requeue
+set role service_role;
+select public.register_recording('{"source_hash":"h1","recording_id":"22222222-2222-2222-2222-222222222222","audio_path":"a.wav","recorded_at":"2026-05-01T10:00:00Z","matched_phone":"998901234567"}');
+select public.register_recording('{"source_hash":"h1","recording_id":"22222222-2222-2222-2222-222222222222","audio_path":"a.wav"}');
+select pg_temp.ok((select count(*) from processing_jobs) = 1, 'one job per audio');
+select pg_temp.ok((select count(*) from claim_job('w1')) = 1, 'claim');
+select pg_temp.ok((select count(*) from claim_job('w2')) = 0, 'no double claim');
+select pg_temp.ok(not complete_job((select id from processing_jobs), 'w2', '{}'), 'stale worker refused');
+select pg_temp.ok(fail_job((select id from processing_jobs), 'w1', 'rate limit', true) = 'queued', 'retry');
+select pg_temp.ok((select run_after > now() from processing_jobs), 'backoff scheduled');
+update processing_jobs set run_after = now(), max_attempts = 2;
+select pg_temp.ok((select count(*) from claim_job('w1')) = 1, 'second claim');
+select pg_temp.ok(fail_job((select id from processing_jobs), 'w1', 'still bad', true) = 'dead', 'dead letter');
+select pg_temp.ok((select pipeline_status from call_recordings) = 'failed_terminal', 'terminal status');
+select pg_temp.ok(requeue_job((select id from call_recordings)), 'requeue');
+-- a crashed worker: expired lease is taken over
+select pg_temp.ok((select count(*) from claim_job('w1', -1)) = 1, 'lease');
+select pg_temp.ok((select count(*) from claim_job('w3')) = 1, 'takeover of expired lease');
+select pg_temp.ok(complete_job((select id from processing_jobs), 'w3', jsonb_build_object('transcript', 'ai text', 'summary', 's',
+  'applicant_row_id', '11111111-1111-1111-1111-111111111111', 'analysis', '{"a":1}'::jsonb,
+  'ai_original', '{"transcript":"ai text","fields":{"program":"Pharmacy","summary":"s"}}'::jsonb)), 'complete');
+select pg_temp.ok((select pipeline_status from call_recordings) = 'awaiting_review', 'awaiting review');
+select pg_temp.expect_error($q$update call_recordings set ai_original = '{}'::jsonb$q$, 'immutable');
+reset role;
+select pg_temp.expect_error($q$update public.call_recordings set ai_original = null$q$, 'immutable');
+
+-- browser roles
+set role authenticated;
+set test.uid = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.expect_error($q$update call_recordings set transcript = 'x'$q$, 'review workflow');
+select pg_temp.expect_error($q$update call_recordings set review_status = 'approved'$q$, 'review workflow');
+select pg_temp.expect_error($q$select claim_job('hacker')$q$, 'permission denied');
+select pg_temp.expect_error($q$select register_recording('{}')$q$, 'permission denied');
+select pg_temp.expect_error($q$insert into review_audit_log (recording_row_id, action, reviewer) values (gen_random_uuid(), 'x', gen_random_uuid())$q$, 'permission denied');
+insert into call_recordings (source_hash, analysis, review_status, reviewed_by) values ('imported', '{"x":1}', 'approved', auth.uid());
+select pg_temp.ok((select review_status = 'unreviewed' and reviewed_by is null and ai_original is not null from call_recordings where source_hash = 'imported'), 'forged review metadata ignored');
+
+set test.uid = '00000000-0000-0000-0000-0000000000ee';
+select pg_temp.expect_error($q$select save_review(gen_random_uuid(), 0, '', '{}', 'draft')$q$, 'not allowed');
+
+set test.uid = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.expect_error($q$insert into call_recordings (source_hash) values ('adm')$q$, 'row-level security');
+select pg_temp.expect_error($q$select save_review(id, 0, 'ai text', '{}', 'approve') from call_recordings where source_hash = 'h1'$q$, 'Only Call Center');
+
+set test.uid = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.expect_error($q$select save_review(id, 0, 't', '{"stage":"Admitted"}', 'draft') from call_recordings where source_hash = 'h1'$q$, 'Unknown review field');
+select save_review(id, 0, 'human text', '{"program":"Pharmacy","summary":"s","applicant_name":"Ali Valiyev"}', 'draft') from call_recordings where source_hash = 'h1';
+select pg_temp.ok((select edited_fields = array['applicant_name', 'transcript'] and reviewed_by = auth.uid() and review_status = 'edited' from call_recordings where source_hash = 'h1'), 'server-computed edits');
+select pg_temp.expect_error($q$select save_review(id, 0, 't', '{}', 'draft') from call_recordings where source_hash = 'h1'$q$, 'CONFLICT');
+-- applicant sync failure rolls the approval back
+select pg_temp.expect_error($q$select save_review(id, 1, 't', '{"callback_at":"not a date"}', 'approve') from call_recordings where source_hash = 'h1'$q$, 'invalid input');
+select pg_temp.ok((select review_status = 'edited' and review_version = 1 from call_recordings where source_hash = 'h1'), 'rolled back');
+select save_review(id, 1, 'human text', '{"program":"Pharmacy","summary":"s","applicant_name":"Ali Valiyev","callback_at":"2027-01-01T10:00:00Z"}', 'approve') from call_recordings where source_hash = 'h1';
+select pg_temp.ok((select name = 'Ali' and last_name = 'Valiyev' and faculty_type = 'Pharmacy' and callback_date is not null and jsonb_array_length(workflow_events) = 1 from applicants), 'applicant synced');
+select pg_temp.expect_error($q$select save_review(id, 2, 't', '{}', 'draft') from call_recordings where source_hash = 'h1'$q$, 'closed');
+select pg_temp.ok((select count(*) from review_audit_log) = 2, 'two audit rows');
+select pg_temp.ok((select approved = 1 from pipeline_metrics), 'metrics');
+reset role;
+select pg_temp.expect_error($q$delete from public.review_audit_log$q$, 'append-only');
+set role anon;
+select pg_temp.expect_error($q$select * from public.call_recordings$q$, 'permission denied');
+reset role;
+\echo ALL DATABASE ASSERTIONS PASSED

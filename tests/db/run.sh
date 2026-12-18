@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Disposable Postgres: stubs, setup + migration applied twice, assertions, rollback + reapply.
+# Uses PGBIN (a folder with initdb, pg_ctl; PSQL overrides psql) when set, otherwise Docker.
+set -euo pipefail
+cd "$(dirname "$0")/../.."
+if [ -n "${PGBIN:-}" ]; then
+  data=$(mktemp -d); port=${PGPORT_TEST:-54329}
+  "$PGBIN/initdb" -D "$data" -U postgres -A trust -E UTF8 >/dev/null
+  "$PGBIN/pg_ctl" -D "$data" -o "-p $port -h 127.0.0.1" -l "$data.log" -w start >/dev/null
+  trap '"$PGBIN/pg_ctl" -D "$data" -m immediate stop >/dev/null; rm -rf "$data" "$data.log"' EXIT
+  psql_run() { "${PSQL:-$PGBIN/psql}" -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -p $port -U postgres -o /dev/null -f "$1"; }
+else
+  name=unicall-db-test
+  docker rm -f $name >/dev/null 2>&1 || true
+  docker run -d --name $name -e POSTGRES_PASSWORD=test postgres:16-alpine >/dev/null
+  trap 'docker rm -f $name >/dev/null' EXIT
+  until docker exec $name pg_isready -h 127.0.0.1 -U postgres >/dev/null 2>&1; do sleep 1; done
+  psql_run() { docker exec -i $name psql -q -v ON_ERROR_STOP=1 -h 127.0.0.1 -U postgres -o /dev/null < "$1"; }
+fi
+run() {
+  local out
+  if ! out=$(psql_run "$1" 2>&1); then echo "$out" | grep -v NOTICE; echo "FAILED: $1"; exit 1; fi
+  echo "$out" | grep -E "WARNING|PASSED|skipped:" || true
+}
+run tests/db/stubs.sql
+for pass in 1 2; do
+  echo "apply pass $pass"
+  run supabase_setup.sql
+  run supabase/migrations/001_cloud_pipeline.sql
+done
+run tests/db/assert.sql
+run supabase/rollback/001_cloud_pipeline.sql
+run supabase/migrations/001_cloud_pipeline.sql
+echo "DATABASE TESTS OK"
