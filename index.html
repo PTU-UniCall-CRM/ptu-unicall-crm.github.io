@@ -52,6 +52,10 @@
           <button onclick="setLanguage('en')" id="lang-en" class="px-2.5 py-1 text-xs font-semibold rounded-md transition">EN</button>
         </div>
 
+        <button type="button" data-act="openReview" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm">
+          <i data-lucide="headphones" class="w-4 h-4"></i><span data-i18n="rvOpenBtn">Call review</span>
+        </button>
+
         <!-- Import (Excel / CSV with column mapping) -->
         <button type="button" data-act="openImport" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition">
           <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
@@ -450,6 +454,22 @@
   </div>
 
   <!-- SETTINGS & KNOWLEDGE BASE MODAL -->
+  <div id="reviewModal" role="dialog" aria-modal="true" aria-labelledby="reviewTitle" class="hidden fixed inset-0 z-50 bg-slate-900/60 items-center justify-center p-2 sm:p-4">
+    <div class="bg-white rounded-xl w-full max-w-6xl h-[95vh] flex flex-col overflow-hidden">
+      <div class="flex flex-wrap items-center gap-2 p-3 border-b border-slate-200">
+        <h2 id="reviewTitle" class="text-sm font-bold mr-auto" data-i18n="rvTitle">Call review</h2>
+        <input type="search" data-act="rvSearch" data-i18n-ph="rvSearch" aria-label="Search" class="px-2 py-1.5 border border-slate-300 rounded-lg text-xs w-full sm:w-64"/>
+        <select data-act="rvStatus" class="px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white"><option value="" data-i18n="rvAllStatuses">All statuses</option><option value="unreviewed" data-i18n="rv_unreviewed">Unreviewed</option><option value="edited" data-i18n="rv_edited">Draft saved</option><option value="approved" data-i18n="rv_approved">Approved</option><option value="rejected" data-i18n="rv_rejected">Rejected</option></select>
+        <select data-act="rvLang" class="px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white"><option value="" data-i18n="rvAllLangs">All languages</option><option value="UZ">UZ</option><option value="RU">RU</option><option value="EN">EN</option></select>
+        <button type="button" data-act="rvClose" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold" data-i18n="close">Close</button>
+      </div>
+      <div class="flex-1 min-h-0 flex flex-col md:flex-row">
+        <div id="reviewList" class="h-1/3 md:h-auto md:w-72 shrink-0 overflow-y-auto border-b md:border-b-0 md:border-r border-slate-200"></div>
+        <div id="reviewDetail" class="flex-1 min-h-0 overflow-y-auto"></div>
+      </div>
+    </div>
+  </div>
+
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden fade-in">
       <div class="bg-[#0F172A] text-white px-5 py-4 flex items-center justify-between">
@@ -5788,7 +5808,7 @@ ${kb}`;
     // =========================================================================
     // UC2-8. SHELL: modals, workspaces, command palette, keyboard, event delegation
     // =========================================================================
-    const UC2_MODALS = ['paletteModal', 'outreachModal', 'mergeModal', 'importModal'];
+    const UC2_MODALS = ['paletteModal', 'outreachModal', 'mergeModal', 'importModal', 'reviewModal'];
     function openUc2Modal(id) {
       const el = document.getElementById(id);
       if (!el) return;
@@ -5805,6 +5825,7 @@ ${kb}`;
       el.classList.add('hidden');
       el.classList.remove('flex');
       if (id === 'paletteModal') uc2.palette.open = false;
+      if (id === 'reviewModal') AudioCtl.stop();
       const back = uc2.returnFocus;
       if (back && document.contains(back) && typeof back.focus === 'function') back.focus();
     }
@@ -6317,7 +6338,7 @@ ${q}`;
       if (e.key === 'Escape') {
         if (uc2.palette.open) { if (uc2.palette.mode === 'actions') return; closeUc2Modal('paletteModal'); return; }
         const open = UC2_MODALS.find(id => !document.getElementById(id).classList.contains('hidden'));
-        if (open) { closeUc2Modal(open); return; }
+        if (open) { if (open === 'reviewModal') closeReview(); else closeUc2Modal(open); return; }
         return;
       }
       if (mod || e.altKey || isTyping(e) || anyModalOpen()) return;
@@ -6552,6 +6573,280 @@ ${q}`;
       uz: { unlinkedCall: 'Bog‘lanmagan', docUploaded: 'Yuklangan', docMissing: 'Yo‘q', docVerified: 'Tasdiqlangan', operatorsLabel: 'Faol operatorlar (vergul bilan)', excelSyncNow: 'Excelni sinxronlash', excelNever: 'Excel: hali sinxronlanmagan', excelSynced: 'Excel sinxronlandi {time}', excelError: 'Excel: {error}', excelDone: 'Excel: yangi {created}, yangilandi {updated}, yozilgan kataklar {written}', trustTitle: 'Ishonch pasayishi va ikkilanish signallari', trust_hesitation: 'Ikkilanish', trust_trust_drop: 'Ishonch pasayishi', trust_competitor: 'Raqobatchi', competitorTitle: 'Raqobatchilar tilga olinishi', trustNone: 'Bu davrda signal yo‘q.', recoveryScripts: 'Ishonchni tiklash matni', battleTitle: 'Qo‘ng‘iroq paytidagi maslahatlar', battleLive: 'Jonli: {text}', bc_tuition_fee: 'To‘lov narxi', bc_no_ielts: 'IELTS yo‘q', bc_scholarship: 'Chegirma / grant', bc_accreditation: 'Akkreditatsiya', bc_competitor: 'Raqobatchilar', parentTitle: 'Ota-ona / homiy', parentName: 'Ota-ona ismi', parentPhone: 'Ota-ona telefoni', parentStatus: 'Ota-ona qarori', ps_Pending: 'Kutilmoqda', ps_Approved: 'Rozi', ps_Hesitant: 'Ikkilanmoqda', ps_Declined: 'Rad etdi', visitTitle: 'Kampus sayohati / ichki imtihon', visitAt: 'Sana va vaqt', visitStatus: 'Davomat', vs_Scheduled: 'Rejalashtirilgan', 'vs_Showed Up': 'Keldi', 'vs_No-Show': 'Kelmadi', missingDocsBtn: 'Yetishmayotgan hujjatlar xabari', missingDocsHello: 'Assalomu alaykum, {name}! PTU arizasini davom ettirish uchun quyidagilarni yuboring:', docsComplete: 'Barcha hujjatlar tasdiqlangan.', sla_hot_15m: 'Issiq nomzodga 15 daqiqada qo‘ng‘iroq qilinmadi', dq_sla: 'SLA signallari', dq_atrisk: 'Xavf ostida', dq_noshow: 'Kelmaganlarni qaytarish', handoverBtn: 'Smena topshirish hisoboti', hoCalls: 'Bugungi qo‘ng‘iroqlar', hoOverdue: 'Muddati o‘tgan', hoRisk: 'Xavf ostida', hoVisits: 'Tashriflar', localNeedToken: 'Xodim tokenini kiriting (yoki local_server.py chiqargan havolani oching).' }
     };
     for (const lang of ['en', 'ru', 'uz']) Object.assign(I18N[lang], OPS_I18N[lang]);
+
+    // =========================================================================
+    // UC2-10. REVIEW: search, paging, verify AI output, approve / reject, history
+    // =========================================================================
+    const REVIEW_FIELDS = ['applicant_name', 'phone_number', 'program', 'education_background', 'admission_status', 'intent', 'questions', 'follow_up', 'callback_at', 'interaction_quality', 'summary'];
+    const REVIEW_PAGE = 20;
+    const review = { q: '', status: '', lang: '', rows: [], more: false, busy: false, key: null, dirty: false, seq: 0, timer: 0 };
+
+    // What the AI said, for rows that predate ai_original (demo, local mode, imported reports). Mirrors unicall_ai_fields() in SQL.
+    function reviewAiOriginal(r) {
+      if (r.ai_original && r.ai_original.fields) return r.ai_original;
+      const an = r.analysis || {}, ref = an.applicant_reference || {}, fu = r.extracted_next_followup || {};
+      const fields = { applicant_name: ref.applicant_name, phone_number: ref.phone_number, program: r.detected_program, summary: (r.call_summary || {}).text || r.summary, callback_at: fu.callback_at, follow_up: fu.action };
+      return { transcript: (r.ai_original || {}).transcript ?? r.transcript ?? '', fields: Object.fromEntries(Object.entries(fields).filter(([, v]) => v)) };
+    }
+    function reviewEditedFields(ai, transcript, fields) {
+      const changed = REVIEW_FIELDS.filter(k => k in fields && String(fields[k] ?? '') !== String(ai.fields[k] ?? ''));
+      if ((transcript || '') !== (ai.transcript || '')) changed.push('transcript');
+      return changed;
+    }
+    function reviewStatusOf(r) { return r.review_status || 'unreviewed'; }
+    function telegramLabel(tg) {
+      if (!tg) return '';
+      return [[tg.first_name, tg.last_name].filter(Boolean).join(' '), tg.username ? '@' + tg.username : '', tg.phone ? '+' + String(tg.phone).replace(/^\+/, '') : ''].filter(Boolean).join(' · ') || String(tg.telegram_user_id || '');
+    }
+    function reviewMatches(r) {
+      if (review.status && reviewStatusOf(r) !== review.status) return false;
+      if (review.lang && r.detected_language !== review.lang) return false;
+      if (!review.q) return true;
+      return [r.file_name, r.matched_phone, r.applicant_code, r.operator_name, r.transcript, telegramLabel(r.telegram)].join(' ').toLowerCase().includes(review.q.toLowerCase());
+    }
+    // Returns up to one row more than a page, which is how "Load more" knows there is more.
+    async function reviewFetch(offset) {
+      if (!supabaseClient) {
+        const all = callRecordings.filter(reviewMatches).sort((a, b) => new Date(b.recorded_at || b.processed_at || 0) - new Date(a.recorded_at || a.processed_at || 0));
+        return all.slice(offset, offset + REVIEW_PAGE + 1);
+      }
+      let query = supabaseClient.from('call_recordings').select('*').order('processed_at', { ascending: false }).range(offset, offset + REVIEW_PAGE);
+      if (review.status) query = query.eq('review_status', review.status);
+      if (review.lang) query = query.eq('detected_language', review.lang);
+      const q = review.q.replace(/[,()%*\\"]/g, ' ').trim(); // these are PostgREST filter syntax
+      if (q) query = query.or(['file_name', 'matched_phone', 'applicant_code', 'operator_name', 'transcript'].map(c => `${c}.ilike.%${q}%`).join(','));
+      const { data, error } = await query;
+      if (error) throw error;
+      return data || [];
+    }
+    // The audio player and follow-up tools look recordings up in callRecordings.
+    function reviewRemember(rows) {
+      for (const row of rows) {
+        const i = callRecordings.findIndex(r => recKey(r) === recKey(row));
+        if (i >= 0) callRecordings[i] = row; else callRecordings.push(row);
+      }
+    }
+    async function reviewLoad(append) {
+      const seq = ++review.seq;
+      review.busy = true;
+      renderReviewList();
+      try {
+        const rows = await reviewFetch(append ? review.rows.length : 0);
+        if (seq !== review.seq) return;
+        review.more = rows.length > REVIEW_PAGE;
+        const page = rows.slice(0, REVIEW_PAGE);
+        if (supabaseClient) reviewRemember(page);
+        review.rows = append ? review.rows.concat(page) : page;
+      } catch (err) {
+        console.warn(err);
+        showToast(`${t('rvLoadFailed')} ${err.message || err}`, 'error');
+      } finally {
+        if (seq === review.seq) { review.busy = false; renderReviewList(); }
+      }
+    }
+    function renderReviewList() {
+      const list = document.getElementById('reviewList');
+      list.innerHTML = review.rows.map(r => {
+        const who = applicantForRec(r);
+        const label = who ? fullName(who) : telegramLabel(r.telegram) || r.matched_phone || t('unlinkedCall');
+        return `<button type="button" data-act="rvOpen" data-rec="${escapeHtml(recKey(r))}" class="w-full text-left px-3 py-2 border-b border-slate-100 hover:bg-blue-50 ${review.key === recKey(r) ? 'bg-blue-50' : ''}">
+          <span class="block text-xs font-bold text-slate-800 truncate">${escapeHtml(label)}</span>
+          <span class="block text-[10px] text-slate-500">${escapeHtml(fmtDateTime(r.recorded_at || r.processed_at))}${r.operator_name ? ' · ' + escapeHtml(r.operator_name) : ''}</span>
+          <span class="inline-block mt-1 px-1.5 rounded bg-slate-100 text-slate-700 text-[10px] font-semibold">${escapeHtml(t('rv_' + reviewStatusOf(r)))}</span>
+          ${r.pipeline_status && r.pipeline_status !== 'awaiting_review' ? `<span class="inline-block mt-1 px-1.5 rounded bg-amber-100 text-amber-800 text-[10px] font-semibold">${escapeHtml(t('pipe_' + r.pipeline_status))}</span>` : ''}
+        </button>`;
+      }).join('') + (review.busy ? `<p class="p-3 text-xs text-slate-500">${escapeHtml(t('rvLoading'))}</p>`
+        : !review.rows.length ? `<p class="p-3 text-xs text-slate-500">${escapeHtml(t('noRecordings'))}</p>`
+        : review.more ? `<button type="button" data-act="rvMore" class="w-full py-2 text-xs font-bold text-blue-700 hover:underline">${escapeHtml(t('rvLoadMore'))}</button>` : '');
+    }
+    function toLocalInput(iso) {
+      const d = new Date(iso);
+      if (!iso || Number.isNaN(d.getTime())) return '';
+      return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+    }
+    function renderReviewDetail() {
+      const box = document.getElementById('reviewDetail');
+      const r = review.key === null ? null : findRec(review.key);
+      review.dirty = false;
+      if (!r) { box.innerHTML = `<p class="p-4 text-xs text-slate-500">${escapeHtml(t('rvPick'))}</p>`; return; }
+      const ai = reviewAiOriginal(r);
+      const current = r.final_fields || ai.fields;
+      const closed = ['approved', 'rejected'].includes(reviewStatusOf(r)) && userRole() !== 'admin';
+      const canDecide = userRole() !== 'admissions';
+      const lock = closed ? 'disabled' : '';
+      const input = k => {
+        const raw = current[k] ?? '';
+        const value = k === 'callback_at' ? toLocalInput(raw) : raw;
+        const changed = String(raw) !== String(ai.fields[k] ?? '');
+        return `<label class="block text-[11px] font-semibold text-slate-600">${escapeHtml(t('rvf_' + k))}
+          <input data-act="rvField" data-field="${k}" data-raw="${escapeHtml(raw)}" data-initial="${escapeHtml(value)}" data-ai="${escapeHtml(ai.fields[k] ?? '')}" type="${k === 'callback_at' ? 'datetime-local' : 'text'}" value="${escapeHtml(value)}" ${lock}
+            class="mt-0.5 w-full px-2 py-1 border rounded-lg text-xs ${changed ? 'border-amber-500 bg-amber-50' : 'border-slate-300'}"/>
+          <span class="block text-[10px] font-normal text-slate-400 truncate">AI: ${escapeHtml(ai.fields[k] ?? t('rvUnknown'))}</span></label>`;
+      };
+      const meta = [['rvCallType', r.call_type], ['rvSource', r.capture_source], ['rvCaller', r.matched_phone], ['rvTelegram', telegramLabel(r.telegram)], ['rvEdited', (r.edited_fields || []).map(k => k === 'transcript' ? t('transcript') : t('rvf_' + k)).join(', ')]]
+        .filter(([, v]) => v).map(([k, v]) => `<span><b>${escapeHtml(t(k))}:</b> ${escapeHtml(v)}</span>`).join('');
+      const action = (name, style) => `<button type="button" data-act="rvSave" data-action="${name}" ${closed || (name !== 'draft' && !canDecide) ? 'disabled' : ''} class="px-3 py-2 rounded-lg text-xs font-bold disabled:opacity-40 ${style}">${escapeHtml(t('rvAct_' + name))}</button>`;
+      box.innerHTML = `<div class="p-3 space-y-3">
+        <div class="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-600">${meta}</div>
+        ${r.pipeline_status === 'failed_terminal' && userRole() === 'admin' ? `<button type="button" data-act="rvRetry" class="px-3 py-1.5 rounded-lg bg-rose-600 text-white text-xs font-bold">${escapeHtml(t('rvRetry'))}</button>` : ''}
+        ${recordingCardHtml(r, 0)}
+        <div class="flex flex-wrap items-end gap-2"><label class="text-[11px] font-semibold text-slate-600">${escapeHtml(t('rvLink'))}<input id="rvLinkId" class="block mt-0.5 px-2 py-1 border border-slate-300 rounded-lg text-xs" value="${escapeHtml((applicantForRec(r) || {}).applicant_id || '')}"/></label>
+          <button type="button" data-act="rvLink" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">${escapeHtml(t('rvLinkBtn'))}</button></div>
+        <label class="block text-[11px] font-semibold text-slate-600">${escapeHtml(t('rvTranscript'))}
+          <textarea id="rvTranscript" data-act="rvTranscript" rows="8" ${lock} class="mt-0.5 w-full px-2 py-1 border border-slate-300 rounded-lg text-xs font-mono">${escapeHtml(r.human_transcript ?? ai.transcript ?? '')}</textarea></label>
+        <details class="text-[11px]"><summary class="cursor-pointer font-semibold text-slate-600">${escapeHtml(t('rvAiTranscript'))}</summary><pre class="mt-1 whitespace-pre-wrap bg-slate-50 rounded-lg p-2">${escapeHtml(ai.transcript || '')}</pre></details>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${REVIEW_FIELDS.map(input).join('')}</div>
+        <div class="flex flex-wrap gap-2">${action('draft', 'border border-slate-300')}${action('approve', 'bg-emerald-600 text-white')}${action('reject', 'bg-rose-600 text-white')}</div>
+        <div id="reviewHistory" class="text-[11px] text-slate-600"></div></div>`;
+      AudioCtl.sync();
+      reviewHistory(r);
+    }
+    async function reviewHistory(r) {
+      let audit = r.review_history || [], attempts = [];
+      if (supabaseClient) {
+        const [a, j] = await Promise.all([
+          supabaseClient.from('review_audit_log').select('action,created_at,edited_fields').eq('recording_row_id', r.id).order('created_at', { ascending: false }),
+          supabaseClient.from('processing_jobs').select('processing_attempts(attempt,outcome,error,started_at)').eq('recording_row_id', r.id)
+        ]);
+        audit = a.data || [];
+        attempts = (j.data || []).flatMap(job => job.processing_attempts || []);
+      }
+      const box = document.getElementById('reviewHistory');
+      if (!box || review.key !== recKey(r)) return;
+      const list = (title, rows) => rows.length ? `<div class="mt-2"><b>${escapeHtml(t(title))}</b><ul class="list-disc pl-4">${rows.map(x => `<li>${escapeHtml(x)}</li>`).join('')}</ul></div>` : '';
+      box.innerHTML = list('rvHistory', audit.map(x => `${fmtDateTime(x.created_at)} · ${t('rvAct_' + x.action)}`))
+        + list('rvProcessing', attempts.map(x => `${fmtDateTime(x.started_at)} · #${x.attempt} ${x.outcome}${x.error ? ' · ' + x.error : ''}`));
+    }
+    async function reviewSave(action) {
+      const r = findRec(review.key);
+      if (!r || review.busy) return;
+      const transcript = document.getElementById('rvTranscript').value;
+      const fields = {};
+      for (const el of document.querySelectorAll('#reviewDetail [data-field]')) {
+        const value = el.value === el.dataset.initial ? el.dataset.raw
+          : el.dataset.field === 'callback_at' && el.value ? new Date(el.value).toISOString() : el.value.trim();
+        if (value !== '') fields[el.dataset.field] = value;
+        else if (el.dataset.ai !== '') fields[el.dataset.field] = ''; // staff removed an AI value
+      }
+      review.busy = true;
+      try {
+        let saved;
+        if (supabaseClient) {
+          const { data, error } = await supabaseClient.rpc('save_review', { p_recording: r.id, p_version: r.review_version || 0, p_transcript: transcript, p_fields: fields, p_action: action });
+          if (error) throw error;
+          saved = data;
+          // the applicant row changed server-side; the realtime subscription delivers it
+        } else saved = await reviewSaveLocal(r, transcript, fields, action);
+        reviewRemember([saved]);
+        review.rows = review.rows.map(x => recKey(x) === recKey(saved) ? saved : x);
+        showToast(t('rvSaved'), 'success');
+        renderReviewDetail();
+      } catch (err) {
+        const conflict = err.code === 'PT409' || /CONFLICT/.test(err.message || '');
+        showToast(conflict ? t('rvConflict') : `${t('saveFailed')} ${err.message || err}`, 'error');
+        if (conflict) { review.busy = false; await reviewLoad(false); renderReviewDetail(); }
+      } finally {
+        review.busy = false;
+        renderReviewList();
+      }
+    }
+    // Local Demo Mode / local server: same rules as save_review() in SQL, without a database transaction.
+    async function reviewSaveLocal(r, transcript, fields, action) {
+      const ai = reviewAiOriginal(r);
+      const applicant = applicantForRec(r);
+      if (action === 'approve' && applicant) {
+        const patch = {};
+        const [first, ...rest] = (fields.applicant_name || '').trim().split(/\s+/);
+        if (first) patch.name = first;
+        if (rest.length) patch.last_name = rest.join(' ');
+        if (fields.program) patch.faculty_type = fields.program;
+        if (fields.callback_at) patch.callback_date = fields.callback_at;
+        if (fields.summary) patch.ai_summary = fields.summary;
+        if (!(await patchApplicant(applicant.id, patch, { action: t('rvApprovedEvent'), note: (fields.summary || '').slice(0, 500), extra: { kind: 'ai_call' } }))) throw new Error(t('rvSyncFailed'));
+      }
+      const status = { draft: 'edited', approve: 'approved', reject: 'rejected' }[action];
+      const now = new Date().toISOString();
+      const saved = { ...r, ai_original: ai, human_transcript: transcript, final_fields: fields, edited_fields: reviewEditedFields(ai, transcript, fields),
+        review_status: status, reviewed_by: operatorLabel(), reviewed_at: now, review_version: (r.review_version || 0) + 1,
+        review_history: [{ action, created_at: now }, ...(r.review_history || [])] };
+      reviewRemember([saved]);
+      persistRecordings();
+      return saved;
+    }
+    async function reviewLink() {
+      const r = findRec(review.key);
+      const wanted = document.getElementById('rvLinkId').value.trim();
+      const a = applicants.find(x => !x.archived && normalizeIdKey(x.applicant_id) === normalizeIdKey(wanted));
+      if (!r || !wanted || !a) { showToast(t('noApplicantForRec'), 'error'); return; }
+      const patch = { applicant_row_id: a.id, applicant_code: a.applicant_id };
+      if (supabaseClient) {
+        const { error } = await supabaseClient.from('call_recordings').update(patch).eq('id', r.id);
+        if (error) { showToast(`${t('saveFailed')} ${error.message}`, 'error'); return; }
+      }
+      Object.assign(r, patch);
+      if (!supabaseClient) persistRecordings();
+      showToast(t('rvSaved'), 'success');
+      renderReviewList();
+      renderReviewDetail();
+    }
+    function reviewLeaveOk() { return !review.dirty || window.confirm(t('rvDiscard')); }
+    function openReview() {
+      review.key = null; review.rows = [];
+      openUc2Modal('reviewModal');
+      renderReviewDetail();
+      reviewLoad(false);
+    }
+    function closeReview() {
+      if (!reviewLeaveOk()) return;
+      review.dirty = false;
+      closeUc2Modal('reviewModal');
+    }
+    Object.assign(CLICK, {
+      openReview: openReview,
+      rvClose: closeReview,
+      rvMore: () => reviewLoad(true),
+      rvOpen: el => { if (!reviewLeaveOk()) return; AudioCtl.stop(); review.key = el.dataset.rec; renderReviewList(); renderReviewDetail(); },
+      rvSave: el => reviewSave(el.dataset.action),
+      rvLink: reviewLink,
+      rvRetry: async () => {
+        const { error } = await supabaseClient.rpc('requeue_job', { p_recording: findRec(review.key).id });
+        showToast(error ? `${t('saveFailed')} ${error.message}` : t('rvSaved'), error ? 'error' : 'success');
+      }
+    });
+    Object.assign(CHANGE, {
+      rvStatus: el => { review.status = el.value; reviewLoad(false); },
+      rvLang: el => { review.lang = el.value; reviewLoad(false); }
+    });
+    Object.assign(INPUT, {
+      rvSearch: el => { review.q = el.value.trim(); clearTimeout(review.timer); review.timer = setTimeout(() => reviewLoad(false), 250); },
+      rvTranscript: () => { review.dirty = true; },
+      rvField: el => {
+        review.dirty = true;
+        const changed = el.value !== (el.dataset.field === 'callback_at' ? toLocalInput(el.dataset.ai) : el.dataset.ai);
+        el.classList.toggle('border-amber-500', changed); el.classList.toggle('bg-amber-50', changed); el.classList.toggle('border-slate-300', !changed);
+      }
+    });
+    const REVIEW_I18N = {
+      en: { rvTitle: 'Call review', rvOpenBtn: 'Call review', rvSearch: 'Search phone, ID, operator, transcript', rvAllStatuses: 'All statuses', rvAllLangs: 'All languages', rv_unreviewed: 'Unreviewed', rv_edited: 'Draft saved', rv_approved: 'Approved', rv_rejected: 'Rejected',
+        pipe_uploaded: 'Uploaded', pipe_queued: 'Queued', pipe_transcribing: 'Transcribing', pipe_extracting: 'Extracting', pipe_failed_retryable: 'Failed, will retry', pipe_failed_terminal: 'Processing failed', pipe_completed: 'Processed',
+        rvLoadMore: 'Load more', rvLoading: 'Loading…', rvLoadFailed: 'Could not load recordings.', rvPick: 'Choose a call from the list.', rvTranscript: 'Verified transcript', rvAiTranscript: 'Original AI transcript (read only)', rvUnknown: 'unknown',
+        rvAct_draft: 'Save draft', rvAct_approve: 'Approve & sync', rvAct_reject: 'Reject', rvSaved: 'Saved.', rvConflict: 'Someone else saved this call first. It has been reloaded.', rvDiscard: 'Discard unsaved changes?', rvSyncFailed: 'The applicant could not be updated, so the call was not approved.', rvApprovedEvent: 'Call review approved',
+        rvHistory: 'Review history', rvProcessing: 'Processing history', rvRetry: 'Retry processing', rvLink: 'Applicant ID', rvLinkBtn: 'Link', rvCallType: 'Call type', rvSource: 'Source', rvCaller: 'Caller', rvTelegram: 'Telegram', rvEdited: 'Changed by staff',
+        rvf_applicant_name: 'Applicant name', rvf_phone_number: 'Phone number', rvf_program: 'Programme', rvf_education_background: 'Education', rvf_admission_status: 'Admission status', rvf_intent: 'Intent', rvf_questions: 'Questions and objections', rvf_follow_up: 'Follow-up', rvf_callback_at: 'Callback time', rvf_interaction_quality: 'Interaction quality', rvf_summary: 'Summary' },
+      ru: { rvTitle: 'Проверка звонков', rvOpenBtn: 'Проверка звонков', rvSearch: 'Поиск: телефон, ID, оператор, расшифровка', rvAllStatuses: 'Все статусы', rvAllLangs: 'Все языки', rv_unreviewed: 'Не проверен', rv_edited: 'Черновик сохранён', rv_approved: 'Одобрен', rv_rejected: 'Отклонён',
+        pipe_uploaded: 'Загружен', pipe_queued: 'В очереди', pipe_transcribing: 'Расшифровка', pipe_extracting: 'Извлечение данных', pipe_failed_retryable: 'Ошибка, будет повтор', pipe_failed_terminal: 'Обработка не удалась', pipe_completed: 'Обработан',
+        rvLoadMore: 'Загрузить ещё', rvLoading: 'Загрузка…', rvLoadFailed: 'Не удалось загрузить записи.', rvPick: 'Выберите звонок в списке.', rvTranscript: 'Проверенная расшифровка', rvAiTranscript: 'Исходная расшифровка ИИ (только чтение)', rvUnknown: 'неизвестно',
+        rvAct_draft: 'Сохранить черновик', rvAct_approve: 'Одобрить и синхронизировать', rvAct_reject: 'Отклонить', rvSaved: 'Сохранено.', rvConflict: 'Этот звонок уже сохранил другой сотрудник. Данные обновлены.', rvDiscard: 'Отменить несохранённые изменения?', rvSyncFailed: 'Не удалось обновить абитуриента, поэтому звонок не одобрен.', rvApprovedEvent: 'Проверка звонка одобрена',
+        rvHistory: 'История проверки', rvProcessing: 'История обработки', rvRetry: 'Повторить обработку', rvLink: 'ID абитуриента', rvLinkBtn: 'Привязать', rvCallType: 'Тип звонка', rvSource: 'Источник', rvCaller: 'Звонивший', rvTelegram: 'Telegram', rvEdited: 'Изменено сотрудником',
+        rvf_applicant_name: 'Имя абитуриента', rvf_phone_number: 'Телефон', rvf_program: 'Программа', rvf_education_background: 'Образование', rvf_admission_status: 'Статус поступления', rvf_intent: 'Намерение', rvf_questions: 'Вопросы и возражения', rvf_follow_up: 'Следующий шаг', rvf_callback_at: 'Время перезвона', rvf_interaction_quality: 'Качество разговора', rvf_summary: 'Резюме' },
+      uz: { rvTitle: 'Qo‘ng‘iroqlarni tekshirish', rvOpenBtn: 'Qo‘ng‘iroqlarni tekshirish', rvSearch: 'Qidiruv: telefon, ID, operator, matn', rvAllStatuses: 'Barcha holatlar', rvAllLangs: 'Barcha tillar', rv_unreviewed: 'Tekshirilmagan', rv_edited: 'Qoralama saqlangan', rv_approved: 'Tasdiqlangan', rv_rejected: 'Rad etilgan',
+        pipe_uploaded: 'Yuklangan', pipe_queued: 'Navbatda', pipe_transcribing: 'Matnga o‘girilmoqda', pipe_extracting: 'Ma’lumot ajratilmoqda', pipe_failed_retryable: 'Xato, qayta uriniladi', pipe_failed_terminal: 'Qayta ishlash muvaffaqiyatsiz', pipe_completed: 'Qayta ishlangan',
+        rvLoadMore: 'Yana yuklash', rvLoading: 'Yuklanmoqda…', rvLoadFailed: 'Yozuvlarni yuklab bo‘lmadi.', rvPick: 'Ro‘yxatdan qo‘ng‘iroqni tanlang.', rvTranscript: 'Tekshirilgan matn', rvAiTranscript: 'AI ning asl matni (faqat o‘qish)', rvUnknown: 'noma’lum',
+        rvAct_draft: 'Qoralamani saqlash', rvAct_approve: 'Tasdiqlash va sinxronlash', rvAct_reject: 'Rad etish', rvSaved: 'Saqlandi.', rvConflict: 'Bu qo‘ng‘iroqni boshqa xodim oldinroq saqladi. Ma’lumot yangilandi.', rvDiscard: 'Saqlanmagan o‘zgarishlar bekor qilinsinmi?', rvSyncFailed: 'Abituriyent yangilanmadi, shuning uchun qo‘ng‘iroq tasdiqlanmadi.', rvApprovedEvent: 'Qo‘ng‘iroq tekshiruvi tasdiqlandi',
+        rvHistory: 'Tekshiruv tarixi', rvProcessing: 'Qayta ishlash tarixi', rvRetry: 'Qayta ishlashni takrorlash', rvLink: 'Abituriyent ID', rvLinkBtn: 'Bog‘lash', rvCallType: 'Qo‘ng‘iroq turi', rvSource: 'Manba', rvCaller: 'Qo‘ng‘iroq qiluvchi', rvTelegram: 'Telegram', rvEdited: 'Xodim o‘zgartirgan',
+        rvf_applicant_name: 'Abituriyent ismi', rvf_phone_number: 'Telefon raqami', rvf_program: 'Yo‘nalish', rvf_education_background: 'Ma’lumoti', rvf_admission_status: 'Qabul holati', rvf_intent: 'Niyati', rvf_questions: 'Savol va e’tirozlar', rvf_follow_up: 'Keyingi qadam', rvf_callback_at: 'Qayta qo‘ng‘iroq vaqti', rvf_interaction_quality: 'Suhbat sifati', rvf_summary: 'Xulosa' }
+    };
+    for (const lang of ['en', 'ru', 'uz']) Object.assign(I18N[lang], REVIEW_I18N[lang]);
 
     // local_server.py prints a #token= link; a URL fragment is never sent to the server
     function opsLocalSignIn(cfg) {
