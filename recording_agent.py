@@ -672,24 +672,7 @@ def gemini_analyse(path: Path, knowledge_base: str, recorded_at: datetime) -> di
     if not GEMINI_API_KEY or GEMINI_API_KEY.startswith("replace_with"):
         raise RuntimeError("Set a valid GEMINI_API_KEY in the .env file.")
     client = genai.Client(api_key=GEMINI_API_KEY)
-    mime = MIME_BY_EXT.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0] or "application/octet-stream"
-    uploaded = None
-    try:
-        uploaded = retry_call(
-            client.files.upload, file=str(path), config=types.UploadFileConfig(mime_type=mime), what="Gemini file upload",
-        )
-        # Audio uploads may be processed asynchronously by the Files API.
-        for _ in range(90):
-            state_name = _gemini_state_name(uploaded)
-            if not state_name or state_name == "ACTIVE":
-                break
-            if state_name == "FAILED":
-                raise RuntimeError("Gemini file processing failed.")
-            time.sleep(2)
-            uploaded = retry_call(client.files.get, name=uploaded.name, what="Gemini file status")
-        else:
-            raise TransientError("Gemini file was not ACTIVE after 180 seconds.")
-
+    with gemini_file(client, path) as uploaded:
         local_stamp = recorded_at.astimezone(LOCAL_TZ).isoformat(timespec="seconds")
         prompt = (
             PROMPT.replace("{{KNOWLEDGE_BASE}}", knowledge_base[:18000] or "No approved Knowledge Base was supplied. Do not infer policy.")
@@ -717,6 +700,29 @@ def gemini_analyse(path: Path, knowledge_base: str, recorded_at: datetime) -> di
                 raise TransientError(f"Gemini returned malformed JSON: {exc}") from exc
 
         return retry_call(generate, what="Gemini analysis")
+
+
+@contextlib.contextmanager
+def gemini_file(client, path: Path):
+    """Upload audio to the Gemini Files API, wait until it is usable, always remove it afterwards."""
+    mime = MIME_BY_EXT.get(path.suffix.lower()) or mimetypes.guess_type(path.name)[0] or "application/octet-stream"
+    uploaded = None
+    try:
+        uploaded = retry_call(
+            client.files.upload, file=str(path), config=types.UploadFileConfig(mime_type=mime), what="Gemini file upload",
+        )
+        # Audio uploads may be processed asynchronously by the Files API.
+        for _ in range(90):
+            state_name = _gemini_state_name(uploaded)
+            if not state_name or state_name == "ACTIVE":
+                break
+            if state_name == "FAILED":
+                raise RuntimeError("Gemini file processing failed.")
+            time.sleep(2)
+            uploaded = retry_call(client.files.get, name=uploaded.name, what="Gemini file status")
+        else:
+            raise TransientError("Gemini file was not ACTIVE after 180 seconds.")
+        yield uploaded
     finally:
         if uploaded is not None:
             try:
@@ -1214,76 +1220,81 @@ def sync_to_supabase(db, report: dict[str, Any], analysis: dict[str, Any], audio
 
     upsert_recording(db, build_recording_record(report, analysis, applicant, code, phone, audio_path, audio_size))
 
-    # Convert concrete AI follow-up actions into assigned tasks. They are clearly marked as
-    # AI-generated and remain open for a human to review/complete; nothing is auto-overwritten.
-    if applicant:
-        source_hash = report["source_hash"]
-        tasks = list(applicant.get("workflow_tasks") or [])
-        existing_hashes = {task.get("source_recording_hash") for task in tasks if isinstance(task, dict)}
-        if source_hash not in existing_hashes:
-            for action in analysis.get("follow_up_actions") or []:
-                if not isinstance(action, dict):
-                    continue
-                team = str(action.get("team") or "").strip().lower()
-                if team not in {"call_center", "admissions"}:
-                    continue
-                tasks.insert(0, {
-                    "id": f"ai-{source_hash[:12]}-{len(tasks)}",
-                    "from_team": "ai_call_analysis",
-                    "to_team": team,
-                    "title": "AI call follow-up — human review required",
-                    "message": str(action.get("action") or "Review call report and determine next step."),
-                    "priority": str(action.get("priority") or "Normal"),
-                    "due_at": None,
-                    "due_description": str(action.get("due_description") or ""),
-                    "status": "open",
-                    "created_at": utc_now(),
-                    "created_by": "PTU Call Recording AI",
-                    "is_ai_generated": True,
-                    "source_recording_hash": source_hash,
-                })
-            followup = analysis.get("extracted_next_followup") or {}
-            if followup.get("callback_at") or followup.get("suggested_stage"):
-                tasks.insert(0, {
-                    "id": f"ai-{source_hash[:12]}-callback",
-                    "from_team": "ai_call_analysis",
-                    "to_team": "call_center",
-                    "title": "AI suggested callback — confirm and schedule",
-                    "message": str(followup.get("action") or followup.get("when_text") or "Schedule the callback agreed in the recorded call."),
-                    "priority": "High",
-                    "due_at": followup.get("callback_at"),
-                    "due_description": str(followup.get("when_text") or ""),
-                    "suggested_stage": followup.get("suggested_stage") or "",
-                    "status": "open",
-                    "created_at": utc_now(),
-                    "created_by": "PTU Call Recording AI",
-                    "is_ai_generated": True,
-                    "source_recording_hash": source_hash,
-                })
-        events = [event for event in (applicant.get("workflow_events") or []) if isinstance(event, dict)]
-        event_id = f"ai-event-{source_hash[:12]}"
-        if not any(event.get("id") == event_id for event in events):
-            events.insert(0, {
-                "id": event_id,
-                "timestamp": utc_now(),
-                "actor": "PTU Call Recording AI",
-                "team": "ai_call_analysis",
-                "kind": "ai_call",
-                "action": "Recorded call analysed",
-                "note": str(analysis.get("summary") or "")[:500],
-                "sentiment": analysis.get("sentiment"),
-                "qa_score": (analysis.get("qa_score") or {}).get("total"),
-            })
-        update: dict[str, Any] = {"workflow_tasks": tasks[:100], "workflow_events": events[:100]}
-        recorded_at = report.get("recorded_at")
-        previous_contact = applicant.get("last_contact_at")
-        if recorded_at and (not previous_contact or str(recorded_at) > str(previous_contact)):
-            update["last_contact_at"] = recorded_at
-        if db is None:
-            local_db.put_row("applicants", {**update, "id": applicant["id"]})
-        else:
-            retry_call(lambda: db.table("applicants").update(update).eq("id", applicant["id"]).execute(), what="Applicant task update")
+    add_applicant_followups(db, applicant, report, analysis)
     return audio_path
+
+
+def add_applicant_followups(db, applicant: dict[str, Any] | None, report: dict[str, Any], analysis: dict[str, Any]) -> None:
+    """Turn concrete AI follow-up actions into open tasks and one timeline event. Idempotent per recording.
+    They are clearly marked as AI-generated for a human to review; nothing is auto-overwritten."""
+    if not applicant:
+        return
+    source_hash = report["source_hash"]
+    tasks = list(applicant.get("workflow_tasks") or [])
+    existing_hashes = {task.get("source_recording_hash") for task in tasks if isinstance(task, dict)}
+    if source_hash not in existing_hashes:
+        for action in analysis.get("follow_up_actions") or []:
+            if not isinstance(action, dict):
+                continue
+            team = str(action.get("team") or "").strip().lower()
+            if team not in {"call_center", "admissions"}:
+                continue
+            tasks.insert(0, {
+                "id": f"ai-{source_hash[:12]}-{len(tasks)}",
+                "from_team": "ai_call_analysis",
+                "to_team": team,
+                "title": "AI call follow-up — human review required",
+                "message": str(action.get("action") or "Review call report and determine next step."),
+                "priority": str(action.get("priority") or "Normal"),
+                "due_at": None,
+                "due_description": str(action.get("due_description") or ""),
+                "status": "open",
+                "created_at": utc_now(),
+                "created_by": "PTU Call Recording AI",
+                "is_ai_generated": True,
+                "source_recording_hash": source_hash,
+            })
+        followup = analysis.get("extracted_next_followup") or {}
+        if followup.get("callback_at") or followup.get("suggested_stage"):
+            tasks.insert(0, {
+                "id": f"ai-{source_hash[:12]}-callback",
+                "from_team": "ai_call_analysis",
+                "to_team": "call_center",
+                "title": "AI suggested callback — confirm and schedule",
+                "message": str(followup.get("action") or followup.get("when_text") or "Schedule the callback agreed in the recorded call."),
+                "priority": "High",
+                "due_at": followup.get("callback_at"),
+                "due_description": str(followup.get("when_text") or ""),
+                "suggested_stage": followup.get("suggested_stage") or "",
+                "status": "open",
+                "created_at": utc_now(),
+                "created_by": "PTU Call Recording AI",
+                "is_ai_generated": True,
+                "source_recording_hash": source_hash,
+            })
+    events = [event for event in (applicant.get("workflow_events") or []) if isinstance(event, dict)]
+    event_id = f"ai-event-{source_hash[:12]}"
+    if not any(event.get("id") == event_id for event in events):
+        events.insert(0, {
+            "id": event_id,
+            "timestamp": utc_now(),
+            "actor": "PTU Call Recording AI",
+            "team": "ai_call_analysis",
+            "kind": "ai_call",
+            "action": "Recorded call analysed",
+            "note": str(analysis.get("summary") or "")[:500],
+            "sentiment": analysis.get("sentiment"),
+            "qa_score": (analysis.get("qa_score") or {}).get("total"),
+        })
+    update: dict[str, Any] = {"workflow_tasks": tasks[:100], "workflow_events": events[:100]}
+    recorded_at = report.get("recorded_at")
+    previous_contact = applicant.get("last_contact_at")
+    if recorded_at and (not previous_contact or str(recorded_at) > str(previous_contact)):
+        update["last_contact_at"] = recorded_at
+    if db is None:
+        local_db.put_row("applicants", {**update, "id": applicant["id"]})
+    else:
+        retry_call(lambda: db.table("applicants").update(update).eq("id", applicant["id"]).execute(), what="Applicant task update")
 
 
 def archive_file(path: Path, report_stem: str) -> None:

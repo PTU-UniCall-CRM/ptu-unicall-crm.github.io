@@ -310,6 +310,27 @@ def live_latest():
 # ---------------------------------------------------------------------------
 # OneDrive Excel
 # ---------------------------------------------------------------------------
+def generate_text(prompt: str) -> str:
+    from google import genai
+
+    client = genai.Client(api_key=env("GEMINI_API_KEY"))
+    return client.models.generate_content(model=env("GEMINI_MODEL") or "gemini-3.5-flash-lite", contents=prompt).text or ""
+
+
+@app.post("/api/ai", dependencies=[Depends(staff)])
+async def ai_text(request: Request):
+    """Copilot and follow-up drafts in local mode; the Gemini key stays on this PC's .env."""
+    _, body = await json_body(request)
+    prompt = str(body.get("prompt") or "")
+    if not prompt or len(prompt) > 40000:
+        raise HTTPException(400, "Invalid prompt")
+    try:
+        return {"text": await run_in_threadpool(generate_text, prompt)}
+    except Exception as exc:  # noqa: BLE001
+        print(f"AI text failed: {type(exc).__name__}", file=sys.stderr)
+        raise HTTPException(502, "AI request failed") from None
+
+
 @app.get("/api/excel/status", dependencies=[Depends(staff)])
 def excel_status():
     return excel_sync.status
