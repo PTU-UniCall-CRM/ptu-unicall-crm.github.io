@@ -5,6 +5,7 @@ import base64
 import io
 import json
 import os
+import subprocess
 import sys
 import threading
 import time
@@ -108,6 +109,7 @@ class Capture:
     """One voice-activated WAV at a time, written to disk as it arrives: a crash keeps what was heard."""
 
     SILENCE_SECONDS = 5.0   # finalize after this much silence
+    MAX_SECONDS = 3600      # 16 kHz stereo is about 230 MB an hour; the bucket accepts 250 MB per file
     MIN_SECONDS = 3.0       # ignore notification chimes
 
     def __init__(self, folder: Path, rate: int, channels: int, threshold: float):
@@ -123,6 +125,8 @@ class Capture:
             if not loud:
                 return
             self.part = self.folder / f"vbcable_{phone or 'telegram'}_{datetime.now():%Y%m%d_%H%M%S}.wav.part"
+            if self.part.with_suffix("").exists():
+                self.part = self.part.with_name(self.part.name.replace(".wav.part", f"_{time.time_ns() % 1000}.wav.part"))
             self.file = self.part.open("wb")
             self.out = wave.open(self.file, "wb")
             self.out.setnchannels(self.channels)
@@ -134,7 +138,7 @@ class Capture:
         self.file.flush()
         self.frames += len(raw) // (2 * self.channels)
         self.silent = 0.0 if loud else self.silent + seconds
-        if self.silent >= self.SILENCE_SECONDS:
+        if self.silent >= self.SILENCE_SECONDS or self.frames >= self.MAX_SECONDS * self.rate:
             self.close()
 
     def close(self) -> None:
@@ -163,6 +167,32 @@ def recover_partials(folder: Path) -> int:
     return found
 
 
+def capture_rate(sounddevice, index: int, channels: int, native: float) -> int:
+    """16 kHz when the host API can resample (MME), otherwise the device's own rate."""
+    try:
+        sounddevice.check_input_settings(device=index, channels=channels, dtype="int16", samplerate=16000)
+        return 16000
+    except Exception:  # noqa: BLE001 - WASAPI and WDM-KS refuse other rates
+        return int(native)
+
+
+_microsip = [0.0, True]  # checked at, running
+
+
+def sip_call_active() -> bool:
+    """A missed hang-up hook must not mute cable recording for hours: MicroSIP also has to be running."""
+    if not active_call():
+        return False
+    if time.time() - _microsip[0] > 10:
+        try:
+            listed = subprocess.run(["tasklist", "/FI", "IMAGENAME eq microsip.exe", "/NH"], capture_output=True, text=True,
+                                    creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0), timeout=15).stdout
+            _microsip[:] = [time.time(), "microsip.exe" in listed.lower()]
+        except (OSError, subprocess.SubprocessError):
+            _microsip[:] = [time.time(), True]
+    return _microsip[1]
+
+
 def record_vbcable(device: str, stop: threading.Event) -> None:
     """Record the cable whenever call audio starts, except during a SIP call (MicroSIP records those itself)."""
     import sounddevice
@@ -174,17 +204,22 @@ def record_vbcable(device: str, stop: threading.Event) -> None:
         try:
             index = find_device(sounddevice, device)
             info = sounddevice.query_devices(index)
-            rate, channels = int(info["default_samplerate"]), min(2, int(info["max_input_channels"]))
+            channels = min(2, int(info["max_input_channels"]))
+            rate = capture_rate(sounddevice, index, channels, info["default_samplerate"])
             chunk = rate // 2
             capture = Capture(agent.INCOMING, rate, channels, threshold)
             live: list[bytes] = []
+            skipping = False
             with sounddevice.RawInputStream(samplerate=rate, channels=channels, dtype="int16", device=index) as stream:
                 while not stop.is_set():
                     raw = bytes(stream.read(chunk)[0])
-                    call = active_call()
-                    if call:
+                    if sip_call_active():
+                        if not skipping:
+                            agent.log.info("SIP call in progress: MicroSIP records it, the cable is ignored.")
+                        skipping = True
                         capture.close()
                         continue
+                    skipping = False
                     capture.feed(raw)
                     live = live + [raw] if capture.out else []
                     if len(live) * chunk >= CHUNK_SECONDS * rate:

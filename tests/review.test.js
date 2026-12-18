@@ -70,6 +70,37 @@ const { open } = require('./lib');
   const wide = await page.evaluate(() => { const d = document.getElementById('reviewDetail'); return d.scrollWidth - d.clientWidth; });
   assert.ok(wide <= 1, 'no sideways scroll at 390px: ' + wide);
 
+  // cloud path: the same screen against a stand-in Supabase client
+  await page.evaluate(() => {
+    closeUc2Modal('reviewModal');
+    const row = { id: 'cloud-1', source_hash: 'c1', recorded_at: new Date().toISOString(), review_version: 3, review_status: 'unreviewed',
+      ai_original: { transcript: 'ai', fields: { program: 'Pharmacy' } }, pipeline_status: 'awaiting_review' };
+    window.__calls = [];
+    const chain = data => { const q = new Proxy({}, { get: (_, name) => name === 'then' ? (ok => ok({ data, error: null }))
+      : (...args) => { __calls.push([name, ...args]); return q; } }); return q; };
+    supabaseClient = {
+      from: table => chain(table === 'call_recordings' ? [row] : []),
+      rpc: async (name, args) => { __calls.push(['rpc', name, args]); return __calls.filter(c => c[0] === 'rpc').length === 1
+        ? { data: null, error: { code: 'PT409', message: 'CONFLICT' } } : { data: { ...row, review_status: 'edited', review_version: 4 }, error: null }; },
+      functions: { invoke: async (name, opts) => { __calls.push(['invoke', name, opts]); return { data: { text: 'server answer' }, error: null }; } }
+    };
+    openReview();
+  });
+  await page.fill('[data-act="rvSearch"]', 'a,b)(%');
+  await page.waitForFunction(() => __calls.some(c => c[0] === 'or'));
+  const filter = await page.evaluate(() => __calls.find(c => c[0] === 'or')[1]);
+  assert.ok(filter.startsWith('file_name.ilike.%a b%,matched_phone.ilike.%a b%,'), 'search text cannot inject filter syntax: ' + filter);
+  await page.click('#reviewList [data-rec="cloud-1"]');
+  await page.click('[data-action="draft"]');
+  await page.waitForFunction(() => __calls.filter(c => c[0] === 'rpc').length === 1);
+  await page.waitForTimeout(200); // conflict: list reloads
+  await page.click('[data-action="draft"]');
+  await page.waitForFunction(() => findRec('cloud-1').review_status === 'edited');
+  const sent = await page.evaluate(() => __calls.filter(c => c[0] === 'rpc')[0]);
+  assert.deepStrictEqual([sent[1], sent[2].p_version, sent[2].p_fields.program, sent[2].p_action], ['save_review', 3, 'Pharmacy', 'draft']);
+  assert.strictEqual(await page.evaluate(() => callGeminiFlash('hi')), 'server answer');
+  await page.evaluate(() => { supabaseClient = null; });
+
   const missing = await page.evaluate(() => [...__missing]);
   console.log('MISSING', missing);
   console.log('ERRORS', errors);

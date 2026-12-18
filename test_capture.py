@@ -18,6 +18,8 @@ os.environ.setdefault("LOCAL_SRM_DB", str(_TMP / "srm.db"))
 import microsip_bridge as bridge  # noqa: E402
 import recording_agent as agent  # noqa: E402
 
+ACTIVE_CALL = bridge.active_call
+
 RATE = 8000
 LOUD = array("h", [3000, -3000] * RATE).tobytes()  # 1 s of stereo at 8 kHz
 QUIET = bytes(len(LOUD))
@@ -49,6 +51,28 @@ class CaptureTests(unittest.TestCase):
         capture.file.close()  # process died: no close(), no rename
         self.assertEqual(bridge.recover_partials(self.folder), 1)
         self.assertEqual(len(list(self.folder.glob("*.wav"))), 1)
+
+
+class CableRuleTests(unittest.TestCase):
+    def test_stale_call_start_does_not_mute_the_cable(self):
+        bridge.active_call = lambda: (0.0, "")
+        self.addCleanup(setattr, bridge, "active_call", ACTIVE_CALL)
+        listed = []
+        bridge.subprocess.run, original = lambda *a, **k: type("R", (), {"stdout": listed[-1]})(), bridge.subprocess.run
+        self.addCleanup(setattr, bridge.subprocess, "run", original)
+        for output, expected in (("INFO: No tasks are running", False), ("microsip.exe  123", True)):
+            listed.append(output)
+            bridge._microsip[0] = 0.0
+            self.assertEqual(bridge.sip_call_active(), expected)
+
+    def test_very_long_call_is_split(self):
+        folder = Path(tempfile.mkdtemp(dir=_TMP))
+        capture = bridge.Capture(folder, RATE, 2, 12)
+        capture.MAX_SECONDS = 4
+        for _ in range(8):
+            capture.feed(LOUD)
+        capture.close()
+        self.assertEqual(len(list(folder.glob("*.wav"))), 2)
 
 
 class HookAndLockTests(unittest.TestCase):

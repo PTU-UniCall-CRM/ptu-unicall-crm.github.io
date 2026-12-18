@@ -40,6 +40,12 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(client.get("/api/applicants", headers={**AUTH, "host": "evil.example"}).status_code, 404)
         self.assertEqual(client.get("/.env").status_code, 404)
 
+    def test_ai_text_needs_the_token_and_returns_text(self):
+        self.assertEqual(client.post("/api/ai", json={"prompt": "hi"}).status_code, 401)
+        with mock.patch.object(local_server, "generate_text", return_value="salom"):
+            self.assertEqual(client.post("/api/ai", json={"prompt": "hi"}, headers=AUTH).json(), {"text": "salom"})
+            self.assertEqual(client.post("/api/ai", json={"prompt": ""}, headers=AUTH).status_code, 400)
+
     def test_instagram_dedup_normalisation_and_signature(self):
         lead = {"full_name": "Test Person", "phone_number": "90 123-45-67", "program": "MSci Pharmacy", "lead_id": "1"}
         headers = {"X-Webhook-Secret": "shared", "cf-connecting-ip": "1.2.3.4"}

@@ -1479,7 +1479,10 @@ def open_outbox(db):
 def spool_and_upload(queue, storage, db, paths: list[Path]) -> int:
     import outbox
     for path in paths:
-        queue.ingest(path, outbox.metadata_for(path))
+        try:
+            queue.ingest(path, outbox.metadata_for(path))
+        except Exception as exc:  # noqa: BLE001 - stays in Incoming and is picked up again
+            log.error("Could not register %s: %s", path.name, exc)
     done = queue.drain(storage, db)
     try:
         queue.reconcile(db)
@@ -1498,6 +1501,7 @@ def run_once() -> int:
         db = connect_supabase()
         queue, storage = open_outbox(db)
         if queue:
+            resync_pending(db, ledger)
             count = spool_and_upload(queue, storage, db, [p for p in iter_incoming() if wait_until_stable(p)])
             log.info("One-time scan completed; %s recording(s) uploaded.", count)
             return count
@@ -1552,6 +1556,9 @@ def watch_forever() -> None:
                         except FileNotFoundError:
                             tracker.forget(path)
                     spool_and_upload(queue, storage, db, stable)  # due retries run even with no new file
+                    if time.time() - last_resync > RESYNC_EVERY_SECONDS:
+                        resync_pending(db, ledger)
+                        last_resync = time.time()
                     time.sleep(POLL_SECONDS)
                     continue
                 if time.time() - kb_loaded_at > 1800:  # pick up Knowledge Base edits without a restart

@@ -54,6 +54,9 @@ Overlapping runs are safe: a job is leased to one worker, retried with backoff f
 `.env`: `LOCAL_SRM=false`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CLOUD_PIPELINE=true`.
 The secret key on this PC can read and write everything: use a dedicated Windows account and BitLocker.
 
+Supabase also has a project-wide upload limit (Storage settings; 50 MB on the free plan): raise it to 250 MB, or long
+calls will keep retrying. VB-Cable calls longer than an hour are split into two recordings.
+
 `start_shift.bat` / `stop_shift.bat` (`python shift.py status` shows queue counts).
 
 ## Monitoring and recovery

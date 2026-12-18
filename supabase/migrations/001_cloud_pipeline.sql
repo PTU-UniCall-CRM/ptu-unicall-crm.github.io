@@ -223,7 +223,8 @@ begin
   select * into cur from public.call_recordings where id = job.recording_row_id for update;
   r := jsonb_populate_record(cur, p_result);
   update public.call_recordings set
-    applicant_row_id = r.applicant_row_id, applicant_code = r.applicant_code, matched_phone = r.matched_phone,
+    applicant_row_id = coalesce(cur.applicant_row_id, r.applicant_row_id),
+    applicant_code = coalesce(cur.applicant_code, r.applicant_code), matched_phone = r.matched_phone,
     transcript = r.transcript, summary = r.summary, analysis = r.analysis, overall_quality_score = r.overall_quality_score,
     duration_seconds = r.duration_seconds, operator_name = r.operator_name, detected_language = r.detected_language,
     detected_program = r.detected_program, sentiment = r.sentiment, qa_score = r.qa_score, coaching_tip = r.coaching_tip,
@@ -314,6 +315,9 @@ begin
   end if;
   if rec.review_version <> p_version then
     raise exception 'CONFLICT: another person saved this review first' using errcode = 'PT409';
+  end if;
+  if p_action <> 'draft' and rec.pipeline_status not in ('awaiting_review', 'completed') then
+    raise exception 'This call is still being processed; approve or reject it when the result arrives';
   end if;
   if rec.review_status in ('approved', 'rejected') and staff_role <> 'admin' then
     raise exception 'This review is closed; only an administrator can reopen it' using errcode = '42501';

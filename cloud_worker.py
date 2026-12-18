@@ -129,6 +129,7 @@ def analyse(client, path: Path, knowledge_base: str, recorded_at: datetime, on_s
     # The transcript always comes from the audio stage, never from the second model.
     raw.update(transcript=verbatim, transcript_segments=segments, detected_language=heard.language)
     analysis = agent.normalize_analysis(raw, recorded_at, agent.audio_duration_seconds(path))
+    fields["callback_at"] = analysis["extracted_next_followup"].get("callback_at")
     ai_original = {
         "transcript": verbatim, "normalized_transcript": heard.normalized_transcript, "fields": fields,
         "analysis": analysis,
@@ -155,6 +156,10 @@ def process(db, client, job: dict) -> None:
     telegram = row.get("telegram") or {}
     ref = {**spoken, "phone_number": row.get("matched_phone") or telegram.get("phone") or spoken.get("phone_number")}
     applicant, code, phone = agent.match_applicant(db, ref)
+    if row.get("applicant_row_id"):  # staff linked it by hand: that wins over automatic matching
+        linked = db.table("applicants").select("*").eq("id", row["applicant_row_id"]).limit(1).execute().data
+        applicant = linked[0] if linked else applicant
+        code = row.get("applicant_code") or code
     report = {"source_hash": row["source_hash"], "source_file": row["file_name"], "recorded_at": recorded_at.isoformat(),
               "processed_at": agent.utc_now(), "operator_name": row.get("operator_name") or ""}
     agent.add_applicant_followups(db, applicant, report, analysis)  # before completion, so a retry cannot lose them

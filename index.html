@@ -6672,10 +6672,11 @@ ${q}`;
       const ai = reviewAiOriginal(r);
       const current = r.final_fields || ai.fields;
       const closed = ['approved', 'rejected'].includes(reviewStatusOf(r)) && userRole() !== 'admin';
-      const canDecide = userRole() !== 'admissions';
+      const ready = !r.pipeline_status || ['awaiting_review', 'completed'].includes(r.pipeline_status);
+      const canDecide = userRole() !== 'admissions' && ready;
       const lock = closed ? 'disabled' : '';
       const input = k => {
-        const raw = current[k] ?? '';
+        const raw = k === 'callback_at' && !toLocalInput(current[k]) ? '' : current[k] ?? ''; // free text would block approval
         const value = k === 'callback_at' ? toLocalInput(raw) : raw;
         const changed = String(raw) !== String(ai.fields[k] ?? '');
         return `<label class="block text-[11px] font-semibold text-slate-600">${escapeHtml(t('rvf_' + k))}
@@ -6776,6 +6777,7 @@ ${q}`;
     async function reviewLink() {
       const r = findRec(review.key);
       const wanted = document.getElementById('rvLinkId').value.trim();
+      if (!reviewLeaveOk()) return;
       const a = applicants.find(x => !x.archived && normalizeIdKey(x.applicant_id) === normalizeIdKey(wanted));
       if (!r || !wanted || !a) { showToast(t('noApplicantForRec'), 'error'); return; }
       const patch = { applicant_row_id: a.id, applicant_code: a.applicant_id };

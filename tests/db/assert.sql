@@ -45,6 +45,19 @@ select pg_temp.expect_error($q$update call_recordings set ai_original = '{}'::js
 reset role;
 select pg_temp.expect_error($q$update public.call_recordings set ai_original = null$q$, 'immutable');
 
+-- a manual link survives completion, and an unfinished call cannot be approved
+set role service_role;
+select public.register_recording('{"source_hash":"h2","recording_id":"33333333-3333-3333-3333-333333333333","audio_path":"b.wav"}');
+update call_recordings set applicant_row_id = '11111111-1111-1111-1111-111111111111', applicant_code = 'ID 1' where source_hash = 'h2';
+set role authenticated;
+set test.uid = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.expect_error($q$select save_review(id, 0, '', '{}', 'approve') from call_recordings where source_hash = 'h2'$q$, 'still being processed');
+set role service_role;
+select pg_temp.ok((select count(*) from claim_job('w9')) = 1, 'claim h2');
+select pg_temp.ok(complete_job((select id from processing_jobs where status = 'leased'), 'w9', '{"applicant_row_id":null,"applicant_code":null}'), 'complete h2');
+select pg_temp.ok((select applicant_row_id is not null and applicant_code = 'ID 1' from call_recordings where source_hash = 'h2'), 'link kept');
+reset role;
+
 -- browser roles
 set role authenticated;
 set test.uid = '00000000-0000-0000-0000-00000000000c';
