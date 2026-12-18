@@ -112,6 +112,10 @@ SUPABASE_SERVICE_ROLE_KEY = os.getenv("SUPABASE_SERVICE_ROLE_KEY", "").strip()
 LOCAL_SRM = _env_bool("LOCAL_SRM", not SUPABASE_URL or "YOUR_PROJECT" in SUPABASE_URL)
 # Set by microsip_bridge.py: (path, recorded_at) -> real caller-ID number or "".
 CALLER_ID: Callable[[Path, datetime], str] | None = None
+# Set by telegram_caller: (path, call start) -> matched Telegram caller dict or None.
+CALLER_TELEGRAM: Callable[[Path, datetime], dict | None] | None = None
+# Cloud mode only: the PC uploads audio and the cloud worker does all AI processing.
+CLOUD_PIPELINE = _env_bool("CLOUD_PIPELINE", True)
 SUPPORTED = {".wav", ".mp3", ".m4a", ".mp4", ".aac", ".ogg", ".flac", ".webm", ".mpga"}
 MIME_BY_EXT = {
     ".wav": "audio/wav", ".mp3": "audio/mpeg", ".m4a": "audio/mp4",
@@ -1431,6 +1435,28 @@ def retry_failed(ledger: Ledger) -> int:
     return moved
 
 
+def open_outbox(db):
+    """(outbox, storage) when this PC only captures and uploads; (None, None) when it analyses locally."""
+    if not (db and CLOUD_PIPELINE):
+        return None, None
+    import outbox
+    queue = outbox.Outbox(LEDGER_DB)
+    queue.recover()
+    return queue, outbox.Storage(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, AUDIO_BUCKET)
+
+
+def spool_and_upload(queue, storage, db, paths: list[Path]) -> int:
+    import outbox
+    for path in paths:
+        queue.ingest(path, outbox.metadata_for(path))
+    done = queue.drain(storage, db)
+    try:
+        queue.reconcile(db)
+    except Exception as exc:  # noqa: BLE001 - status mirroring is cosmetic
+        log.debug("Could not read cloud status: %s", exc)
+    return done
+
+
 def iter_incoming() -> list[Path]:
     return [p for p in sorted(INCOMING.iterdir()) if p.is_file() and p.suffix.lower() in SUPPORTED]
 
@@ -1439,6 +1465,11 @@ def run_once() -> int:
     ledger = Ledger(LEDGER_DB)
     try:
         db = connect_supabase()
+        queue, storage = open_outbox(db)
+        if queue:
+            count = spool_and_upload(queue, storage, db, [p for p in iter_incoming() if wait_until_stable(p)])
+            log.info("One-time scan completed; %s recording(s) uploaded.", count)
+            return count
         knowledge_base = load_knowledge_base(db)
         resync_pending(db, ledger)
         processed_count = 0
@@ -1458,10 +1489,11 @@ def run_once() -> int:
 
 
 def watch_forever() -> None:
-    if not GEMINI_API_KEY or GEMINI_API_KEY.startswith("replace_with"):
-        raise RuntimeError("Add a valid GEMINI_API_KEY to .env before starting the watcher.")
     ledger = Ledger(LEDGER_DB)
     db = connect_supabase()
+    queue, storage = open_outbox(db)
+    if not queue and (not GEMINI_API_KEY or GEMINI_API_KEY.startswith("replace_with")):
+        raise RuntimeError("Add a valid GEMINI_API_KEY to .env before starting the watcher.")
     if LOCAL_SRM:
         log.info("Local mode: results are saved to %s. No cloud database is used.", local_db.db_path())
     elif db:
@@ -1470,7 +1502,7 @@ def watch_forever() -> None:
         log.warning("Supabase sync is not configured. Reports will be saved locally and can be imported into UniCall.")
     log.info("Watching %s", INCOMING)
     log.info("Reports: %s | Archive: %s | Failed: %s | Ledger: %s", PROCESSED, ARCHIVE, FAILED, LEDGER_DB)
-    knowledge_base = load_knowledge_base(db)
+    knowledge_base = "" if queue else load_knowledge_base(db)
     kb_loaded_at = time.time()
     last_resync = 0.0
     tracker = StabilityTracker()
@@ -1479,6 +1511,18 @@ def watch_forever() -> None:
         while not STOP_FILE.exists():
             try:
                 HEARTBEAT.write_text(utc_now(), encoding="utf-8")
+                if queue:
+                    stable = []
+                    for path in iter_incoming():
+                        try:
+                            if tracker.check(path):
+                                tracker.forget(path)
+                                stable.append(path)
+                        except FileNotFoundError:
+                            tracker.forget(path)
+                    spool_and_upload(queue, storage, db, stable)  # due retries run even with no new file
+                    time.sleep(POLL_SECONDS)
+                    continue
                 if time.time() - kb_loaded_at > 1800:  # pick up Knowledge Base edits without a restart
                     knowledge_base = load_knowledge_base(db)
                     kb_loaded_at = time.time()
