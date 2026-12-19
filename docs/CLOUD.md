@@ -2,16 +2,16 @@
 
 ```
 MicroSIP / VB-Cable -> Incoming -> outbox (SQLite + spool) -> private Storage -> processing_jobs
-   -> cloud_worker.py (Gemini: speech to text, then extraction) -> call_recordings -> staff review -> applicants
+   -> cloud_worker.py (on the Tailscale network; the RTX PC does speech to text and extraction) -> call_recordings -> staff review -> applicants
 ```
 
 The laptop only records and uploads. Local mode (`LOCAL_SRM=true`) keeps working as before and analyses on the PC.
 
 ## Before real student audio goes to the cloud
 Do not switch on until the institution has confirmed in writing: recording consent, the privacy notice, the retention
-periods below, and that storing and processing this data abroad (Supabase, Google Gemini) is permitted under Uzbek
+periods below, and that storing and processing this data abroad (Supabase) is permitted under Uzbek
 personal-data rules. This software does not establish compliance. Test with synthetic recordings only until then.
-Use a paid Gemini API project (free-tier content may be used by Google to improve its products).
+No cloud AI is used: audio is stored in Supabase but analysed only on the RTX 5070 PC.
 
 ## 1. Database
 Use a separate **test project** first. In the SQL editor run, in order, `supabase_setup.sql` and then
@@ -27,28 +27,18 @@ on production.
 ## 2. Server-side AI for the browser
 ```
 supabase functions deploy ai-proxy
-supabase secrets set GEMINI_API_KEY=... GEMINI_MODEL=gemini-3.5-flash-lite APP_ORIGIN=https://<your-pages-origin>
+supabase secrets set REMOTE_AI_URL=https://<rtx-pc>.<tailnet>.ts.net REMOTE_AI_TOKEN=... APP_ORIGIN=https://<your-pages-origin>
 ```
-**Rotate the Gemini key.** Earlier versions stored one in each staff browser. The account owner should create a new key
-in Google AI Studio, use it only in the secrets above and `.env`, then delete the old one. This has not been done for you.
+Supabase is outside your private network, so this needs `tailscale funnel 8000` on the RTX PC, which makes it reachable
+from the internet: set a long random token first. Without it the copilot shows the knowledge base and follow-ups use the
+built-in templates; call analysis is not affected.
 
-## 3. Worker (Cloud Run Job; needs a Google Cloud project with billing)
-```
-gcloud secrets create unicall-supabase-key --data-file=-     # repeat for unicall-gemini-key
-gcloud run jobs deploy unicall-worker --source . --region REGION --task-timeout 3600 --memory 1Gi \
-  --set-env-vars SUPABASE_URL=https://<ref>.supabase.co,GEMINI_MODEL=gemini-3.5-flash-lite \
-  --set-secrets SUPABASE_SERVICE_ROLE_KEY=unicall-supabase-key:latest,GEMINI_API_KEY=unicall-gemini-key:latest
-gcloud scheduler jobs create http unicall-worker-every-5 --location REGION --schedule "*/5 * * * *" --http-method POST \
-  --uri "https://run.googleapis.com/v2/projects/PROJECT_ID/locations/REGION/jobs/unicall-worker:run" \
-  --oauth-service-account-email SERVICE_ACCOUNT_EMAIL
-```
-Why not an Edge Function: it would mean a second copy of the prompt and clean-up code in TypeScript, inside a
-150/400 s wall-clock and 256 MB limit. Any container host works; `python cloud_worker.py` loops on its own.
+## 3. Worker (any PC on the Tailscale network, for example the RTX PC)
+Install as in `INTEGRATION_SETUP.md` (Python, `ffmpeg`, `requirements.txt`). In its `.env` set `LOCAL_SRM=false`, `SUPABASE_URL`,
+`SUPABASE_SERVICE_ROLE_KEY`, `REMOTE_AI_URL` and `REMOTE_AI_TOKEN`, then run `python cloud_worker.py`; it loops on its own.
 Overlapping runs are safe: a job is leased to one worker, retried with backoff five times, then parked as
 `failed_terminal`. An administrator can press **Retry processing** in Call review.
 
-`GEMINI_ASR_MODEL` (speech to text) is separate from `GEMINI_MODEL` (extraction). Both default to
-`gemini-3.5-flash-lite`. Compare candidates with the evaluation below before changing them.
 
 ## 4. Call-centre PC
 `.env`: `LOCAL_SRM=false`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `CLOUD_PIPELINE=true`.

@@ -5,14 +5,15 @@ University admissions CRM + AI call center for PTU (Uzbekistan). Staff: `call_ce
 ## Files
 - `index.html`: the whole web app (single file, GitHub Pages). **This is the source of truth.** One classic `<script>`; sections are marked with banner comments (`grep -n "UC2-" index.html` lists the 2026 modules: core, actions, views, intel, dialer, analytics, import, shell, nav).
 - `supabase_setup.sql`: schema, RLS, triggers, indexes, `call-audio` bucket. **Must stay idempotent** (run it twice on a scratch Postgres before finishing).
-- `recording_agent.py`: Windows watcher (Gemini analysis, SQLite ledger `processed_calls.db`, retries, rotating JSON logs).
+- `recording_agent.py`: Windows watcher (analysis through `remote_ai_client.py`, SQLite ledger `processed_calls.db`, retries, rotating JSON logs).
 - `excel_sync.py`: two-way OneDrive `.xlsx` sync with `local_srm.db` (run by `local_server.py`).
 - `local_server.py`: local-only FastAPI + SQLite backend (`local_srm.db`, same field names as the SQL). `microsip_bridge.py` + `hooks/`: MicroSIP capture. Setup: `INTEGRATION_SETUP.md`.
+- `remote_ai_client.py`: client for the RTX 5070 PC; `rtx_server/`: what runs there (Whisper + Ollama, `setup_rtx.ps1`). No cloud AI anywhere: never add Gemini or another hosted model.
 - `docs/GUIDE.md`: install, use and development guide. `README.md`: short overview. `tests/`: Playwright suites. `test_recording_agent.py`: agent unit tests.
 
 ## Hard rules
 1. No TODOs, placeholders or truncated files. Deliver complete files.
-2. Keep `index.html` a single file. Local Demo Mode (no Supabase, no Gemini key) must always work.
+2. Keep `index.html` a single file. Local Demo Mode (no Supabase, no RTX PC) must always work.
 3. Trilingual UZ/RU/EN: every new label, toast, modal, template and AI prompt needs all three. Strings live in the `I18N_V2` dictionary (and older `I18N` / `I18N_EXTRA`); use `t('key', {var})`. Do not hard-code English in new UI.
 4. Keep column names and JSON shapes identical across `supabase_setup.sql`, `recording_agent.py` and `index.html` (call_recordings contract: `call_summary`, `key_objections`, `transcript_segments`, `qa_score`, `qa_breakdown`, `sentiment`, `coaching_tip`, `extracted_next_followup`, `audio_path`; applicants: `lead_score`, `priority`, `phone_status`, `archived`, `merged_into`, `last_contact_at`, `updated_at`). A new applicant column also goes into `NEW_APPLICANT_COLUMNS` (legacy fallback) and, if admissions may write it, into `allowed_admissions_fields` in the trigger.
 5. Security: the browser only has the anon key. Never put the service-role key in the browser. Escape all text with `escapeHtml()`; for values inside inline handlers use `jsArg()`. New UI uses `data-act` event delegation (`CLICK` / `CHANGE` / `INPUT` maps), not inline `onclick`.
@@ -37,7 +38,7 @@ Tests stub the CDNs (Tailwind is compiled by `npm run css`), so they run offline
 
 ## Known limits / backlog ideas
 - Older screens (dossier field labels, Admissions desk text, funnel board) still show English.
-- Not yet verified against a live Supabase project, live Gemini key or real recordings: do this first.
+- Not yet verified against a live Supabase project, live RTX PC or real recordings: do this first.
 - Tailwind is loaded from the CDN; for production compile it and self-host libraries.
 - RLS is role-gated, not column-gated (see GUIDE.md, known limits).
 - Ideas: translate remaining English screens; role-based views for confidential notes; telephony/PBX download integration for the agent; SMS gateway for real delivery tracking; Telegram bot instead of link-based outreach.

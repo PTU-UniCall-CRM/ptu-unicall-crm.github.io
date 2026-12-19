@@ -103,7 +103,7 @@ def make_client():
     api_id, api_hash = os.getenv("TELEGRAM_API_ID", "").strip(), os.getenv("TELEGRAM_API_HASH", "").strip()
     if not api_id.isdigit() or not api_hash:
         raise RuntimeError("Set TELEGRAM_API_ID and TELEGRAM_API_HASH in .env (https://my.telegram.org).")
-    return TelegramClient(str(session_path()), int(api_id), api_hash)
+    return TelegramClient(str(session_path()), int(api_id), api_hash, connection_retries=None)  # survive long Wi-Fi drops
 
 
 async def publish(db, ring: dict, user) -> None:

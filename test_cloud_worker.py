@@ -1,11 +1,11 @@
-"""Cloud worker with a mocked Gemini client and Supabase: no network."""
-import json
+"""Cloud worker with a mocked RTX client and Supabase: no network."""
 import os
 import tempfile
 import unittest
 import wave
 from pathlib import Path
 from types import SimpleNamespace as NS
+from unittest import mock
 
 _TMP = Path(tempfile.mkdtemp(prefix="ptu_worker_test_"))
 for _name in ("INCOMING_DIR", "PROCESSED_DIR", "ARCHIVE_DIR", "FAILED_DIR", "LOG_DIR"):
@@ -13,28 +13,16 @@ for _name in ("INCOMING_DIR", "PROCESSED_DIR", "ARCHIVE_DIR", "FAILED_DIR", "LOG
 os.environ.setdefault("LEDGER_DB", str(_TMP / "ledger.db"))
 os.environ.setdefault("LOCAL_SRM_DB", str(_TMP / "srm.db"))
 
+import httpx  # noqa: E402
+
 import cloud_worker as worker  # noqa: E402
 import recording_agent as agent  # noqa: E402
 
 agent.RETRY_BASE_SECONDS, agent.RETRY_MAX_SECONDS = 0, 0
 
-TRANSCRIPT = {"language": "UZ", "segments": [{"speaker": "Applicant", "start_sec": 0, "end_sec": 2, "text": "Narxi qancha?"}]}
-EXTRACTION = {"fields": {"program": "Pharmacy", "applicant_name": None}, "call_summary": {"text": "s"}, "sentiment": "Neutral",
-              "qa_score": {k: 50 for k in agent.QA_WEIGHTS}, "key_objections": [], "transcript": "INVENTED"}
-
-
-class FakeGemini:
-    def __init__(self, answers):
-        self.answers, self.calls, self.deleted = list(answers), [], 0
-        self.files = NS(upload=lambda **_: NS(name="f", state=None), delete=lambda **_: setattr(self, "deleted", self.deleted + 1))
-        self.models = self
-
-    def generate_content(self, model, contents, config):
-        self.calls.append(model)
-        answer = self.answers.pop(0)
-        if isinstance(answer, Exception):
-            raise answer
-        return NS(text=json.dumps(answer), model_version=model + "-001", usage_metadata=NS(total_token_count=7))
+HEARD = {"text": "Narxi qancha?", "language": "uz", "segments": [{"start": 0, "end": 2, "text": "Narxi qancha?"}]}
+REPORT = {"applicant_reference": {"applicant_code": "", "applicant_name": "", "phone_number": ""}, "detected_program": "Pharmacy",
+          "call_summary": {"text": "s"}, "qa_score": {**{k: 50 for k in agent.QA_WEIGHTS}, "trust_events": []}, "transcript": "INVENTED"}
 
 
 class Chain:
@@ -75,30 +63,31 @@ def wav() -> bytes:
 
 
 class WorkerTests(unittest.TestCase):
-    def test_two_stages_save_validated_result(self):
-        db, gemini = FakeDb(wav()), FakeGemini([TRANSCRIPT, EXTRACTION])
-        self.assertTrue(worker.run_one(db, gemini))
+    def run_with(self, replies, heard=HEARD):
+        """replies: what the language model returns after the speaker labels."""
+        db = FakeDb(wav())
+        with mock.patch.object(agent.remote_ai_client, "transcribe", **({"side_effect": heard} if isinstance(heard, Exception) else {"return_value": heard})), \
+                mock.patch.object(agent.remote_ai_client, "chat", side_effect=[{"speakers": ["Applicant"]}, *replies]) as chat:
+            self.assertTrue(worker.run_one(db))
+        return db, chat
+
+    def test_result_is_saved_with_the_real_transcript(self):
+        db, _ = self.run_with([REPORT])
         name, args = db.calls[-1]
         self.assertEqual(name, "complete_job")
         result = args["p_result"]
-        self.assertEqual(result["ai_original"]["transcript"], "Applicant: Narxi qancha?")  # not the second model's text
+        self.assertEqual(result["ai_original"]["transcript"], "Applicant: Narxi qancha?")  # never the language model's text
         self.assertEqual(result["transcript"], "Applicant: Narxi qancha?")
+        self.assertEqual(result["ai_original"]["fields"]["program"], "Pharmacy")
         self.assertIsNone(result["ai_original"]["fields"]["applicant_name"])
-        self.assertEqual(result["ai_original"]["meta"]["extraction"]["model_version"], worker.EXTRACT_MODEL + "-001")
-        self.assertEqual([u["pipeline_status"] for u in db.updates], ["transcribing", "extracting"])
-        self.assertEqual(gemini.deleted, 1)
+        self.assertEqual([u["pipeline_status"] for u in db.updates], ["transcribing"])
 
-    def test_invalid_json_is_retried(self):
-        db, gemini = FakeDb(wav()), FakeGemini([{"nope": 1}, TRANSCRIPT, {**EXTRACTION, "qa_score": {"greeting": 500}}, EXTRACTION])
-        worker.run_one(db, gemini)
-        self.assertEqual((db.calls[-1][0], len(gemini.calls)), ("complete_job", 4))
+    def test_unusable_reply_is_asked_again(self):
+        db, chat = self.run_with([{}, REPORT])
+        self.assertEqual((db.calls[-1][0], chat.call_count), ("complete_job", 3))
 
-    def test_rate_limit_is_recorded_as_retryable(self):
-        class RateLimit(Exception):
-            code = 429
-
-        db = FakeDb(wav())
-        worker.run_one(db, FakeGemini([RateLimit("quota")] * agent.MAX_RETRIES))
+    def test_rtx_pc_switched_off_is_recorded_as_retryable(self):
+        db, _ = self.run_with([], heard=httpx.ConnectError("off"))
         name, args = db.calls[-1]
         self.assertEqual((name, args["p_retryable"]), ("fail_job", True))
 

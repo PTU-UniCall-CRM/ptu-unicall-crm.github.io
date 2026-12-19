@@ -37,3 +37,6 @@ __pycache__/
 *.session-journal
 eval/data/
 eval/last_report.json
+
+*.zip
+*.bak

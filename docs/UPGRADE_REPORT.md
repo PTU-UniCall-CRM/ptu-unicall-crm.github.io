@@ -1,5 +1,7 @@
 # M0-M6 upgrade report (18 December 2026)
 
+> Historical. Since 2026-12-19 Gemini is removed and all AI runs on the RTX 5070 PC (`INTEGRATION_SETUP.md`).
+
 Branch `upgrade/m0-m6`: not pushed, not merged, nothing deployed.
 
 ## 1. Summary and readiness

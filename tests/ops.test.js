@@ -3,6 +3,7 @@ const { open } = require('./lib');
 (async () => {
   const { browser, page, errors } = await open();
   const result = {};
+  result['built-in knowledge base matches PTU_KNOWLEDGE_BASE.txt'] = (await page.evaluate(() => DEFAULT_KB)) === require('fs').readFileSync(require('path').join(__dirname, '..', 'PTU_KNOWLEDGE_BASE.txt'), 'utf8').replace(/\r/g, '').trimEnd();
   Object.assign(result, await page.evaluate(async () => {
     const a = activeApplicants().find(x => !isClosed(x) && x.workflow_owner === 'call_center');
     const evil = '<img src=x onerror="window.__xss=1">';
@@ -27,7 +28,7 @@ const { open } = require('./lib');
     for (const lang of ['uz', 'ru', 'en']) {
       setLanguage(lang);
       uc2.battle = 'tuition_fee'; renderBattle();
-      langs[lang] = document.querySelector('[data-battle]').textContent.includes('5,800') || document.querySelector('[data-battle]').textContent.includes('5 800');
+      langs[lang] = document.querySelector('[data-battle]').textContent.includes('30%') && !document.querySelector('[data-battle]').textContent.includes('$');
       sendMissingDocs(a.id); closeUc2Modal('outreachModal');
       switchWorkspace('analytics'); renderAnalytics();
       langs[lang] = langs[lang] && document.getElementById('anTrust').textContent.includes('WIUT');

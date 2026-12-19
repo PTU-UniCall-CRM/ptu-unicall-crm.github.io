@@ -1,0 +1,69 @@
+"""rtx_server/remote_ai_server.py with fake models: no GPU, no network. Skipped where numpy/scipy/faster-whisper are not installed."""
+import importlib.util
+import io
+import os
+import unittest
+import wave
+from array import array
+from pathlib import Path
+from types import SimpleNamespace
+from unittest import mock
+
+READY = all(importlib.util.find_spec(name) for name in ("numpy", "scipy", "requests", "fastapi", "faster_whisper", "multipart"))
+
+
+class FakeModel:
+    def __init__(self, path, **_):
+        self.says, self.english, self.heard = "", 0.0, []
+
+    def detect_language(self, audio, **_):
+        return "", 0.0, [("en", self.english), ("ru", 0.9)]
+
+    def transcribe(self, audio, language, **_):
+        self.heard.append(audio)
+        return [SimpleNamespace(start=0.0, end=1.0, text=self.says)], None
+
+
+def wav(channels):
+    out = io.BytesIO()
+    with wave.open(out, "wb") as w:
+        w.setnchannels(channels)
+        w.setsampwidth(2)
+        w.setframerate(16000)
+        w.writeframes(array("h", [16384] * 4800 * channels).tobytes())
+    return out.getvalue()
+
+
+@unittest.skipUnless(READY, "RTX server packages are not installed here")
+class RtxServerTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        from fastapi.testclient import TestClient
+        spec = importlib.util.spec_from_file_location("rtx", Path(__file__).parent / "rtx_server" / "remote_ai_server.py")
+        cls.rtx = importlib.util.module_from_spec(spec)
+        with mock.patch("faster_whisper.WhisperModel", FakeModel), mock.patch.dict(os.environ, UNICALL_API_TOKEN="t"):
+            spec.loader.exec_module(cls.rtx)
+        cls.client = TestClient(cls.rtx.app)
+
+    def call(self, uz, ru, english=0.0, better="A", channels=1, token="t"):
+        self.rtx.uzbek_asr.says, self.rtx.general_asr.says, self.rtx.general_asr.english = uz, ru, english
+        with mock.patch.object(self.rtx, "ask_ollama", return_value='{"better": "%s"}' % better):
+            return self.client.post("/transcribe", files={"file": ("a.wav", wav(channels))}, headers={"X-API-Token": token})
+
+    def test_stereo_is_scaled_like_mono(self):
+        for channels in (1, 2):
+            self.call("salom", "", channels=channels)
+            self.assertAlmostEqual(float(abs(self.rtx.uzbek_asr.heard[-1]).max()), 0.5, places=2)
+
+    def test_language_choice(self):
+        self.assertEqual(self.call("Salom", "Субтитры создавал DimaTorzok", better="B").json()["language"], "uz")
+        self.assertEqual(self.call("Yalvoniyu vunitsitet", "Я звоню в университет", better="B").json()["text"], "Я звоню в университет")
+        self.assertEqual(self.call("Salom", "Саламу", better="A").json()["language"], "uz")
+        self.assertEqual(self.call("x", "Hello", english=0.99).json()["language"], "en")
+
+    def test_wrong_token_is_refused(self):
+        self.assertEqual(self.call("a", "b", token="wrong").status_code, 401)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -13,7 +13,6 @@ Audience: the person who deploys it (Part A to C), the staff who use it (Part D)
 | Supabase users | https://supabase.com/dashboard/project/_/auth/users |
 | Supabase API keys and URL | https://supabase.com/dashboard/project/_/settings/api |
 | Supabase Storage (check bucket `call-audio`) | https://supabase.com/dashboard/project/_/storage/buckets |
-| Free Gemini API key | https://aistudio.google.com/apikey |
 | Python for Windows (3.10+) | https://www.python.org/downloads/windows/ |
 | GitHub (new repository) | https://github.com/new |
 | GitHub Pages help | https://docs.github.com/en/pages/getting-started-with-github-pages/creating-a-github-pages-site |
@@ -29,13 +28,13 @@ Audience: the person who deploys it (Part A to C), the staff who use it (Part D)
 |---|---|
 | `index.html` | The whole web app (one file). Runs alone in **Local Demo Mode** or connects to Supabase. |
 | `supabase_setup.sql` | Database, security rules, indexes, audio bucket. Safe to run many times. |
-| `recording_agent.py` | Windows watcher: recording → Gemini analysis → Supabase. |
+| `recording_agent.py` | Windows watcher: recording → local AI analysis (RTX PC) → local database or Supabase. |
 | `test_recording_agent.py` | 6 unit tests for the agent. |
 | `.env.example`, `requirements.txt` | Agent settings and Python packages. |
 | `install_agent.bat`, `start_watcher.bat`, `scan_once.bat` | One-click helpers on Windows. |
 | `PTU_KNOWLEDGE_BASE.txt` | Fallback facts the AI may quote (fees, deadlines). |
 
-How the parts fit: recordings land in a folder → the agent analyses them with Gemini → results go into Supabase tables → the web app reads those tables (and plays the audio).
+How the parts fit: recordings land in a folder → the agent analyses them on the RTX 5070 PC → results go into Supabase tables → the web app reads those tables (and plays the audio).
 
 ---
 
@@ -69,7 +68,7 @@ update public.profiles set role='admissions', is_active=true, full_name='Admissi
    Alternative: any company web server with HTTPS (copy the single file).
 2. Open it → **Settings & KB** → paste Project URL and anon key → Save. The page reloads and shows a sign-in screen.
 3. Sign in with an activated staff account. The badge turns green: **PTU Staff · Live**.
-4. The AI copilot needs a server: the `ai-proxy` function in cloud mode (see `CLOUD.md`) or `local_server.py` with `GEMINI_API_KEY` in `.env`. The browser holds no API key.
+4. The AI copilot needs a server: the `ai-proxy` function in cloud mode (see `CLOUD.md`) or `local_server.py` with `REMOTE_AI_URL` in `.env`. The browser holds no API key.
 5. Admin: paste the official facts into the **Knowledge Base** box and publish. The Copilot answers only from this text.
 
 If sign-in says "account pending", step B1.4 was not run for that email.
@@ -79,7 +78,7 @@ If sign-in says "account pending", step B1.4 was not run for that email.
 2. Copy the agent files to e.g. `C:\PTU_UniCall_Agent`.
 3. Double-click `install_agent.bat`. It builds `.venv`, installs packages and creates `.env`.
 4. Open `.env` and set:
-   - `GEMINI_API_KEY` (required)
+   - `REMOTE_AI_URL` and `REMOTE_AI_TOKEN` (required, see `INTEGRATION_SETUP.md` section 0)
    - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (Project Settings → API → service_role). This key bypasses security: keep `.env` readable only by the operator account and never copy it to the web app.
    - Folders: `INCOMING_DIR` must be where your phone system saves recordings. Others can stay default.
 5. Optional settings (defaults are fine): `UPLOAD_AUDIO=true` (needed for the in-app player), `OPERATOR_FILENAME_REGEX` (read operator name from file name, e.g. `^(?P<operator>[A-Za-z]+)_`), `LOCAL_UTC_OFFSET_HOURS=5` (Tashkent).
@@ -169,7 +168,7 @@ Choose Today / 7 days / 30 days / This intake (1 Sep – 31 Aug) / Custom. Funne
 | Charts/styles missing | Browser is offline or blocks CDNs. |
 | Call not linked to applicant | Say/record the applicant ID or ensure the phone matches; relink by editing the ID. |
 | No audio player for a call | `UPLOAD_AUDIO=true` and run `--resync`; check the file is below `MAX_AUDIO_UPLOAD_MB`. |
-| Agent keeps retrying | Read `recording_agent.jsonl`; common causes: wrong Gemini key, no internet, file locked by the recorder. |
+| Agent keeps retrying | Read `recording_agent.jsonl`; common causes: RTX PC off or unreachable, wrong `REMOTE_AI_TOKEN`, file locked by the recorder. |
 | AI says it is not connected | Sign in to Supabase (with `ai-proxy` deployed) or connect the local server. |
 
 ---
@@ -210,4 +209,4 @@ The call-recording record is the contract: `recording_agent.py` (`normalize_anal
 - A user with the anon key and a valid login can read shared applicant rows by API (RLS is role-gated, not column-gated). Add role-based views before storing sensitive notes.
 - Tailwind runs from the CDN: for a production-grade build, compile Tailwind and self-host the libraries.
 - Telegram cannot prefill text; WhatsApp/SMS/Email open the user's own app and log "prepared", not "delivered".
-- Not tested against a live Supabase project, a live Gemini key or real recordings.
+- Not tested against a live Supabase project, the updated RTX server or real recordings.

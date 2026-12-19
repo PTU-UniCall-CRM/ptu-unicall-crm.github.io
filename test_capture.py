@@ -8,6 +8,9 @@ import unittest
 import wave
 from array import array
 from pathlib import Path
+from unittest import mock
+
+import httpx
 
 _TMP = Path(tempfile.mkdtemp(prefix="ptu_capture_test_"))
 for _name in ("INCOMING_DIR", "PROCESSED_DIR", "ARCHIVE_DIR", "FAILED_DIR", "LOG_DIR"):
@@ -35,9 +38,17 @@ class CaptureTests(unittest.TestCase):
             capture.feed(LOUD)
         with wave.open(str(capture.part), "rb") as handle:  # what a crash would leave behind
             self.assertEqual((handle.getnframes(), handle.getnchannels()), (4 * RATE, 2))
-        for _ in range(12):
+        for _ in range(int(capture.SILENCE_SECONDS) + 1):
             capture.feed(QUIET)
         self.assertEqual([p.suffix for p in self.folder.iterdir()], [".wav"])
+
+    def test_microphone_is_mixed_in_but_never_starts_a_recording(self):
+        capture = bridge.Capture(self.folder, RATE, 2, 12)
+        quiet, voice = array("h", [0] * 8).tobytes(), array("h", [30000] * 8).tobytes()
+        capture.feed(quiet, mic=voice)
+        self.assertIsNone(capture.out)
+        self.assertEqual(array("h", bridge.mix(voice, voice))[0], 32767)
+        self.assertEqual(bridge.mix(quiet, voice), voice)
 
     def test_chime_is_discarded(self):
         capture = bridge.Capture(self.folder, RATE, 2, 12)
@@ -76,6 +87,12 @@ class CableRuleTests(unittest.TestCase):
 
 
 class HookAndLockTests(unittest.TestCase):
+    def test_missing_microphone_does_not_stop_recording(self):
+        devices = mock.Mock(query_devices=lambda: [{"max_input_channels": 2, "name": "CABLE Output"}])
+        with bridge.open_mic(devices, "Microphone Array", 16000, 2) as mic:
+            self.assertIsNone(mic)
+        devices.RawInputStream.assert_not_called()
+
     def test_hooks_log_digits_only(self):
         root = Path(tempfile.mkdtemp(dir=_TMP))
         shutil.copytree(Path(__file__).parent / "hooks", root / "hooks")
@@ -89,6 +106,24 @@ class HookAndLockTests(unittest.TestCase):
             with self.assertRaises(RuntimeError):
                 with agent.single_instance():
                     pass
+
+    def test_failed_recording_keeps_its_name(self):
+        path = agent.INCOMING / "998901234567.wav"
+        path.write_bytes(b"y")
+        agent.quarantine_file(path, ValueError("x"))
+        self.assertTrue((agent.FAILED / path.name).exists())  # a date added here would be read as the call time
+        (agent.FAILED / path.name).unlink()
+
+    def test_call_waits_while_the_rtx_pc_is_off(self):
+        path, ledger = agent.INCOMING / "wait.wav", agent.Ledger(_TMP / "wait.db")
+        path.write_bytes(b"z")
+        try:
+            with mock.patch.object(agent, "local_analyse", side_effect=httpx.ConnectError("off")), mock.patch.object(agent, "FILE_RETRY_COOLDOWN_SECONDS", 0):
+                for _ in range(agent.MAX_ATTEMPTS_PER_FILE + 2):
+                    self.assertFalse(agent.process_file(path, None, "", ledger))
+        finally:
+            ledger.close()
+            path.unlink()
 
     def test_failed_recording_returns_to_the_queue(self):
         (agent.FAILED / "again.wav").write_bytes(b"x")

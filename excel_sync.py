@@ -243,7 +243,8 @@ def _sync(path: Path) -> dict[str, int]:
             new_bases.setdefault(row["id"], {})[field] = current
         if patched != row or is_new:
             patched["updated_at"] = db.utc_now()
-            db.put_row("applicants", patched)
+            # only what changed: the app may have saved this applicant since the rows were read
+            db.put_row("applicants", patched if is_new else {"id": row["id"], **{k: v for k, v in patched.items() if row.get(k) != v}})
             counts["created" if is_new else "updated"] += 1
 
     if changed_book:

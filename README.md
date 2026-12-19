@@ -18,7 +18,7 @@ If the database is not migrated yet, the app detects the missing columns and fal
 - **Pipeline workspace** (all roles): table with sort, column chooser, inline stage / priority edit and pagination; Kanban with drag-and-drop, per-stage conversion rates, SLA badges and a mobile `select` fallback. Contract / admission / rejection stay guarded by the Admissions desk.
 - **Power Dialer** (call center): prioritised queue, auto-advance, live timer, 6 one-key dispositions (`1`–`6`), `j` / `k` navigation, callback presets, timeline, document checklist, call recordings and AI Copilot with applicant context.
 - **Scoring:** lead score 0–100, SLA engine (first contact, overdue callback, stale lead, contract follow-up) and a Next Best Action on every record.
-- **Call intelligence:** summary, sentiment, programme, language, objections, QA score with breakdown, coaching tip and an extracted follow-up; diarized transcript synced to the audio player; **Generate Follow-Up Message** (Gemini, with a local template fallback).
+- **Call intelligence:** summary, sentiment, programme, language, objections, QA score with breakdown, coaching tip and an extracted follow-up; diarized transcript synced to the audio player; **Generate Follow-Up Message** (local AI).
 - **Outreach:** Telegram, WhatsApp, SMS and Email templates in UZ/RU/EN; every message is logged to the applicant timeline.
 - **Data quality:** phone normalisation (`0`/`8` trunk prefixes, scientific notation), duplicate finder and merger (archives duplicates and keeps call history and recordings).
 - **Import / export:** Excel/CSV importer with column mapping, saved mapping templates, duplicate policy and a rejected-rows download; multi-sheet workbook export (Applicants, Pipeline, Operators, Call QA, Follow-ups, Duplicates).
@@ -57,7 +57,7 @@ This upgrade contains the updated UniCall browser application, a role-aware Supa
 
 `recording_agent.py` watches the `Incoming` folder. When a supported audio/video file stops changing, it:
 
-1. Sends the recording to Gemini for speech transcription and structured analysis.
+1. Sends the recording to the RTX 5070 PC (`remote_ai_client.py`) for speech transcription and structured analysis.
 2. Creates a `.summary.json` report and a readable `.summary.md` report in `Processed`.
 3. Evaluates the call against the admin-published shared Supabase Knowledge Base where cloud sync is configured; otherwise it uses the local `PTU_KNOWLEDGE_BASE.txt` fallback. It never treats unverified AI output as official policy.
 4. Produces caller needs, intent, objections, unanswered questions, commitments, follow-up tasks, operator coaching and quality scores.
@@ -115,7 +115,7 @@ where email = 'admissions@your-ptu-domain.uz';
 
 7. Open `index.html`, select **Settings & KB**, and enter the Supabase Project URL and **anon/publishable key**. Do not paste the service-role key into the web page.
 
-The SQL removes the old anonymous full-access policies. The browser requires a signed-in active staff profile. Applicant data is not silently loaded into Local Demo Mode if the configured cloud connection fails. The browser's existing Gemini copilot key is stored in that browser's local storage and can be inspected by a user with access to that browser profile; use it only as a controlled prototype convenience. For production, move copilot requests behind a server-side function/proxy and keep the Gemini key there. The recording watcher uses a separate `.env` key on the trusted Call Center PC.
+The SQL removes the old anonymous full-access policies. The browser requires a signed-in active staff profile. Applicant data is not silently loaded into Local Demo Mode if the configured cloud connection fails. The browser holds no AI key: copilot requests go through `local_server.py` (or the `ai-proxy` function) to the RTX 5070 PC.
 
 For deployment, host `index.html` from a PTU-controlled HTTPS site rather than sharing a `file://` path. The original front end loads Tailwind, Lucide, SheetJS and Supabase JavaScript from CDNs, so the browser needs internet access for those libraries. Configure the Supabase Auth Site URL and allowed redirect URLs to match the hosted PTU URL.
 
@@ -126,7 +126,7 @@ On the Call Center PC:
 1. Copy this folder to a controlled location, for example `C:\PTU_UniCall_Agent`.
 2. Install Python 3.10 or newer.
 3. Run `install_agent.bat`.
-4. Edit `.env` and set `GEMINI_API_KEY`.
+4. Edit `.env` and set `REMOTE_AI_URL` and `REMOTE_AI_TOKEN` (see `INTEGRATION_SETUP.md`).
 5. Keep the default folders or set the actual `INCOMING_DIR`, `PROCESSED_DIR`, `ARCHIVE_DIR`, `FAILED_DIR`, and `LOG_DIR`.
 6. To enable cloud sync, set `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` in this PC's `.env` file. The service-role key bypasses RLS, so keep the `.env` file readable only by the Windows service/operator account. Never distribute it with the web application or share it with ordinary users.
 7. Run `scan_once.bat` with a test recording first. Review the Markdown report and JSON. Then run `start_watcher.bat` for continuous monitoring.
@@ -145,7 +145,7 @@ Call recordings, transcripts, phone numbers, applicant names, passport links and
 - confirm PTU has the required notice, lawful basis/consent and staff permissions;
 - inform callers about recording and processing as required by applicable law and PTU policy;
 - restrict Windows folder access and Supabase access to authorised staff;
-- verify Google/Gemini data-processing terms, account configuration, region, retention and internal approval before uploading real calls;
+- keep the RTX 5070 PC on the private Tailscale network and confirm internal approval before processing real calls;
 - define a retention/deletion schedule for audio, transcripts and reports;
 - review AI outputs against the original call before acting on them.
 
@@ -156,4 +156,4 @@ The agent does not delete archived audio automatically. Set a retention policy w
 - Inline JavaScript syntax check with Node.js: passed.
 - Static HTML ID uniqueness check: passed (no duplicate IDs found).
 - Python bytecode compile check for `recording_agent.py`: passed.
-- Live Supabase authentication, Gemini audio transcription and a real PBX download were not testable in this environment because no project credentials, call-provider account or production recording were supplied.
+- Live Supabase authentication, RTX transcription after the server update and a real PBX download were not testable in this environment because no project credentials, call-provider account or production recording were supplied.

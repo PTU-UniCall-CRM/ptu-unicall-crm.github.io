@@ -42,7 +42,7 @@ class ServerTests(unittest.TestCase):
 
     def test_ai_text_needs_the_token_and_returns_text(self):
         self.assertEqual(client.post("/api/ai", json={"prompt": "hi"}).status_code, 401)
-        with mock.patch.object(local_server, "generate_text", return_value="salom"):
+        with mock.patch.object(local_server.remote_ai_client, "chat", return_value="salom"):
             self.assertEqual(client.post("/api/ai", json={"prompt": "hi"}, headers=AUTH).json(), {"text": "salom"})
             self.assertEqual(client.post("/api/ai", json={"prompt": ""}, headers=AUTH).status_code, 400)
 
@@ -64,6 +64,43 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(client.post("/webhook/instagram", content=raw, headers={"X-Hub-Signature-256": "sha256=bad"}).status_code, 401)
         challenge = client.get("/webhook/instagram?hub.mode=subscribe&hub.verify_token=verify&hub.challenge=42")
         self.assertEqual(challenge.text, "42")
+
+    def test_shared_settings_round_trip(self):
+        local_server.put_row("settings", {"id": "config", "value": {"compact": True}})
+        self.assertEqual(local_server.list_rows("settings")[0]["value"], {"compact": True})
+
+    def test_audio_is_served_by_call_id_only_with_the_token(self):
+        folder = tempfile.mkdtemp()
+        with open(os.path.join(folder, "call.wav"), "wb") as handle:
+            handle.write(b"RIFFdata")
+        local_server.put_call({"source_hash": "a" * 64, "file_name": "..\\..\\call.wav"})
+        url = "/api/audio/rec-" + "a" * 24
+        with mock.patch.dict(os.environ, {"ARCHIVE_DIR": folder}):
+            self.assertEqual(client.get(url).status_code, 401)
+            self.assertEqual(client.get(url, headers=AUTH).content, b"RIFFdata")
+            self.assertEqual(client.get("/api/audio/rec-none", headers=AUTH).status_code, 404)
+
+    def test_ai_result_and_review_history_cannot_be_rewritten(self):
+        local_server.put_call({"source_hash": "b" * 64, "summary": "ai", "qa_score": 40})
+        row_id = "rec-" + "b" * 24
+        first = {"id": row_id, "ai_original": {"transcript": "ai"}, "review_history": [{"action": "draft"}]}
+        local_server.put_row("calls", first)
+        saved = local_server.put_row("calls", {"id": row_id, "summary": "forged", "qa_score": 100, "review_status": "approved",
+                                              "ai_original": {"transcript": "forged"}, "review_history": [{"action": "approve"}]})
+        self.assertEqual((saved["summary"], saved["qa_score"], saved["review_status"]), ("ai", 40, "approved"))
+        self.assertEqual(saved["ai_original"], {"transcript": "ai"})
+        self.assertEqual([h["action"] for h in saved["review_history"]], ["approve", "draft"])
+        self.assertEqual(client.delete("/api/calls/" + row_id, headers=AUTH).status_code, 403)
+
+    def test_call_fills_only_empty_applicant_fields(self):
+        row = local_server.put_row("applicants", {"id": "fill-1", "normalized_phone": "", "stage": "Contacted", "faculty_type": "MSci Pharmacy"})
+        analysis = {"detected_program": "Business", "education_background": "11th grade",
+                    "extracted_next_followup": {"callback_at": "2026-12-25T11:00:00+00:00"}}
+        with mock.patch.object(agent, "LOCAL_SRM", True):
+            agent.add_applicant_followups(None, row, {"source_hash": "f" * 64}, analysis)
+        saved = next(r for r in local_server.list_rows("applicants") if r["id"] == "fill-1")
+        self.assertEqual((saved["faculty_type"], saved["where_study"], saved["stage"], saved["callback_date"]),
+                         ("MSci Pharmacy", "11th grade", "Callback Scheduled", "2026-12-25T11:00:00+00:00"))
 
     def test_stale_browser_save_keeps_added_events(self):
         client.put("/api/applicants/x", headers=AUTH, json={"name": "A", "workflow_events": [{"id": "e1"}]})
@@ -140,6 +177,19 @@ class UpgradeTests(unittest.TestCase):
         self.assertEqual(client.get("/api/live-whisper", headers=AUTH).json()["objection"], "tuition_fee")
         self.assertEqual(client.get("/api/live-whisper").status_code, 401)
 
+    def test_app_knowledge_base_is_used_for_analysis(self):
+        self.assertEqual(client.put("/api/settings/knowledge_base", json={"value": "PUBLISHED"}, headers=AUTH).status_code, 200)
+        self.assertEqual(agent.load_knowledge_base(), "PUBLISHED")
+        local_server.delete_row("settings", "knowledge_base")
+        self.assertIn("PTU", agent.load_knowledge_base())
+
+    def test_report_keeps_the_link_made_by_staff(self):
+        local_server.put_call({"source_hash": "c" * 64, "processing_status": "analysing"})
+        local_server.put_row("calls", {"id": "rec-" + "c" * 24, "applicant_row_id": "chosen"})
+        local_server.put_call({"source_hash": "c" * 64, "processing_status": "completed", "applicant_row_id": None})
+        row = next(r for r in local_server.list_rows("calls") if r["source_hash"] == "c" * 64)
+        self.assertEqual((row["applicant_row_id"], row["processing_status"]), ("chosen", "completed"))
+
     def test_round_robin(self):
         with mock.patch.dict(os.environ, OPERATORS="Ali,Vali"):
             got = [local_server.upsert_lead(f"99890888000{i}")[0]["operator_name"] for i in range(4)]
@@ -188,6 +238,20 @@ class ExcelSyncTests(unittest.TestCase):
             book.save(path)
             excel_sync.sync()
             self.assertEqual(find("998905550011")["comment"], "edited in excel")
+
+            # staff save another field while the sync is running: both changes must survive
+            book = openpyxl.load_workbook(path)
+            book.active["D2"] = "edited again"
+            book.save(path)
+            real_put = local_server.put_row
+
+            def staff_saves_first(table, row):
+                real_put("applicants", {"id": row["id"], "ielts_link": "https://example.com/new"})
+                return real_put(table, row)
+
+            with mock.patch.object(local_server, "put_row", side_effect=staff_saves_first):
+                excel_sync.sync()
+            self.assertEqual((find("998905550011")["comment"], find("998905550011")["ielts_link"]), ("edited again", "https://example.com/new"))
 
             lock = path.with_name("~$" + path.name)
             lock.write_text("x")

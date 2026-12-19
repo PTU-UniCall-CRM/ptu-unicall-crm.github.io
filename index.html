@@ -20,6 +20,22 @@
     input[type=range].uc2-range { accent-color: #1d4ed8; }
     @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+    html.compact { font-size: 14px; }
+    .shadow-sm { box-shadow: none; }
+    tbody tr:hover { background: #f8fafc; }
+    #dossierModal { justify-content: flex-end; padding: 0; background: rgb(15 23 42 / .25); backdrop-filter: none; }
+    #dossierModal > div { width: 100%; max-width: 46rem; height: 100%; max-height: 100%; border-radius: 0; animation: slideIn .18s ease-out both; }
+    @keyframes slideIn { from { transform: translateX(2rem); opacity: 0; } to { transform: none; opacity: 1; } }
+    @media (min-width: 1280px) {
+      body { padding-left: 14rem; }
+      body > header { margin-left: -14rem; }
+      #workspaceNavigation { position: fixed; left: 0; top: var(--hdr, 4rem); bottom: 0; width: 14rem; margin: 0; padding: 0; z-index: 20; background: #fff; border-right: 1px solid #e2e8f0; overflow-y: auto; }
+      #workspaceNavigation > div { flex-direction: column; align-items: stretch; justify-content: flex-start; border: 0; border-radius: 0; }
+      #workspaceNavigation [role=tablist] { flex-direction: column; }
+      #workspaceNavigation [role=tab] { display: flex; align-items: center; gap: .5rem; text-align: left; }
+      #workspaceNavigation [role=tab].hidden { display: none; }
+      #workspaceNavigation [role=tab] > span:last-child { margin-left: auto; }
+    }
   </style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
@@ -239,6 +255,11 @@
               </div>
             </div>
 
+            <div>
+              <label for="formSource" class="block text-[11px] font-semibold text-slate-600" data-i18n="leadSource">Lead source</label>
+              <select id="formSource" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"></select>
+            </div>
+
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600" data-i18n="fieldStage">Stage</label>
@@ -342,6 +363,8 @@
 
           <select id="filterStage" onchange="onFilterChange()" aria-label="Stage" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none"></select>
 
+          <select id="filterSource" onchange="onFilterChange()" aria-label="Lead source" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none"></select>
+
           <select id="filterFee" onchange="onFilterChange()" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none">
             <option value="">All Fee Types</option>
           </select>
@@ -386,13 +409,13 @@
       </div>
     </section>
 
-    <!-- RIGHT PANEL: 24/7 FREE AI CALL COPILOT (GEMINI 3.5 FLASH) -->
+    <!-- RIGHT PANEL: AI CALL COPILOT (LOCAL AI) -->
     <aside class="xl:col-span-3 space-y-4">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="bg-gradient-to-r from-[#0F172A] to-indigo-900 text-white px-4 py-3 flex items-center justify-between">
           <div class="flex items-center gap-2">
             <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
-            <h2 class="text-sm font-bold" data-i18n="aiTitle">AI Call Copilot (Gemini 3.5)</h2>
+            <h2 class="text-sm font-bold" data-i18n="aiTitle">AI Call Copilot</h2>
           </div>
           <span id="aiModeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-white/15 text-slate-200">KB Grounded</span>
         </div>
@@ -403,7 +426,7 @@
             <label class="block text-xs font-semibold text-slate-700" data-i18n="aiQuestionLabel">Live Caller Question (Strict KB Mode)</label>
             <textarea id="aiQuestionInput" rows="2" placeholder="e.g., Does IELTS 6.5 qualify for a tuition discount in MSci Pharmacy?"
               class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
-            <button onclick="askGeminiCopilot()" id="aiAskBtn" class="w-full py-2 px-3 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-semibold transition flex items-center justify-center gap-2">
+            <button onclick="askCopilot()" id="aiAskBtn" class="w-full py-2 px-3 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-semibold transition flex items-center justify-center gap-2">
               <i data-lucide="bot" class="w-4 h-4"></i>
               <span data-i18n="aiAskBtn">Get 3-Bullet Operator Answer</span>
             </button>
@@ -484,7 +507,7 @@
 
       <form onsubmit="saveSettings(event)" class="p-5 overflow-y-auto space-y-4 text-xs">
         <div class="rounded-lg bg-blue-50 border border-blue-200 p-3 text-blue-900">
-          <p class="font-semibold">Production mode requires Supabase Auth and an active PTU staff profile. Use Local Demo Mode only with synthetic/test data. Never place a service-role key in this browser. The Gemini copilot key entered below is stored in this browser profile and is visible to its user; for production, proxy copilot requests through a secured server function.</p>
+          <p class="font-semibold">Production mode requires Supabase Auth and an active PTU staff profile. Use Local Demo Mode only with synthetic/test data. Never place a service-role key in this browser.</p>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -657,7 +680,7 @@
         colStatus: 'Stage & AI Score',
         colCallback: 'Callback / Reply',
         colActions: 'Action',
-        aiTitle: 'AI Call Copilot (Gemini 3.5)',
+        aiTitle: 'AI Call Copilot',
         aiQuestionLabel: 'Live Caller Question (Strict KB Mode)',
         aiAskBtn: 'Get 3-Bullet Operator Answer',
         aiPlaceholder: 'AI answers strictly from your Official University Knowledge Base in the active UI language (UZ/RU/EN).',
@@ -718,7 +741,7 @@
         colStatus: 'Bosqich va AI Reyting',
         colCallback: 'Qayta aloqa / Javob',
         colActions: 'Amal',
-        aiTitle: 'AI Call Yordamchi (Gemini 3.5)',
+        aiTitle: 'AI Call Yordamchi',
         aiQuestionLabel: 'Abituriyent Savoli (Faqat Rasmiy Baza asosida)',
         aiAskBtn: '3-Bandli Operator Javobini Olish',
         aiPlaceholder: 'AI faqat Rasmiy Universitet Bilimlar Bazasi asosida tanlangan tilda (UZ/RU/EN) javob beradi.',
@@ -779,7 +802,7 @@
         colStatus: 'Этап и AI Рейтинг',
         colCallback: 'Перезвон / Ответ',
         colActions: 'Действие',
-        aiTitle: 'AI Ассистент (Gemini 3.5)',
+        aiTitle: 'AI Ассистент',
         aiQuestionLabel: 'Вопрос звонящего (Строго по Базе Знаний)',
         aiAskBtn: 'Получить ответ (3 пункта)',
         aiPlaceholder: 'AI отвечает строго на основе Официальной Базы Знаний на выбранном языке (UZ/RU/EN).',
@@ -801,22 +824,71 @@
     // =========================================================================
     // 3. STATE & DEFAULT KNOWLEDGE BASE / DEMO DATA
     // =========================================================================
-    const DEFAULT_KB = `OFFICIAL UNIVERSITY ADMISSION KNOWLEDGE BASE (2026/2027):
-- Tuition Fee (TUITION_FEE):
-  * International Foundation Year: $4,500/year
-  * BSc Business Data Analytics: $5,200/year
-  * Biochemistry & Biotechnology: $5,200/year
-  * BSc Industrial Pharmacy: $5,400/year
-  * MSci Pharmacy: $5,800/year
-- Scholarships & Discounts:
-  * 100% Merit Grant: IELTS 7.5+ and GCSE/Lyceum GPA 90%+
-  * 25%-50% Tuition Discount: IELTS 6.5 - 7.0
-- Entry Requirements:
-  * Foundation: IELTS 5.5 (min 5.0 each band) or internal English placement test + Transcript.
-  * Direct BSc/MSci: IELTS 6.0-6.5 + GCSE/School Diploma.
-- Required Documents: Passport copy (PDF/JPG), 3x4 Photo, IELTS Certificate, GCSE/Transcript.
-- Deadlines: Early Intake May 30; Main Intake August 20.
-- Contract Issuance: Sent within 24 hours after document verification and Reply = Confirmed.`;
+    const DEFAULT_KB = `PTU ADMISSIONS KNOWLEDGE BASE (public sources, checked 2026-12-08: t.me/ptuuz, lex.uz, dmu.ac.uk, sunderland.ac.uk, kun.uz, yuz.uz)
+Never state anything that is not written here. Hand unknown questions to admissions.
+
+## About PTU
+- Name: Pharmaceutical Technical University (PTU). Uzbek: Farmatsevtika texnik universiteti. Russian: Фармацевтический технический университет.
+- A state international university, part of the Tashkent Pharma Park / BioPharma City pharmaceutical cluster in Tashkent, under the Medical and Pharmaceutical Industry Development Agency.
+- Created by Presidential Resolution PQ-4574 (28 January 2020, Tashkent Pharma Park); Cabinet of Ministers Resolution No. 263 (17 May 2022) organised its work. First teaching year 2024/25. Officially opened by President Shavkat Mirziyoyev in February 2025.
+- A new campus is under construction; the move is announced as "soon" (October 2026). To be confirmed by admissions: date.
+- Since 2026/27 PTU works with the Abu Ali ibn Sino specialised school (Presidential Decree PF-35, 5 March 2026).
+- All teaching is in English, to British standards, with international faculty.
+- Partner universities: De Montfort University (DMU, UK), University of Sunderland (UK), Yonsei University (Korea); Technical University of Munich (TUM, Germany) for future programmes. Graduates receive internationally recognised British university degrees.
+- PTU says its MSci Pharmacy is the first British-accredited pharmacy degree in the CIS region.
+- Internships at BioPharma City, the largest pharma cluster in the CIS; dual education (students also work at pharma companies, e.g. Dentafill Plus); PTU advertises 100% job placement after graduation; a master's in the UK is possible.
+- Student life: Student Union, sports championships, olympiads (chemistry, Zakovat), startup competitions, Korean Language & Culture Corner, PTU Podcast, guest lectures, campus tours for school groups.
+- Rector: Dr Abdumalik Djumanov.
+
+## Contacts
+- Admissions phone: +998 55 900 05 00 (other numbers used by admissions: +998 99 950 80 80, +998 95 833 81 81)
+- Email: info@pharmatechuni.uz
+- Website: https://ptu.uz  (study info: ptu.uz/study)
+- Apply online: https://ptu.uz/apply-students
+- Telegram channel: t.me/ptuuz   Telegram bot for questions: @ptuuz_bot
+- Instagram and Facebook: pharmatechuni
+- Office hours: Monday to Saturday, 08:30 to 17:00, Sunday closed (from a directory listing; To be confirmed by admissions: confirm)
+
+## Programmes (bachelor, taught in English)
+- Life Sciences: Pharmacy (MSci Pharmacy), Biochemistry (BSc Hons), Biomedical Science (BSc Hons), Industrial Pharmacy and Cosmetics, Biopharmaceuticals and Biotechnologies.
+- Business: Business Management, Business Data Analytics.
+- MSci Pharmacy: a De Montfort University (DMU) degree (British master's level). Students first complete DMU's International First Year in Sciences at PTU. First MSci students started September 2025; the third intake started in 2026.
+- Business Management (BA) and Data Analytics (BSc): with DMU, after the International First Year in Business and Computing (started September 2025).
+- Life Sciences degrees are also offered with the University of Sunderland (UK degree).
+- New from 2027/2028 with Yonsei University: BSc Biopharmaceutical Science & Biotechnology and BSc Pharmaceutical Chemistry.
+- Planned with TUM (Germany), in accreditation, start date not announced: BSc Bioinformatics and BSc Biomedical Engineering.
+- 2027/2028 intake areas: Pharmacy & Life Sciences, Biotechnology, Business & Data. Dates, entry requirements and application details for 2027/2028 will be announced on ptu.uz and t.me/ptuuz.
+- To be confirmed by admissions: exact duration of each programme and which partner awards each Life Sciences degree.
+
+## Entry requirements (latest announced, 2026 intake)
+- School certificate (attestat), or academic lyceum / college diploma.
+- English for Life Sciences programmes: IELTS 5.5 or CEFR B2 (55).
+- English for Management and Data Analytics: IELTS 5.0 or CEFR (48).
+- No IELTS or CEFR certificate: you can take PTU's internal English exam (held at Tashkent Pharma Park; register at ptu.uz/apply-students).
+- Applicants with IELTS 5.0 or CEFR 48 were exempt from the entrance exam (2025 announcement). In August 2026 PTU posted that with CEFR B1 or IELTS 5.0 you can begin your studies at PTU (admissions confirms the route for each programme).
+- 2026 intake: entrance exams ran through the summer (last ones 25 August and 3 September 2026). Transfers from other universities were accepted until 20 September 2026.
+- Requirements for 2027/2028 are not announced yet.
+
+## Scholarships, grants and discounts
+- PTU scholarship: fully covers tuition for all programmes. Open to school, academic lyceum and college graduates. Needs the IELTS/CEFR level above plus a high score on the scholarship exam. 60 scholarship places were announced (2025 and 2026 intakes).
+- The scholarship is funded by the Medical and Pharmaceutical Industry Development Agency.
+- 2026 scholarship exam: 14 June 2026, application deadline 13 June 2026, held in Tashkent (BioPharma City), Fergana, Urgench, Termiz and Jizzakh. Bring a passport or driving licence and your Application ID. (2025: exams 24 to 26 June, deadline 15 June.) The 2027 dates are not announced yet.
+- 2026/2027: 30% tuition discount for children of medical and pharmaceutical workers (state and private sector).
+- PTU STEM Olympiad (Biology, Chemistry, Mathematics): winners receive study grants.
+- Early payment: in 2025 there was a 25% tuition discount for applicants who met the requirements and paid early (deadlines 20 June and 31 July 2025). To be confirmed by admissions: early-payment discount for 2027.
+- Minister of Health Scholarship (for current 2nd-year Life Sciences students with average score 86+): monthly payment of 3 times the Base Calculation Amount.
+- To be confirmed by admissions: tuition fee per year for each programme (amount and currency), instalment options.
+
+## Preparation programmes
+- PTU Pre-Foundation programme (enrolment opened September 2026): 9 months, taught in English. English (speaking, listening, reading, writing) to the level DMU and Sunderland require, plus Mathematics for Business and IT, or Biology and Chemistry with lab sessions for Life Sciences. Register via @ptuuz_bot or +998 55 900 05 00. To be confirmed by admissions: price and next start date.
+- International Foundation Year: run at PTU as the first year before the DMU degrees (see Programmes).
+- Free Summer Research School (2025): chemistry and biology in English for grade 8 to 11 students. To be confirmed by admissions: 2027 dates.
+
+## How to apply
+1. Prepare your school certificate (or lyceum/college diploma) and IELTS/CEFR certificate (or register for PTU's internal English exam).
+2. Apply online at https://ptu.uz/apply-students.
+3. To compete for a full scholarship, also register for the scholarship exam before the deadline.
+4. Questions: +998 55 900 05 00, @ptuuz_bot, info@pharmatechuni.uz.`;
 
     const I18N_EXTRA = {
       en: {
@@ -860,7 +932,6 @@
         taskContract: 'Contract issued — call the student to confirm signature and payment',
         taskWelcome: 'Welcome call to the new PTU student: confirm start date, orientation and payment schedule',
         replyPrefix: 'Call Center reply:', ieltsReq: 'IELTS required', aidLabel: 'Possible aid',
-        aidGrant: '100% Merit Grant (IELTS 7.5+; check GCSE/GPA 90%+)', aidDiscount: '25–50% Tuition Discount (IELTS 6.5–7.0)',
         meets: 'meets requirement', below: 'below requirement', noIelts: 'IELTS not provided'
       },
       ru: {
@@ -904,7 +975,6 @@
         taskContract: 'Контракт выдан — позвоните студенту, чтобы подтвердить подпись и оплату',
         taskWelcome: 'Приветственный звонок новому студенту PTU: подтвердить дату начала, ориентацию и график оплаты',
         replyPrefix: 'Ответ колл-центра:', ieltsReq: 'Требуется IELTS', aidLabel: 'Возможная поддержка',
-        aidGrant: 'Грант 100% (IELTS 7.5+; проверьте GCSE/GPA 90%+)', aidDiscount: 'Скидка 25–50% (IELTS 6.5–7.0)',
         meets: 'соответствует', below: 'ниже требования', noIelts: 'IELTS не указан'
       },
       uz: {
@@ -948,7 +1018,6 @@
         taskContract: 'Shartnoma berildi — imzo va to‘lovni tasdiqlash uchun talabaga qo‘ng‘iroq qiling',
         taskWelcome: 'Yangi PTU talabasiga xush kelibsiz qo‘ng‘irog‘i: boshlanish sanasi, orientatsiya va to‘lov jadvalini tasdiqlang',
         replyPrefix: 'Call-markaz javobi:', ieltsReq: 'Talab qilinadigan IELTS', aidLabel: 'Mumkin bo‘lgan yordam',
-        aidGrant: '100% grant (IELTS 7.5+; GCSE/GPA 90%+ ni tekshiring)', aidDiscount: '25–50% chegirma (IELTS 6.5–7.0)',
         meets: 'talabga mos', below: 'talabdan past', noIelts: 'IELTS ko‘rsatilmagan'
       }
     };
@@ -1020,7 +1089,7 @@ function t(key, vars) {
           ai_score: 'Hot',
           ai_summary: 'Verified IELTS 6.5 and all documents uploaded. Reply confirmed and contract issued.',
           call_history: [
-            { id: 'c1', timestamp: nowIso, operator: 'Dilnoza', disposition: 'Contract Sent', stage: 'Contract Sent', note: 'Confirmed 25% IELTS 6.5 discount and sent contract PDF.' }
+            { id: 'c1', timestamp: nowIso, operator: 'Dilnoza', disposition: 'Contract Sent', stage: 'Contract Sent', note: 'Explained the scholarship exam and sent contract PDF.' }
           ]
         },
         {
@@ -1220,7 +1289,7 @@ function t(key, vars) {
         localToken: localStorage.getItem('unicall_local_token') || '',
         supabaseUrl: localStorage.getItem('unicall_supabase_url') || '',
         supabaseKey: localStorage.getItem('unicall_supabase_key') || '',
-        kb: localStorage.getItem('unicall_kb') || DEFAULT_KB
+        kb: [localStorage.getItem('unicall_kb')].find(v => v && !v.includes('$4,500')) || DEFAULT_KB
       };
     }
 
@@ -1287,7 +1356,7 @@ function t(key, vars) {
         const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
         if (error) throw error;
         await initDataLayer();
-        if (currentStaffProfile) showToast(`Signed in as ${currentStaffProfile.full_name || email}`, 'success');
+        if (currentStaffProfile) showToast(t('mSignedIn', { name: currentStaffProfile.full_name || email }), 'success');
       } catch (err) {
         setLoginOverlay(true, err.message || 'Sign-in failed.');
       } finally {
@@ -1299,14 +1368,14 @@ function t(key, vars) {
     async function signOutStaff() {
       if (supabaseClient) {
         const { error } = await supabaseClient.auth.signOut();
-        if (error) { showToast('Sign out failed: ' + error.message, 'error'); return; }
+        if (error) { showToast(`${t('mSignOutFailed')} ${error.message}`, 'error'); return; }
         currentStaffProfile = null;
         currentStaffRole = '';
         applicants = [];
         callRecordings = [];
         updateStaffSessionUI();
         setLoginOverlay(true);
-        showToast('You have signed out.', 'info');
+        showToast(t('mSignedOut'), 'info');
       }
     }
 
@@ -1369,6 +1438,7 @@ function t(key, vars) {
           if (!kbError && kbData?.value) localStorage.setItem('unicall_kb', kbData.value);
 
           await loadCloudCallRecordings();
+          await loadSharedCfg();
           realtimeChannel = supabaseClient
             .channel('public:unicall_staff_live')
             .on('postgres_changes', { event: '*', schema: 'public', table: 'applicants' }, payload => handleRealtimeApplicantChange(payload))
@@ -1403,7 +1473,7 @@ function t(key, vars) {
       setLoginOverlay(false);
       updateStaffSessionUI();
       refreshAllViews();
-      if (srv.on) await startLocalServer();
+      if (srv.on) { await startLocalServer(); await loadSharedCfg(); refreshAllViews(); }
     }
 
     // =========================================================================
@@ -1453,6 +1523,14 @@ function t(key, vars) {
         srv.sent.set('calls' + row.id, JSON.stringify(row));
         const i = callRecordings.findIndex(r => r.id === row.id || r.source_hash === row.source_hash);
         if (i >= 0) callRecordings[i] = row; else callRecordings.unshift(row);
+      }
+      // Rows deleted on the server (recordings without speech, applicants removed in another tab)
+      const present = new Set([...apps.map(r => 'applicants' + r.id), ...calls.map(r => 'calls' + r.id)]);
+      for (const key of [...srv.raw.keys()].filter(k => !present.has(k))) {
+        srv.raw.delete(key); srv.sent.delete(key);
+        applicants = applicants.filter(a => 'applicants' + a.id !== key);
+        callRecordings = callRecordings.filter(r => 'calls' + r.id !== key);
+        newCalls = true;
       }
       if (newCalls) {
         callRecordings.sort((a, b) => new Date(b.processed_at || 0) - new Date(a.processed_at || 0));
@@ -1590,6 +1668,7 @@ function t(key, vars) {
       document.getElementById('formReply').value = c.reply || '';
       document.getElementById('formContract').value = c.contract || '';
       document.getElementById('formNotes').value = '';
+      setSourceField(c.know_us ? sourceOf(c) : '');
 
       updateAiSummaryDisplay(c);
       const workflow = document.getElementById('popWorkflowState');
@@ -1606,6 +1685,7 @@ function t(key, vars) {
       document.getElementById('screenPopResults').classList.add('hidden');
       document.getElementById('callLogForm').reset();
       document.getElementById('formCandidateId').value = '';
+      setSourceField('');
       document.getElementById('formOperator').value = localStorage.getItem('unicall_last_operator') || '';
     }
 
@@ -1618,12 +1698,12 @@ function t(key, vars) {
 
     async function quickDisposition(dispositionLabel, targetStage) {
       if (currentStaffRole === 'call_center' && ['Contract Sent', 'Admitted', 'Rejected'].includes(targetStage)) {
-        showToast('Contract issuance and final admission decisions belong to the Admissions workspace.', 'error');
+        showToast(t('mAdmissionsOnly'), 'error');
         return;
       }
       const id = document.getElementById('formCandidateId').value;
       if (!id) {
-        showToast('Select or lookup a candidate first before logging 1-click disposition.', 'error');
+        showToast(t('pickFirst'), 'error');
         return;
       }
       const c = applicants.find(a => a.id === id);
@@ -1669,12 +1749,12 @@ function t(key, vars) {
         await upsertApplicantRecord(updated);
       } catch (err) {
         console.error(err);
-        showToast('Save failed: ' + (err.message || err), 'error');
+        showToast(`${t('saveFailed')} ${err.message || err}`, 'error');
         return;
       }
       selectCandidateForCall(updated.id);
       refreshAllViews();
-      showToast(`Logged "${dispositionLabel}" for ${updated.name}`, 'success');
+      showToast(t('mLogged', { what: dispositionLabel, name: updated.name }), 'success');
     }
 
     async function saveCallForm(event) {
@@ -1692,7 +1772,7 @@ function t(key, vars) {
       const note = document.getElementById('formNotes').value.trim();
 
       if (currentStaffRole === 'call_center' && ['Contract Sent', 'Admitted', 'Rejected'].includes(stage)) {
-        showToast('This stage is controlled by the Admissions workspace. Send the applicant to Admissions instead.', 'error');
+        showToast(t('mStageLocked'), 'error');
         return;
       }
       localStorage.setItem('unicall_last_operator', operator);
@@ -1705,7 +1785,7 @@ function t(key, vars) {
         const dup = normPhone.length >= 7 ? applicants.find(a => a.normalized_phone === normPhone) : null;
         if (dup) {
           const who = [dup.name, dup.last_name].filter(Boolean).join(' ') || dup.applicant_id || 'existing record';
-          if (window.confirm(`This phone number already belongs to "${who}".\n\nOK = update that candidate\nCancel = create a separate record`)) {
+          if (window.confirm(t('mDupPhone', { who }))) {
             existing = dup;
           }
         }
@@ -1739,6 +1819,7 @@ function t(key, vars) {
         ...baseObj,
         name,
         last_name: lastName,
+        know_us: document.getElementById('formSource').value || baseObj.know_us,
         phone_number: phone,
         faculty_type: faculty,
         stage,
@@ -1754,12 +1835,12 @@ function t(key, vars) {
         saved = await upsertApplicantRecord(record);
       } catch (err) {
         console.error(err);
-        showToast('Save failed: ' + (err.message || err), 'error');
+        showToast(`${t('saveFailed')} ${err.message || err}`, 'error');
         return;
       }
       selectCandidateForCall(saved.id);
       refreshAllViews();
-      showToast('Candidate & call log saved.', 'success');
+      showToast(t('mCallSaved'), 'success');
     }
 
     // =========================================================================
@@ -1824,6 +1905,7 @@ function t(key, vars) {
       feeSelect.innerHTML = `<option value="">All Fee Types</option>` + fees.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
 
       facSelect.value = faculties.includes(curFac) ? curFac : '';
+      fillSourceFilter();
       feeSelect.value = fees.includes(curFee) ? curFee : '';
     }
 
@@ -1965,10 +2047,10 @@ function t(key, vars) {
     
 
     // =========================================================================
-    // 11. 24/7 FREE AI CALL COPILOT (GOOGLE GEMINI 3.5 FLASH)
+    // 11. AI CALL COPILOT (LOCAL AI)
     // =========================================================================
-    // The Gemini key lives on the server only: Supabase Edge Function in cloud mode, local_server.py in local mode.
-    async function callGeminiFlash(promptText) {
+    // No AI key in the browser: Supabase Edge Function in cloud mode, local_server.py (the RTX PC) in local mode.
+    async function callAi(promptText) {
       if (supabaseClient) {
         const { data, error } = await supabaseClient.functions.invoke('ai-proxy', { body: { prompt: promptText } });
         if (error) throw error;
@@ -1978,7 +2060,7 @@ function t(key, vars) {
         const data = await srvFetch('/api/ai', { method: 'POST', body: JSON.stringify({ prompt: promptText }) });
         return data.text || 'No response generated.';
       }
-      throw new Error('NO_GEMINI_KEY');
+      throw new Error('NO_AI');
     }
 
     
@@ -2008,7 +2090,7 @@ function t(key, vars) {
     async function summarizeAndScoreCandidate() {
       const id = document.getElementById('formCandidateId').value;
       if (!id) {
-        showToast('Select a candidate first to summarize & score.', 'error');
+        showToast(t('pickFirst'), 'error');
         return;
       }
       const c = applicants.find(a => a.id === id);
@@ -2042,7 +2124,7 @@ ${combinedNotes}`;
       let summary = '';
 
       try {
-        const raw = await callGeminiFlash(prompt);
+        const raw = await callAi(prompt);
         const jsonMatch = raw.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
           const parsed = JSON.parse(jsonMatch[0]);
@@ -2061,13 +2143,13 @@ ${combinedNotes}`;
         await upsertApplicantRecord(updated);
       } catch (err) {
         console.error(err);
-        showToast('Save failed: ' + (err.message || err), 'error');
+        showToast(`${t('saveFailed')} ${err.message || err}`, 'error');
         updateAiSummaryDisplay(c);
         return;
       }
       updateAiSummaryDisplay(updated);
       refreshAllViews();
-      showToast(`Priority scored: ${score}`, 'success');
+      showToast(t('mScored', { score }), 'success');
     }
 
     // =========================================================================
@@ -2129,14 +2211,17 @@ ${combinedNotes}`;
           .from('app_settings')
           .upsert({ key: 'knowledge_base', value: kb }, { onConflict: 'key' });
         if (error) {
-          showToast('Settings saved locally, but the shared Knowledge Base could not be saved: ' + error.message, 'error');
+          showToast(`${t('mKbShareFailed')} ${error.message}`, 'error');
         } else {
-          showToast('Settings & Knowledge Base saved.', 'success');
+          showToast(t('settingsSaved'), 'success');
         }
       } else if (supabaseClient) {
-        showToast('Local settings saved. Only a PTU admin can publish the shared Knowledge Base.', 'info');
+        showToast(t('mLocalSaved'), 'info');
       } else {
-        showToast('Settings & Knowledge Base saved.', 'success');
+        try {
+          if (srv.on) await srvFetch('/api/settings/knowledge_base', { method: 'PUT', body: JSON.stringify({ value: kb }) }); // call analysis reads it there
+          showToast(t('settingsSaved'), 'success');
+        } catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); }
       }
       // initDataLayer() may have overwritten the local KB with the older cloud copy
       localStorage.setItem('unicall_kb', kb);
@@ -2152,7 +2237,7 @@ ${combinedNotes}`;
         refreshAllViews();
       }
       closeModal('settingsModal');
-      showToast('Local Demo Data reset.', 'info');
+      showToast(t('mDemoReset'), 'info');
     }
 
     function closeModal(id) {
@@ -2355,16 +2440,16 @@ ${combinedNotes}`;
     async function handoffCurrentCandidateToAdmissions() {
       const id = document.getElementById('formCandidateId').value || currentCallCandidateId;
       const a = getApplicantById(id);
-      if (!a) { showToast('Select an applicant before hand-off.', 'error'); return; }
+      if (!a) { showToast(t('pickFirst'), 'error'); return; }
       const note = document.getElementById('formNotes').value.trim();
       const updated = ensureApplicantWorkflow({ ...a, workflow_owner: 'admissions', admission_status: 'In review' });
       updated.workflow_tasks.unshift({ id: 'task-' + Date.now(), from_team: 'call_center', to_team: 'admissions', title: 'New applicant ready for admission review', message: note || 'Call Center has completed the initial qualification and is handing over this applicant for document verification.', priority: 'Normal', status: 'open', created_at: new Date().toISOString(), created_by: currentStaffProfile?.full_name || localStorage.getItem('unicall_last_operator') || 'Call Center' });
       updated.workflow_events = appendWorkflowEvent(updated, 'Handed over to Admissions', note);
       try { await upsertApplicantRecord(updated); }
-      catch (err) { showToast('Hand-off failed: ' + err.message, 'error'); return; }
+      catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); return; }
       selectedAdmissionId = updated.id;
       refreshAllViews();
-      showToast(`${updated.name} handed over to Admissions.`, 'success');
+      showToast(t('mHandedOver', { name: updated.name }), 'success');
       if (currentStaffRole === 'admin') switchWorkspace('admission');
     }
 
@@ -2440,8 +2525,7 @@ ${combinedNotes}`;
       document.getElementById('admissionDocProgress').textContent = `${complete}/4 accepted`;
 
       const ielts = parseFloat(selected.ielts);
-      const isFoundation = /foundation/i.test(selected.faculty_type || '');
-      const threshold = isFoundation ? 5.5 : 6.0;
+      const threshold = /business|management|data/i.test(selected.faculty_type || '') ? 5.0 : 5.5;
       const eligibility = !selected.ielts ? 'English evidence not supplied. Check the approved internal English test route or obtain IELTS evidence.' : Number.isNaN(ielts) ? 'IELTS result could not be interpreted. Verify the certificate manually.' : ielts >= threshold ? `IELTS ${ielts} is at or above the preliminary ${threshold.toFixed(1)} threshold shown in the current Knowledge Base. Verify component bands and programme-specific requirements.` : `IELTS ${ielts} is below the preliminary ${threshold.toFixed(1)} threshold shown in the current Knowledge Base. Escalate or verify the approved alternative route.`;
       document.getElementById('admissionEligibilityNote').textContent = `Preliminary eligibility check only — not an automated admissions decision. ${eligibility} Review the active official policy before making a decision.`;
 
@@ -2455,18 +2539,18 @@ ${combinedNotes}`;
 
     async function saveAdmissionApplicantUpdate(patch, eventLabel, eventNote = '') {
       const a = getApplicantById(selectedAdmissionId);
-      if (!a) { showToast('Select an applicant first.', 'error'); return null; }
+      if (!a) { showToast(t('pickFirst'), 'error'); return null; }
       const updated = ensureApplicantWorkflow({ ...a, ...patch });
       if (eventLabel) updated.workflow_events = appendWorkflowEvent(updated, eventLabel, eventNote);
       try { const saved = await upsertApplicantRecord(updated); refreshAllViews(); return saved; }
-      catch (err) { showToast('Could not save admission update: ' + err.message, 'error'); return null; }
+      catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); return null; }
     }
 
     async function setAdmissionDocStatus(key, status) {
       const a = getApplicantById(selectedAdmissionId); if (!a) return;
       const evidence = admissionDocMeta(a).find(d => d.key === key);
       if (status === 'verified' && evidence && !evidence.present) {
-        showToast('Cannot verify: no document or result is recorded in the applicant profile. Upload the evidence first, or mark N/A only when the approved policy permits it.', 'error');
+        showToast(t('mNoEvidence'), 'error');
         return;
       }
       const checklist = { ...a.admission_checklist, [key]: status };
@@ -2480,21 +2564,21 @@ ${combinedNotes}`;
 
     async function saveAdmissionNotes() {
       const notes = document.getElementById('admissionNotesInput').value.trim();
-      await saveAdmissionApplicantUpdate({ admission_notes: notes, workflow_owner: 'admissions' }, 'Admissions review notes updated', notes.slice(0, 240));
-      showToast('Admissions review notes saved.', 'success');
+      const saved = await saveAdmissionApplicantUpdate({ admission_notes: notes, workflow_owner: 'admissions' }, 'Admissions review notes updated', notes.slice(0, 240));
+      if (saved) showToast(t('mNotesSaved'), 'success');
     }
 
     async function sendAdmissionRequestToCallCenter() {
       const a = getApplicantById(selectedAdmissionId); if (!a) return;
       const message = document.getElementById('admissionCallRequest').value.trim();
-      if (!message) { showToast('Write the specific action required from Call Center.', 'error'); return; }
+      if (!message) { showToast(t('mWriteAction'), 'error'); return; }
       const dueValue = document.getElementById('admissionCallDue').value;
       const tasks = [...(a.workflow_tasks || [])];
       tasks.unshift({ id: 'task-' + Date.now(), from_team: 'admissions', to_team: 'call_center', title: 'Admissions follow-up request', message, priority: document.getElementById('admissionCallPriority').value, due_at: dueValue ? new Date(dueValue).toISOString() : null, status: 'open', created_at: new Date().toISOString(), created_by: currentStaffProfile?.full_name || 'Admissions' });
       const updated = ensureApplicantWorkflow({ ...a, workflow_tasks: tasks, workflow_owner: 'call_center' });
       updated.workflow_events = appendWorkflowEvent(updated, 'Admissions requested Call Center action', message);
-      try { await upsertApplicantRecord(updated); document.getElementById('admissionCallRequest').value = ''; refreshAllViews(); showToast('Request sent to Call Center.', 'success'); }
-      catch (err) { showToast('Request failed: ' + err.message, 'error'); }
+      try { await upsertApplicantRecord(updated); document.getElementById('admissionCallRequest').value = ''; refreshAllViews(); showToast(t('mRequestSent'), 'success'); }
+      catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); }
     }
 
     async function handoffAdmissionBackToCallCenter() {
@@ -2504,48 +2588,48 @@ ${combinedNotes}`;
       tasks.unshift({ id: 'task-' + Date.now(), from_team: 'admissions', to_team: 'call_center', title: 'Action required before admission review', message: note, priority: 'High', status: 'open', created_at: new Date().toISOString(), created_by: currentStaffProfile?.full_name || 'Admissions' });
       const updated = ensureApplicantWorkflow({ ...a, workflow_tasks: tasks, workflow_owner: 'call_center', admission_status: 'In review' });
       updated.workflow_events = appendWorkflowEvent(updated, 'Returned to Call Center', note);
-      try { await upsertApplicantRecord(updated); refreshAllViews(); showToast('Applicant returned to Call Center with a clear action request.', 'success'); }
-      catch (err) { showToast('Return failed: ' + err.message, 'error'); }
+      try { await upsertApplicantRecord(updated); refreshAllViews(); showToast(t('mReturned'), 'success'); }
+      catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); }
     }
 
     async function issueAdmissionContract() {
       const a = getApplicantById(selectedAdmissionId); if (!a) return;
-      if (['Admitted', 'Rejected'].includes(a.stage)) { showToast('This application has a final decision and cannot be reopened here.', 'error'); return; }
+      if (['Admitted', 'Rejected'].includes(a.stage)) { showToast(t('mFinalNoReopen'), 'error'); return; }
       const checks = admissionDocMeta(a).map(d => ({ ...d, status: a.admission_checklist?.[d.key] || 'pending' }));
       const blocked = checks.filter(d => !['verified', 'not_required'].includes(d.status));
-      if (blocked.length) { showToast('Contract blocked. Resolve document checks: ' + blocked.map(d => d.label).join(', '), 'error'); return; }
-      if ((a.reply || '').toLowerCase() !== 'confirmed') { showToast('Confirm the student’s intent in the profile before issuing a contract.', 'error'); return; }
-      if (!window.confirm('All checklist items have been accepted and student intent is confirmed. Issue the contract?')) return;
+      if (blocked.length) { showToast(`${t('mContractBlocked')} ` + blocked.map(d => d.label).join(', '), 'error'); return; }
+      if ((a.reply || '').toLowerCase() !== 'confirmed') { showToast(t('mConfirmIntent'), 'error'); return; }
+      if (!window.confirm(t('mIssueContractQ'))) return;
       const tasks = [...(a.workflow_tasks || [])];
       tasks.unshift({ id: 'task-' + Date.now(), from_team: 'admissions', to_team: 'call_center', title: 'Contract issued — follow up', message: 'Contact the applicant to explain the next steps, confirm receipt, signature and payment. Do not state payment is complete until verified.', priority: 'High', status: 'open', created_at: new Date().toISOString(), created_by: currentStaffProfile?.full_name || 'Admissions' });
       const updated = ensureApplicantWorkflow({ ...a, stage: 'Contract Sent', contract: 'Issued', admission_status: 'Contract issued', workflow_owner: 'call_center', workflow_tasks: tasks });
       updated.workflow_events = appendWorkflowEvent(updated, 'Contract issued by Admissions', 'Call Center follow-up task created.');
-      try { await upsertApplicantRecord(updated); refreshAllViews(); showToast('Contract issued. Follow-up task assigned to Call Center.', 'success'); }
-      catch (err) { showToast('Contract issue failed: ' + err.message, 'error'); }
+      try { await upsertApplicantRecord(updated); refreshAllViews(); showToast(t('mContractIssued'), 'success'); }
+      catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); }
     }
 
     async function admitApplicantToPTU() {
       const a = getApplicantById(selectedAdmissionId); if (!a) return;
-      if (['Admitted', 'Rejected'].includes(a.stage)) { showToast('This application already has a final decision.', 'error'); return; }
+      if (['Admitted', 'Rejected'].includes(a.stage)) { showToast(t('mFinalAlready'), 'error'); return; }
       const checks = admissionDocMeta(a).map(d => ({ ...d, status: a.admission_checklist?.[d.key] || 'pending' }));
       const blocked = checks.filter(d => !['verified', 'not_required'].includes(d.status));
-      if (blocked.length) { showToast('Admission blocked. Recheck: ' + blocked.map(d => d.label).join(', '), 'error'); return; }
-      if ((a.contract || '').toLowerCase() !== 'signed') { showToast('Record the contract as Signed after checking the signed document, then admit.', 'error'); return; }
-      if (!window.confirm('Confirm that the signed contract and any required payment evidence have been checked against the source records. Admit this person as a PTU student?')) return;
+      if (blocked.length) { showToast(`${t('mAdmitBlocked')} ` + blocked.map(d => d.label).join(', '), 'error'); return; }
+      if ((a.contract || '').toLowerCase() !== 'signed') { showToast(t('mNeedSigned'), 'error'); return; }
+      if (!window.confirm(t('mAdmitQ'))) return;
       const updated = ensureApplicantWorkflow({ ...a, stage: 'Admitted', admission_status: 'Admitted', workflow_owner: 'completed' });
       updated.workflow_events = appendWorkflowEvent(updated, 'Admitted as PTU student', 'Admissions officer confirmed the signed contract, accepted document checks and any required payment evidence against source records.');
-      try { await upsertApplicantRecord(updated); refreshAllViews(); showToast(`🎓 ${a.name} ${a.last_name} is recorded as a PTU student.`, 'success'); }
-      catch (err) { showToast('Admission failed: ' + err.message, 'error'); }
+      try { await upsertApplicantRecord(updated); refreshAllViews(); showToast(t('mAdmitted', { name: fullName(a) }), 'success'); }
+      catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); }
     }
 
     async function rejectApplicantFromAdmission() {
       const a = getApplicantById(selectedAdmissionId); if (!a) return;
-      const reason = window.prompt('Enter the documented admissions rejection reason:');
+      const reason = window.prompt(t('mRejectReason'));
       if (!reason || !reason.trim()) return;
       const updated = ensureApplicantWorkflow({ ...a, stage: 'Rejected', admission_status: 'Rejected', admission_notes: `${a.admission_notes || ''}\n[Rejection] ${reason.trim()}`.trim(), workflow_owner: 'completed' });
       updated.workflow_events = appendWorkflowEvent(updated, 'Application rejected', reason.trim());
-      try { await upsertApplicantRecord(updated); refreshAllViews(); showToast('Application marked as rejected with reason recorded.', 'success'); }
-      catch (err) { showToast('Rejection update failed: ' + err.message, 'error'); }
+      try { await upsertApplicantRecord(updated); refreshAllViews(); showToast(t('mRejected'), 'success'); }
+      catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); }
     }
 
     async function completeWorkflowTask(applicantId, taskId) {
@@ -2557,8 +2641,8 @@ ${combinedNotes}`;
       const updated = ensureApplicantWorkflow({ ...a, workflow_tasks: tasks, ...(returnToAdmissions ? { workflow_owner: 'admissions' } : {}) });
       updated.workflow_events = appendWorkflowEvent(updated, 'Workflow task completed', taskId);
       if (returnToAdmissions) updated.workflow_events = appendWorkflowEvent(updated, 'Returned to Admissions after Call Center follow-up', completedTask?.message || '');
-      try { await upsertApplicantRecord(updated); refreshAllViews(); showToast('Task completed.', 'success'); }
-      catch (err) { showToast('Task update failed: ' + err.message, 'error'); }
+      try { await upsertApplicantRecord(updated); refreshAllViews(); showToast(t('mTaskDone'), 'success'); }
+      catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); }
     }
 
     function renderCallCenterQueue() {
@@ -4224,7 +4308,7 @@ ${combinedNotes}`;
       return best ? fmtLongDate(best, lang) : I18N[lang].deadlineFallback;
     }
     function renderOutreachTemplate(key, lang, a) {
-      const tpl = (OUTREACH_TEMPLATES[key] || OUTREACH_TEMPLATES.intro)[lang] || OUTREACH_TEMPLATES[key].en;
+      const tpl = getCfg().templates[key]?.[lang] || (OUTREACH_TEMPLATES[key] || OUTREACH_TEMPLATES.intro)[lang] || OUTREACH_TEMPLATES[key].en;
       const missing = missingDocs(a).map(d => I18N[lang]['doc_' + d.key]).join(', ') || I18N[lang].docsAll;
       const vars = {
         full_name: fullName(a), program: a.faculty_type || I18N[lang].programFallback,
@@ -4541,6 +4625,7 @@ ${combinedNotes}`;
         if (stage && a.stage !== stage) return false;
         if (fee && a.fee_type !== fee) return false;
         if (op && a.operator_name !== op) return false;
+        if (g('filterSource') && sourceOf(a) !== g('filterSource')) return false;
         const ieltsNum = parseFloat(a.ielts);
         if (ieltsFilter === 'has_ielts' && !a.ielts) return false;
         if (ieltsFilter === 'high_ielts' && (Number.isNaN(ieltsNum) || ieltsNum < 6.0)) return false;
@@ -4709,6 +4794,11 @@ ${combinedNotes}`;
           this.signed.set(r.audio_path, { url: data.signedUrl, exp: Date.now() + 50 * 60 * 1000 });
           return data.signedUrl;
         }
+        if (srv.on && r.file_name) {
+          const res = await fetch(`${srv.url}/api/audio/${encodeURIComponent(r.id)}`, { headers: { Authorization: 'Bearer ' + srv.token } });
+          if (!res.ok) return null;
+          return (uc2.localAudio[key] = URL.createObjectURL(await res.blob()));
+        }
         if (r.demo) {
           this.generatedUrl = silentWavUrl(recView(r).duration || 60);
           return this.generatedUrl;
@@ -4810,7 +4900,8 @@ ${combinedNotes}`;
     function recordingCardHtml(r, idx = 1) {
       const v = recView(r);
       const key = recKey(r);
-      const hasAudio = !!(uc2.localAudio[key] || r.audio_path || r.demo);
+      const hasAudio = !!(uc2.localAudio[key] || r.audio_path || r.demo || (srv.on && r.file_name));
+      const pending = { analysing: 'recAnalysing', failed: 'recFailed' }[r.processing_status];
       const open = uc2.openRecs.has(key) || (idx === 0 && !uc2.closedRecs.has(key));
       const qaColor = v.qa === null ? 'bg-slate-200 text-slate-600' : v.qa >= 75 ? 'bg-emerald-600 text-white' : v.qa >= 50 ? 'bg-amber-400 text-slate-900' : 'bg-rose-600 text-white';
       const objChips = v.objections.map(o => `<button type="button" ${o.t !== null ? `data-act="seekRec" data-rec="${escapeHtml(key)}" data-t="${o.t}"` : ''} class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-semibold ${o.handled ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-rose-50 border-rose-200 text-rose-800'}" title="${escapeHtml(o.quote || o.detail)}">${o.handled ? '✓' : '!'} ${escapeHtml(objLabel(o.category))}${o.detail ? ': ' + escapeHtml(o.detail.slice(0, 40)) : ''}${o.t !== null ? ` · ${fmtDuration(o.t)}` : ''}</button>`).join('');
@@ -4824,6 +4915,7 @@ ${combinedNotes}`;
         <summary class="cursor-pointer px-3 py-2.5 flex flex-wrap items-center gap-2">
           <span class="text-xs font-bold text-slate-800 truncate max-w-[220px]">${escapeHtml(v.file || t('recordedCall'))}</span>
           <span class="text-[10px] text-slate-500">${escapeHtml(fmtDateTime(v.when))}</span>
+          ${pending ? `<span class="px-1.5 py-0.5 rounded bg-blue-100 text-blue-800 text-[10px] font-bold" role="status">${escapeHtml(t(pending))}</span>` : ''}
           ${applicantForRec(r) ? '' : `<span class="px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 text-[10px] font-bold">${escapeHtml(t('unlinkedCall'))}</span>`}
           ${v.trust.length ? `<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-800 text-[10px] font-bold">⚠ ${v.trust.length}</span>` : ''}
           ${v.lang ? `<span class="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 text-[10px] font-bold">${escapeHtml(v.lang)}</span>` : ''}
@@ -4858,7 +4950,7 @@ ${combinedNotes}`;
       return `<div class="space-y-2">${recs.map(recordingCardHtml).join('') || `<p class="text-xs text-slate-400">${escapeHtml(t('noRecordings'))}</p>`}</div>`;
     }
 
-    // ---- follow-up message generation (Gemini with a deterministic local fallback) --
+    // ---- follow-up message generation (AI with a deterministic local fallback) --
     const OBJ_REPLY = {
       en: {
         tuition_fee: 'About tuition: {fee}. We can also check scholarship and discount options based on your IELTS and school results.',
@@ -4941,7 +5033,7 @@ Sign as ${operatorLabel()}, PTU admissions.
 
 OFFICIAL KNOWLEDGE BASE:
 ${kb}`;
-        try { text = (await callGeminiFlash(prompt)).trim(); } catch (err) { console.warn('Follow-up generation fell back to the local template:', err); }
+        try { text = (await callAi(prompt)).trim(); } catch (err) { console.warn('Follow-up generation fell back to the local template:', err); }
       }
       if (!text) text = localFollowUp(a, v, lang);
       openOutreach(a.id, { text, lang, template: 'callback', channel: preferChannelFor(a) });
@@ -5097,6 +5189,40 @@ ${kb}`;
       rows.sort((x, y) => y.rank - x.rank);
       return rows.map(r => r.a);
     }
+    // ---- live SLA countdowns in the dialer queue -------------------------------
+    // Callback time if one is booked, else the first-contact deadline of an uncalled lead.
+    function slaDeadline(a) {
+      if (a.callback_date) return new Date(a.callback_date).getTime();
+      if (a.stage !== 'New Application' || lastContactMs(a)) return null;
+      const hot = a.ai_score === 'Hot' || ['Urgent', 'High'].includes(a.priority);
+      return createdMs(a) + (hot ? 15 * 60000 : SLA_RULES.firstContactHours * 3600000);
+    }
+    function slaClock(ms) {
+      const s = Math.floor(Math.abs(ms) / 1000), d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, two = n => String(n).padStart(2, '0');
+      return d ? `${d}d ${h}h` : `${h ? h + ':' : ''}${two(Math.floor(s / 60) % 60)}:${two(s % 60)}`;
+    }
+    function slaTimerHtml(a) {
+      const due = slaDeadline(a);
+      return due ? `<span class="block font-mono tabular-nums" data-due="${due}" data-name="${escapeHtml(fullName(a))}"></span>` : '';
+    }
+    function tickSlaTimers() {
+      let crossed = null;
+      for (const el of document.querySelectorAll('#dialerQueue [data-due]')) {
+        const left = Number(el.dataset.due) - Date.now();
+        const state = left < 0 ? 'late' : left < 3600000 ? 'soon' : 'ok';
+        if (state === 'late' && el.dataset.state && el.dataset.state !== 'late') crossed = el.dataset.name;
+        el.dataset.state = state;
+        el.textContent = t(left < 0 ? 'slaOverdueBy' : 'slaDueIn', { time: slaClock(left) });
+        el.classList.toggle('text-rose-600', state === 'late');
+        el.classList.toggle('font-bold', state === 'late');
+        el.classList.toggle('text-amber-600', state === 'soon');
+        el.classList.toggle('text-slate-500', state === 'ok');
+      }
+      // A deadline just passed: tell the operator and let the queue move that lead up.
+      if (crossed) { showToast(t('slaNowDue', { name: crossed }), 'info'); uc2.scoreCache = new WeakMap(); renderDialer(); }
+    }
+    setInterval(() => { if (!document.hidden && currentWorkspace === 'dialer') tickSlaTimers(); }, 1000);
+
     function dialerCurrent() { return uc2.dialer.id ? getApplicantById(uc2.dialer.id) : null; }
     function dialerSelect(id, silent) {
       const d = uc2.dialer;
@@ -5265,8 +5391,9 @@ ${kb}`;
         return `<button type="button" role="option" aria-selected="${sel}" data-act="dialSelect" data-id="${escapeHtml(a.id)}" class="w-full text-left px-3 py-2.5 flex items-center gap-2.5 hover:bg-blue-50 transition ${sel ? 'bg-blue-50 border-l-4 border-blue-600' : 'border-l-4 border-transparent'}">
           <span class="shrink-0 w-8 h-8 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold grid place-items-center">${escapeHtml(initials(a))}</span>
           <span class="min-w-0 flex-1"><span class="flex items-center gap-1.5"><b class="text-xs text-slate-900 truncate">${escapeHtml(fullName(a))}</b>${scoreChipHtml(a)}</span><span class="block text-[10px] text-slate-500 truncate">${escapeHtml(a.faculty_type || stageLabel(a.stage))} · ${nbaHtml(a, true).replace(/<[^>]+>/g, '')}</span></span>
-          <span class="shrink-0 text-right text-[10px]">${slaBadgeHtml(a)}${a.callback_date ? `<span class="block ${new Date(a.callback_date) < new Date() ? 'text-rose-600 font-bold' : 'text-slate-500'}">${escapeHtml(fmtDateTime(a.callback_date))}</span>` : ''}</span></button>`;
+          <span class="shrink-0 text-right text-[10px]">${slaBadgeHtml(a)}${a.callback_date ? `<span class="block text-slate-500">${escapeHtml(fmtDateTime(a.callback_date))}</span>` : ''}${slaTimerHtml(a)}</span></button>`;
       }).join('') || `<p class="p-6 text-center text-xs text-slate-400">${escapeHtml(t('dialerEmpty'))}</p>`;
+      tickSlaTimers();
       const a = dialerCurrent();
       document.getElementById('dialerWho').textContent = a ? fullName(a) : '—';
       document.getElementById('dialerWhoSub').textContent = a ? `${formatPhone(a.phone_number)} · ${a.faculty_type || ''}` : '';
@@ -5422,6 +5549,7 @@ ${kb}`;
       if (currentWorkspace !== 'analytics' || !document.getElementById('anKpis')) return;
       const b = rangeBounds();
       renderTrustDashboard(b);
+      renderSourceAnalytics(b);
       const chips = document.getElementById('anRangeChips');
       chips.innerHTML = ['today', '7d', '30d', 'intake', 'custom'].map(k => `<button type="button" data-act="range" data-range="${k}" aria-pressed="${uc2.range.key === k}" class="px-2.5 py-1 rounded-md text-xs font-semibold ${uc2.range.key === k ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">${escapeHtml(t('range_' + k))}</button>`).join('');
       const custom = document.getElementById('anCustom');
@@ -5539,6 +5667,8 @@ ${kb}`;
         return row;
       });
       XLSX.utils.book_append_sheet(wb, sheetFromRows(qrows, qh), 'Call QA');
+      const src = sourceSheetRows(cohortApplicants(b));
+      XLSX.utils.book_append_sheet(wb, sheetFromRows(src.rows.map(r => Object.fromEntries(src.h.map((k, i) => [k, r[i]]))), src.h), 'Lead sources');
 
       const fuh = [t('colApplicant'), 'ID', t('colPhone'), t('fieldStage'), t('fieldOperator'), t('colCallback'), t('colSla'), t('colNba')];
       const due = activeApplicants().filter(a => !isClosed(a) && a.callback_date && isCallbackDueTodayOrOverdue(a.callback_date)).sort((x, y) => new Date(x.callback_date) - new Date(y.callback_date));
@@ -6038,7 +6168,7 @@ ${kb}`;
     }
 
     // ---- extended copilot (used by the legacy panel and the dialer) -----------
-    async function askGeminiCopilot(inputId = 'aiQuestionInput', outId = 'aiAnswerBox', btnId = 'aiAskBtn', applicant = null) {
+    async function askCopilot(inputId = 'aiQuestionInput', outId = 'aiAnswerBox', btnId = 'aiAskBtn', applicant = null) {
       const q = document.getElementById(inputId)?.value.trim();
       if (!q) return;
       const out = document.getElementById(outId), btn = document.getElementById(btnId);
@@ -6050,16 +6180,16 @@ ${kb}`;
       const ctx = applicant ? `\nAPPLICANT CONTEXT (do not read out personal data unprompted): programme ${applicant.faculty_type || 'undecided'}, IELTS ${applicant.ielts || 'none'}, stage ${applicant.stage}, next best action: ${t(nextBestAction(applicant).key, nextBestAction(applicant).vars)}.\n` : '';
       const prompt = `You are an expert University Admission Call Center Copilot.
 STRICT RULE: Answer ONLY using the Official University Knowledge Base below. Do NOT invent fees, scholarships, or deadlines not written in the Knowledge Base. If the answer is not in the Knowledge Base, say so and tell the operator to confirm with the Admissions team.
-Respond in ${langMap[currentLang]} using EXACTLY 3 concise, operator-ready bullet points.
+Respond in ${langMap[currentLang]} using EXACTLY 3 concise, operator-ready bullet points. Plain text only: start each with •, no markdown.
 ${ctx}
 OFFICIAL KNOWLEDGE BASE:
 ${kb}
 
 CALLER QUESTION:
 ${q}`;
-      try { out.textContent = await callGeminiFlash(prompt); }
+      try { out.textContent = await callAi(prompt); }
       catch (err) {
-        out.textContent = err.message === 'NO_GEMINI_KEY'
+        out.textContent = err.message === 'NO_AI'
           ? `${t('aiNoKey')}\n\n${kb.split('\n').slice(0, 4).join('\n')}`
           : `${t('aiError')} ${err.message}`;
       } finally { btn.disabled = false; }
@@ -6095,29 +6225,29 @@ ${q}`;
       return [
         mk(1, 'demo-1', 'ID 270001', 26, {
           file_name: 'call_20260410_azizbek.wav', operator_name: 'Dilnoza', detected_language: 'UZ', detected_program: 'International Foundation Year', sentiment: 'Positive', qa_score: 88, overall_quality_score: 88, duration_seconds: 74,
-          summary: 'Abituriyent IELTS 6.5 bo‘yicha chegirma va to‘lov shartlarini so‘radi.',
-          call_summary: { language: 'UZ', text: 'Abituriyent Foundation yo‘nalishi narxi va IELTS 6.5 uchun chegirmani so‘radi. Operator shartnoma yuborishni va'+' ertaga tasdiqlash uchun qo‘ng‘iroq qilishni kelishdi.', bullets: ['Foundation yili narxi: $4,500/yil', 'IELTS 6.5 uchun 25–50% chegirma mavjud', 'Shartnoma 24 soat ichida yuboriladi'] },
-          qa_breakdown: { total: 88, greeting: 95, needs_discovery: 85, kb_accuracy: 90, objection_handling: 85, next_step: 85, notes: { greeting: 'Clear greeting and introduction', needs_discovery: 'Asked about IELTS and programme', kb_accuracy: 'Fee and discount match the Knowledge Base', objection_handling: 'Price objection answered with discount info', next_step: 'Contract and callback agreed' } },
-          coaching_tip: 'Ajoyib! Chegirma shartlarini aytgandan keyin to‘lov jadvali haqida ham taklif bering.',
-          key_objections: [{ category: 'tuition_fee', detail: 'Narx qimmat ko‘rindi', quote: 'Narxi biroz baland ekan', timestamp_sec: 24, handled: true }, { category: 'scholarship', detail: 'IELTS 6.5 chegirmasi', quote: 'IELTS 6.5 bilan chegirma bormi?', timestamp_sec: 41, handled: true }],
+          summary: 'Abituriyent kontrakt narxi va grant haqida so‘radi.',
+          call_summary: { language: 'UZ', text: 'Abituriyent Foundation yo‘nalishi narxi va grant haqida so‘radi. Operator shartnoma yuborishni va'+' ertaga tasdiqlash uchun qo‘ng‘iroq qilishni kelishdi.', bullets: ['Kontrakt narxini qabul komissiyasi tasdiqlaydi', 'PTU granti imtihon orqali beriladi', 'Ertaga qayta qo‘ng‘iroq qilinadi'] },
+          qa_breakdown: { total: 88, greeting: 95, needs_discovery: 85, kb_accuracy: 90, objection_handling: 85, next_step: 85, notes: { greeting: 'Clear greeting and introduction', needs_discovery: 'Asked about IELTS and programme', kb_accuracy: 'No unpublished fee was quoted', objection_handling: 'Price question answered with the scholarship route', next_step: 'Contract and callback agreed' } },
+          coaching_tip: 'Ajoyib! Narxni tasdiqlash vaqtini ham aniq ayting.',
+          key_objections: [{ category: 'tuition_fee', detail: 'Narx qimmat ko‘rindi', quote: 'Narxi biroz baland ekan', timestamp_sec: 24, handled: true }, { category: 'scholarship', detail: 'Grant olish', quote: 'Grant olish mumkinmi?', timestamp_sec: 41, handled: true }],
           extracted_next_followup: { callback_at: new Date(Date.now() + 20 * 3600000).toISOString(), when_text: 'ertaga soat 11:00', suggested_stage: 'Contract Sent', action: 'Shartnoma yuborilganini tasdiqlash', confidence: 0.8 },
           transcript_segments: [
             seg('Operator', 0, 6, 'Assalomu alaykum, PTU qabul komissiyasi, men Dilnoza. Sizga qanday yordam bera olaman?'),
             seg('Applicant', 6, 14, 'Salom. Men Azizbek, Foundation yo‘nalishiga hujjat topshirganman. Narxi qancha ekanini bilmoqchi edim.'),
-            seg('Operator', 14, 23, 'International Foundation Year uchun o‘qish haqi yiliga to‘rt ming besh yuz dollar.'),
+            seg('Operator', 14, 23, 'Kontrakt narxi hali e’lon qilinmagan, qabul komissiyasi aniqlab beradi.'),
             seg('Applicant', 24, 31, 'Narxi biroz baland ekan. Boshqa imkoniyatlar bormi?', ['tuition_fee']),
-            seg('Operator', 31, 40, 'Albatta. IELTS natijangiz qancha? Chegirmalar IELTS ballga bog‘liq.'),
-            seg('Applicant', 41, 47, 'IELTS 6.5 bilan chegirma bormi?', ['scholarship']),
-            seg('Operator', 47, 58, 'Ha, IELTS 6.5 dan 7.0 gacha bo‘lsa, yigirma besh foizdan ellik foizgacha chegirma beriladi.'),
+            seg('Operator', 31, 40, 'Albatta. PTU granti bor, u o‘qishni to‘liq qoplaydi.'),
+            seg('Applicant', 41, 47, 'Grant olish mumkinmi?', ['scholarship']),
+            seg('Operator', 47, 58, 'Ha, IELTS yoki CEFR darajasi va grant imtihonida yuqori ball kerak.'),
             seg('Applicant', 58, 64, 'Ajoyib, unda shartnomani yuboring.'),
-            seg('Operator', 64, 74, 'Yaxshi, shartnoma hujjatlar tekshirilgandan so‘ng 24 soat ichida yuboriladi. Ertaga soat o‘n birda qo‘ng‘iroq qilaman.')
+            seg('Operator', 64, 74, 'Yaxshi, avval hujjatlarni tekshiramiz. Ertaga soat o‘n birda qo‘ng‘iroq qilaman.')
           ]
         }),
         mk(2, 'demo-2', 'ID 270002', 8, {
           file_name: 'call_20260411_madina.wav', operator_name: 'Javohir', detected_language: 'RU', detected_program: 'MSci Pharmacy', sentiment: 'Hesitant', qa_score: 60, overall_quality_score: 60, duration_seconds: 96,
           summary: 'Абитуриентка не успевает загрузить IELTS и беспокоится о сроках и общежитии.',
-          call_summary: { language: 'RU', text: 'Абитуриентка спросила про сроки подачи, формат IELTS-документа и общежитие. Оператор не дал точный ответ по общежитию.', bullets: ['IELTS PDF ещё не загружен', 'Срок подачи — основной набор до 20 августа', 'Вопрос по общежитию остался без ответа'] },
-          qa_breakdown: { total: 60, greeting: 70, needs_discovery: 55, kb_accuracy: 60, objection_handling: 45, next_step: 80, notes: { greeting: 'Polite but no introduction by name', needs_discovery: 'Did not ask about accommodation needs', kb_accuracy: 'Deadline correct, dormitory not covered', objection_handling: 'Dormitory concern was not resolved', next_step: 'Clear callback time agreed' } },
+          call_summary: { language: 'RU', text: 'Абитуриентка спросила про сроки подачи, формат IELTS-документа и общежитие. Оператор не дал точный ответ по общежитию.', bullets: ['IELTS PDF ещё не загружен', 'Сроки 2027/28 ещё не объявлены', 'Вопрос по общежитию остался без ответа'] },
+          qa_breakdown: { total: 60, greeting: 70, needs_discovery: 55, kb_accuracy: 60, objection_handling: 45, next_step: 80, notes: { greeting: 'Polite but no introduction by name', needs_discovery: 'Did not ask about accommodation needs', kb_accuracy: 'No unannounced dates given, dormitory not covered', objection_handling: 'Dormitory concern was not resolved', next_step: 'Clear callback time agreed' } },
           coaching_tip: 'Уточняйте потребность в общежитии заранее и, если нет данных в базе знаний, обещайте точный ответ в конкретное время.',
           key_objections: [{ category: 'ielts_exam', detail: 'Не может загрузить IELTS PDF', quote: 'Файл не загружается', timestamp_sec: 29, handled: false }, { category: 'dormitory', detail: 'Нужно общежитие', quote: 'А общежитие будет?', timestamp_sec: 63, handled: false }, { category: 'deadline', detail: 'Сроки подачи', quote: 'До какого числа можно?', timestamp_sec: 44, handled: true }],
           extracted_next_followup: { callback_at: new Date(Date.now() + 16 * 3600000).toISOString(), when_text: 'завтра в 10:00', suggested_stage: 'Documents Missing', action: 'Принять IELTS PDF и ответить про общежитие', confidence: 0.85 },
@@ -6128,7 +6258,7 @@ ${q}`;
             seg('Applicant', 29, 36, 'Файл не загружается, пишет ошибку. Что делать?', ['ielts_exam']),
             seg('Operator', 36, 43, 'Попробуйте с компьютера, а не с телефона.'),
             seg('Applicant', 44, 50, 'До какого числа можно подать документы?', ['deadline']),
-            seg('Operator', 50, 62, 'Основной набор — до двадцатого августа, ранний набор — до тридцатого мая.'),
+            seg('Operator', 50, 62, 'Сроки на 2027/28 год ещё не объявлены, следите за ptu.uz.'),
             seg('Applicant', 63, 69, 'А общежитие будет? Я из Самарканда.', ['dormitory']),
             seg('Operator', 69, 80, 'Это нужно уточнить, я пока не знаю точно.'),
             seg('Operator', 80, 96, 'Давайте я перезвоню вам завтра в десять утра, и мы вместе проверим загрузку.')
@@ -6136,17 +6266,17 @@ ${q}`;
         }),
         mk(3, 'demo-3', 'ID 270003', 52, {
           file_name: 'call_20260412_sardor.wav', operator_name: 'Dilnoza', detected_language: 'EN', detected_program: 'BSc Business Data Analytics', sentiment: 'Positive', qa_score: 92, overall_quality_score: 92, duration_seconds: 68,
-          summary: 'Applicant with IELTS 7.5 asked about the merit grant and accessibility arrangements for the entrance exam.',
-          call_summary: { language: 'EN', text: 'Sardor has IELTS 7.5 and asked how to qualify for the 100% merit grant and whether the exam room is accessible.', bullets: ['100% merit grant needs IELTS 7.5+ and GPA 90%+', 'Accessible exam room to be confirmed by Admissions', 'Callback agreed in two days'] },
-          qa_breakdown: { total: 92, greeting: 95, needs_discovery: 95, kb_accuracy: 95, objection_handling: 85, next_step: 90, notes: { greeting: 'Warm greeting', needs_discovery: 'Asked about IELTS, GPA and support needs', kb_accuracy: 'Grant criteria match the Knowledge Base', objection_handling: 'Accessibility handled by escalation', next_step: 'Callback date agreed' } },
+          summary: 'Applicant with IELTS 7.5 asked about the PTU scholarship and accessibility arrangements for the entrance exam.',
+          call_summary: { language: 'EN', text: 'Sardor has IELTS 7.5 and asked how to qualify for the PTU scholarship and whether the exam room is accessible.', bullets: ['PTU scholarship needs IELTS/CEFR and a high exam score', 'Accessible exam room to be confirmed by Admissions', 'Callback agreed in two days'] },
+          qa_breakdown: { total: 92, greeting: 95, needs_discovery: 95, kb_accuracy: 95, objection_handling: 85, next_step: 90, notes: { greeting: 'Warm greeting', needs_discovery: 'Asked about IELTS, GPA and support needs', kb_accuracy: 'Scholarship criteria match the Knowledge Base', objection_handling: 'Accessibility handled by escalation', next_step: 'Callback date agreed' } },
           coaching_tip: 'Excellent call. Offer to send the grant criteria in writing right after the call.',
-          key_objections: [{ category: 'scholarship', detail: 'Eligibility for the 100% merit grant', quote: 'What do I need for the full grant?', timestamp_sec: 19, handled: true }, { category: 'other', detail: 'Accessible exam room', quote: 'I use a wheelchair', timestamp_sec: 42, handled: true }],
+          key_objections: [{ category: 'scholarship', detail: 'Eligibility for the PTU scholarship', quote: 'What do I need for the scholarship?', timestamp_sec: 19, handled: true }, { category: 'other', detail: 'Accessible exam room', quote: 'I use a wheelchair', timestamp_sec: 42, handled: true }],
           extracted_next_followup: { callback_at: new Date(Date.now() + 44 * 3600000).toISOString(), when_text: 'in two days', suggested_stage: 'Contacted', action: 'Confirm accessible exam room with Admissions', confidence: 0.75 },
           transcript_segments: [
             seg('Operator', 0, 5, 'Good afternoon, PTU admissions, Dilnoza speaking. How can I help?'),
             seg('Applicant', 5, 18, 'Hello, this is Sardor. I applied for Business Data Analytics and my IELTS is 7.5.'),
-            seg('Applicant', 19, 26, 'What do I need for the full merit grant?', ['scholarship']),
-            seg('Operator', 26, 40, 'The 100 percent merit grant requires IELTS 7.5 or higher and a school GPA of 90 percent or above.'),
+            seg('Applicant', 19, 26, 'What do I need for the scholarship?', ['scholarship']),
+            seg('Operator', 26, 40, 'The PTU scholarship needs the English level and a high score on the scholarship exam.'),
             seg('Applicant', 42, 50, 'My GPA is 96. Also, I use a wheelchair — will the exam room be accessible?', ['other']),
             seg('Operator', 50, 62, 'I will confirm the accessible exam arrangements with Admissions and call you back in two days.'),
             seg('Applicant', 62, 68, 'Perfect, thank you very much.')
@@ -6256,6 +6386,10 @@ ${q}`;
     }
     const CLICK = {
       open: el => { AudioCtl.stop(); openDossier(el.dataset.id); },
+      admSave: () => { admRead(); saveCfg(adm.draft).then(() => { adm.draft = null; renderAdmin(); }); },
+      admAddSource: () => { admRead(); adm.draft.sources.push({ name: '', spend: 0 }); renderAdmin(); },
+      admRemoveSource: el => { admRead(); adm.draft.sources.splice(Number(el.dataset.i), 1); renderAdmin(); },
+      admKb: () => openSettingsModal(),
       battle: el => { uc2.battle = uc2.battle === el.dataset.key ? '' : el.dataset.key; renderBattle(); },
       missingDocs: el => sendMissingDocs(el.dataset.id),
       trustCopy: el => trustMessage(el.dataset.rec, el.dataset.lang, 'copy'),
@@ -6273,7 +6407,7 @@ ${q}`;
       disp: el => dialerDisposition(el.dataset.code),
       dialerStart: dialerStartCall, dialerEnd: dialerEndCall,
       dialerPrev: () => dialerStep(-1), dialerNext: () => dialerStep(1),
-      dialerAsk: () => { const a = dialerCurrent(); if (a) askGeminiCopilot('dlrAiQ', 'dlrAiOut', 'dlrAiBtn', a); },
+      dialerAsk: () => { const a = dialerCurrent(); if (a) askCopilot('dlrAiQ', 'dlrAiOut', 'dlrAiBtn', a); },
       audioToggle: el => AudioCtl.toggle(el.dataset.rec),
       seekRec: el => AudioCtl.seekTo(el.dataset.rec, Number(el.dataset.t) || 0),
       applyFollowup: el => applySuggestedFollowup(el.dataset.rec),
@@ -6295,6 +6429,8 @@ ${q}`;
     };
     const CHANGE = {
       opsField: el => saveOpsField(el.dataset.id, el.dataset.field, el.value),
+      admTplKey: el => { admRead(); adm.key = el.value; renderAdmin(); },
+      admTplLang: el => { admRead(); adm.lang = el.value; renderAdmin(); },
       rowStage: el => setApplicantStage(el.dataset.id, el.value, t('viaTable')),
       rowPriority: el => setApplicantPriority(el.dataset.id, el.value),
       cardMove: el => moveToColumn(el.dataset.id, el.value),
@@ -6400,7 +6536,8 @@ ${q}`;
       { key: 'dialer', tab: 'workspaceTabDialer', view: 'dialerWorkspace', badge: 'dialerWorkspaceBadge', icon: '⚡', label: 'wsDialer', textId: 'workspaceTabDialerText', roles: ['call_center', 'admin'] },
       { key: 'admission', tab: 'workspaceTabAdmission', view: 'admissionWorkspace', badge: 'admissionWorkspaceBadge', icon: '✓', label: 'wsAdm', textId: 'workspaceTabAdmissionText', roles: ['admissions', 'admin'] },
       { key: 'pipeline', tab: 'workspaceTabPipeline', view: 'pipelineWorkspace', badge: 'pipelineWorkspaceBadge', icon: '▥', label: 'wsPipe', textId: 'workspaceTabPipelineText', roles: ['call_center', 'admissions', 'admin'] },
-      { key: 'analytics', tab: 'workspaceTabAnalytics', view: 'analyticsWorkspace', badge: 'analyticsWorkspaceBadge', icon: '◔', label: 'wsAnalytics', textId: 'workspaceTabAnalyticsText', roles: ['admin'] }
+      { key: 'analytics', tab: 'workspaceTabAnalytics', view: 'analyticsWorkspace', badge: 'analyticsWorkspaceBadge', icon: '◔', label: 'wsAnalytics', textId: 'workspaceTabAnalyticsText', roles: ['admin'] },
+      { key: 'admin', tab: 'workspaceTabAdmin', view: 'adminWorkspace', badge: 'adminWorkspaceBadge', icon: '⚙', label: 'wsAdmin', textId: 'workspaceTabAdminText', roles: ['admin'] }
     ];
     function buildWorkspaceNavHtml() {
       return `<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white border border-slate-200 p-2 shadow-sm">
@@ -6415,7 +6552,8 @@ ${q}`;
         dialer: isCallCenterRole() ? dialerQueue().length : 0,
         admission: act.filter(a => a.workflow_owner === 'admissions' && !isClosed(a)).length,
         pipeline: act.length,
-        analytics: act.filter(a => slaState(a).level === 2).length
+        analytics: act.filter(a => slaState(a).level === 2).length,
+        admin: getCfg().sources.length
       };
     }
     function renderWorkspaceNavigation() {
@@ -6455,6 +6593,7 @@ ${q}`;
       if (key === 'pipeline') { renderApplicants(); renderSystemInsights(); }
       if (key === 'dialer') renderDialer();
       if (key === 'analytics') renderAnalytics();
+      if (key === 'admin') { adm.draft = null; renderAdmin(); }
       if (!initial) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
@@ -6546,25 +6685,25 @@ ${q}`;
     // Facts come from PTU_KNOWLEDGE_BASE.txt only. Where it says nothing, the card says to confirm, not to claim.
     const BATTLECARDS = {
       en: {
-        tuition_fee: ['Foundation $4,500; BSc Business Data Analytics and Biochemistry & Biotechnology $5,200; Industrial Pharmacy $5,400; MSci Pharmacy $5,800 per year.', 'IELTS 6.5–7.0 gives a 25–50% tuition discount; IELTS 7.5+ with 90%+ GPA gives a 100% merit grant.', 'Ask for their IELTS and school results, then book a callback with the parents.'],
-        no_ielts: ['Foundation accepts IELTS 5.5 (no band below 5.0) or the internal English placement test plus transcript.', 'Direct BSc/MSci needs IELTS 6.0–6.5 plus GCSE or school diploma.', 'Offer to book the placement test now.'],
-        scholarship: ['100% merit grant: IELTS 7.5+ and GCSE/Lyceum GPA 90%+.', '25–50% discount: IELTS 6.5–7.0.', 'Ask for their scores; promise nothing before documents are verified.'],
-        accreditation: ['Do not claim an accreditation or recognition you cannot show in writing.', 'Offer to send the official licence and recognition documents and name the day you will send them.', 'Invite the applicant and parents for a campus visit to check for themselves.'],
-        competitor: ['Never criticise another university; ask what matters most to them.', 'Compare facts: programme, fee per year, scholarship bands, entry route through Foundation.', 'Invite them to a campus visit before they decide.']
+        tuition_fee: ['Tuition fees are not published. Do not quote any amount; admissions confirms the fee.', '2026/27: 30% tuition discount for children of medical and pharmaceutical workers.', 'Offer the PTU scholarship exam: the scholarship covers full tuition.'],
+        no_ielts: ['Without IELTS or CEFR the applicant can take PTU’s internal English exam: ptu.uz/apply-students.', 'Announced for 2026: Life Sciences IELTS 5.5 or CEFR B2; Management and Data Analytics IELTS 5.0.', '2027/28 requirements are not announced yet.'],
+        scholarship: ['PTU scholarship covers full tuition; 60 places were announced for the 2026 intake.', 'It needs the IELTS/CEFR level and a high score on the scholarship exam.', '2027 exam dates are not announced yet. Promise nothing.'],
+        accreditation: ['Degrees are British: De Montfort University and University of Sunderland.', 'PTU says its MSci Pharmacy is the first British-accredited pharmacy degree in the CIS.', 'Created by Presidential Resolution PQ-4574 (28 January 2020).'],
+        competitor: ['Never criticise another university; ask what matters most to them.', 'PTU facts: teaching in English, British degrees, internships at BioPharma City.', 'Give the admissions phone: +998 55 900 05 00.']
       },
       ru: {
-        tuition_fee: ['Foundation $4 500; BSc Business Data Analytics и Biochemistry & Biotechnology $5 200; Industrial Pharmacy $5 400; MSci Pharmacy $5 800 в год.', 'IELTS 6.5–7.0 даёт скидку 25–50%; IELTS 7.5+ и GPA 90%+ дают 100% грант.', 'Уточните IELTS и школьные оценки, назначьте звонок с родителями.'],
-        no_ielts: ['Foundation: IELTS 5.5 (не ниже 5.0 по каждому блоку) или внутренний тест по английскому и транскрипт.', 'Прямое поступление BSc/MSci: IELTS 6.0–6.5 и диплом школы или GCSE.', 'Предложите сразу записаться на тест.'],
-        scholarship: ['100% грант: IELTS 7.5+ и GPA GCSE/лицея 90%+.', 'Скидка 25–50%: IELTS 6.5–7.0.', 'Уточните баллы; ничего не обещайте до проверки документов.'],
-        accreditation: ['Не заявляйте об аккредитации или признании, которые не можете показать документально.', 'Предложите отправить официальную лицензию и документы о признании и назовите день отправки.', 'Пригласите абитуриента и родителей на кампус, чтобы всё проверить лично.'],
-        competitor: ['Не критикуйте другой вуз; спросите, что для них важнее всего.', 'Сравните факты: программа, стоимость в год, скидки, поступление через Foundation.', 'Пригласите на экскурсию по кампусу до принятия решения.']
+        tuition_fee: ['Стоимость обучения не опубликована. Не называйте сумму; её подтверждает приёмная комиссия.', '2026/27: скидка 30% детям медицинских и фармацевтических работников.', 'Предложите экзамен на грант PTU: грант покрывает всё обучение.'],
+        no_ielts: ['Без IELTS или CEFR можно сдать внутренний экзамен PTU по английскому: ptu.uz/apply-students.', 'Объявлено на 2026: Life Sciences — IELTS 5.5 или CEFR B2; менеджмент и аналитика данных — IELTS 5.0.', 'Требования на 2027/28 ещё не объявлены.'],
+        scholarship: ['Грант PTU покрывает всё обучение; на набор 2026 объявляли 60 мест.', 'Нужны уровень IELTS/CEFR и высокий балл на экзамене на грант.', 'Даты экзамена 2027 ещё не объявлены. Ничего не обещайте.'],
+        accreditation: ['Дипломы британские: De Montfort University и University of Sunderland.', 'По данным PTU, их MSci Pharmacy — первый аккредитованный в Британии диплом фармацевта в СНГ.', 'Создан Постановлением Президента ПП-4574 (28 января 2020 г.).'],
+        competitor: ['Не критикуйте другой вуз; спросите, что для них важнее всего.', 'Факты о PTU: обучение на английском, британские дипломы, стажировки в BioPharma City.', 'Дайте телефон приёмной комиссии: +998 55 900 05 00.']
       },
       uz: {
-        tuition_fee: ['Foundation $4 500; BSc Business Data Analytics va Biochemistry & Biotechnology $5 200; Industrial Pharmacy $5 400; MSci Pharmacy $5 800 (yiliga).', 'IELTS 6.5–7.0 — 25–50% chegirma; IELTS 7.5+ va 90%+ GPA — 100% grant.', 'IELTS va maktab baholarini so‘rang, ota-onasi bilan qayta qo‘ng‘iroqni belgilang.'],
-        no_ielts: ['Foundation: IELTS 5.5 (har bir bo‘limda 5.0 dan past emas) yoki ichki ingliz tili testi va transkript.', 'To‘g‘ridan-to‘g‘ri BSc/MSci: IELTS 6.0–6.5 va maktab diplomi yoki GCSE.', 'Testga hoziroq yozilishni taklif qiling.'],
-        scholarship: ['100% grant: IELTS 7.5+ va GCSE/litsey GPA 90%+.', '25–50% chegirma: IELTS 6.5–7.0.', 'Ballarini so‘rang; hujjatlar tekshirilmaguncha hech narsa va’da qilmang.'],
-        accreditation: ['Hujjat bilan ko‘rsata olmaydigan akkreditatsiya yoki tan olinishni aytmang.', 'Rasmiy litsenziya va tan olinish hujjatlarini yuborishni taklif qiling va yuborish kunini ayting.', 'Abituriyent va ota-onasini kampusga taklif qiling, o‘zlari tekshirsin.'],
-        competitor: ['Boshqa universitetni yomonlamang; ular uchun eng muhimi nima ekanini so‘rang.', 'Faktlarni solishtiring: dastur, yillik narx, chegirmalar, Foundation orqali kirish.', 'Qaror qilishdan oldin kampusga taklif qiling.']
+        tuition_fee: ['Kontrakt narxi e’lon qilinmagan. Hech qanday summa aytmang; narxni qabul komissiyasi tasdiqlaydi.', '2026/27: tibbiyot va farmatsevtika xodimlarining farzandlariga 30% chegirma.', 'PTU grant imtihonini taklif qiling: grant o‘qishni to‘liq qoplaydi.'],
+        no_ielts: ['IELTS yoki CEFR bo‘lmasa, PTU ichki ingliz tili imtihonini topshirish mumkin: ptu.uz/apply-students.', '2026 uchun e’lon qilingan: Life Sciences — IELTS 5.5 yoki CEFR B2; menejment va data analytics — IELTS 5.0.', '2027/28 talablari hali e’lon qilinmagan.'],
+        scholarship: ['PTU granti o‘qishni to‘liq qoplaydi; 2026 qabuli uchun 60 o‘rin e’lon qilingan.', 'IELTS/CEFR darajasi va grant imtihonida yuqori ball kerak.', '2027 imtihon sanalari hali e’lon qilinmagan. Va’da bermang.'],
+        accreditation: ['Diplomlar Britaniya diplomlari: De Montfort University va University of Sunderland.', 'PTU ma’lumotiga ko‘ra, MSci Pharmacy MDHdagi birinchi Britaniya akkreditatsiyasiga ega farmatsiya diplomi.', 'Prezidentning PQ-4574-son qarori bilan tashkil etilgan (2020-yil 28-yanvar).'],
+        competitor: ['Boshqa universitetni yomonlamang; ular uchun eng muhimi nima ekanini so‘rang.', 'PTU haqida: ta’lim ingliz tilida, Britaniya diplomlari, BioPharma City’da amaliyot.', 'Qabul komissiyasi telefonini bering: +998 55 900 05 00.']
       }
     };
     const OPS_I18N = {
@@ -6585,7 +6724,9 @@ ${q}`;
     function reviewAiOriginal(r) {
       if (r.ai_original && r.ai_original.fields) return r.ai_original;
       const an = r.analysis || {}, ref = an.applicant_reference || {}, fu = r.extracted_next_followup || {};
-      const fields = { applicant_name: ref.applicant_name, phone_number: ref.phone_number, program: r.detected_program, summary: (r.call_summary || {}).text || r.summary, callback_at: fu.callback_at, follow_up: fu.action };
+      // Nothing spoken? Fall back to what caller ID and Telegram already know.
+      const who = applicantForRec(r), tg = r.telegram || {};
+      const fields = { applicant_name: ref.applicant_name || (who ? fullName(who) : [tg.first_name, tg.last_name].filter(Boolean).join(' ')), phone_number: ref.phone_number || r.matched_phone || tg.phone, program: r.detected_program, education_background: an.education_background, intent: an.student_intent, questions: (an.unanswered_questions || []).join('; '), interaction_quality: r.qa_score == null ? '' : `${r.qa_score}/100`, summary: (r.call_summary || {}).text || r.summary, callback_at: fu.callback_at, follow_up: fu.action };
       return { transcript: (r.ai_original || {}).transcript ?? r.transcript ?? '', fields: Object.fromEntries(Object.entries(fields).filter(([, v]) => v)) };
     }
     function reviewEditedFields(ai, transcript, fields) {
@@ -6761,6 +6902,7 @@ ${q}`;
         if (first) patch.name = first;
         if (rest.length) patch.last_name = rest.join(' ');
         if (fields.program) patch.faculty_type = fields.program;
+        if (fields.education_background) patch.where_study = fields.education_background;
         if (fields.callback_at) patch.callback_date = fields.callback_at;
         if (fields.summary) patch.ai_summary = fields.summary;
         if (!(await patchApplicant(applicant.id, patch, { action: t('rvApprovedEvent'), note: (fields.summary || '').slice(0, 500), extra: { kind: 'ai_call' } }))) throw new Error(t('rvSyncFailed'));
@@ -6849,6 +6991,13 @@ ${q}`;
         rvf_applicant_name: 'Abituriyent ismi', rvf_phone_number: 'Telefon raqami', rvf_program: 'Yo‘nalish', rvf_education_background: 'Ma’lumoti', rvf_admission_status: 'Qabul holati', rvf_intent: 'Niyati', rvf_questions: 'Savol va e’tirozlar', rvf_follow_up: 'Keyingi qadam', rvf_callback_at: 'Qayta qo‘ng‘iroq vaqti', rvf_interaction_quality: 'Suhbat sifati', rvf_summary: 'Xulosa' }
     };
     for (const lang of ['en', 'ru', 'uz']) Object.assign(I18N[lang], REVIEW_I18N[lang]);
+
+    const MESSAGE_I18N = {
+      en: {"mSignedIn": "Signed in as {name}", "mSignOutFailed": "Sign out failed:", "mSignedOut": "You have signed out.", "mAdmissionsOnly": "Contract issuance and final admission decisions belong to the Admissions workspace.", "mLogged": "Logged “{what}” for {name}", "mStageLocked": "This stage is controlled by Admissions. Hand the applicant over to Admissions instead.", "mDupPhone": "This phone number already belongs to “{who}”.\n\nOK = update that applicant\nCancel = create a separate record", "mCallSaved": "Applicant and call log saved.", "mScored": "Priority scored: {score}", "mKbShareFailed": "Settings saved here, but the shared Knowledge Base could not be saved:", "settingsSaved": "Settings and Knowledge Base saved.", "mLocalSaved": "Local settings saved. Only a PTU admin can publish the shared Knowledge Base.", "mDemoReset": "Local demo data reset.", "mHandedOver": "{name} handed over to Admissions.", "mNoEvidence": "Cannot verify: no document or result is recorded in the profile. Upload it first, or mark N/A only when the approved policy permits it.", "mWriteAction": "Write the specific action required from the Call Center.", "mRequestSent": "Request sent to the Call Center.", "mReturned": "Applicant returned to the Call Center with an action request.", "mFinalNoReopen": "This application has a final decision and cannot be reopened here.", "mContractBlocked": "Contract blocked. Resolve document checks:", "mConfirmIntent": "Confirm the student’s intent in the profile before issuing a contract.", "mIssueContractQ": "All checklist items are accepted and the student’s intent is confirmed. Issue the contract?", "mContractIssued": "Contract issued. A follow-up task was assigned to the Call Center.", "mFinalAlready": "This application already has a final decision.", "mAdmitBlocked": "Admission blocked. Recheck:", "mNeedSigned": "Check the signed document, record the contract as Signed, then admit.", "mAdmitQ": "Confirm that the signed contract and any required payment evidence were checked against the source records. Admit this person as a PTU student?", "mAdmitted": "🎓 {name} is recorded as a PTU student.", "mRejectReason": "Enter the documented reason for rejection:", "mRejected": "Application rejected and the reason recorded.", "mTaskDone": "Task completed.", "mNotesSaved": "Admissions review notes saved."},
+      ru: {"mSignedIn": "Вы вошли как {name}", "mSignOutFailed": "Не удалось выйти:", "mSignedOut": "Вы вышли из системы.", "mAdmissionsOnly": "Выдача договора и итоговое решение о зачислении — только в разделе приёмной комиссии.", "mLogged": "Записано «{what}»: {name}", "mStageLocked": "Этим этапом управляет приёмная комиссия. Передайте абитуриента туда.", "mDupPhone": "Этот номер уже принадлежит: «{who}».\n\nОК — обновить эту карточку\nОтмена — создать отдельную запись", "mCallSaved": "Карточка и запись о звонке сохранены.", "mScored": "Оценка приоритета: {score}", "mKbShareFailed": "Настройки сохранены здесь, но общую базу знаний сохранить не удалось:", "settingsSaved": "Настройки и база знаний сохранены.", "mLocalSaved": "Локальные настройки сохранены. Общую базу знаний публикует только администратор PTU.", "mDemoReset": "Демо-данные сброшены.", "mHandedOver": "{name}: передано в приёмную комиссию.", "mNoEvidence": "Нельзя подтвердить: в карточке нет документа или результата. Сначала загрузите его; «не требуется» — только если это разрешают правила.", "mWriteAction": "Напишите, что именно нужно сделать колл-центру.", "mRequestSent": "Запрос отправлен в колл-центр.", "mReturned": "Абитуриент возвращён в колл-центр с заданием.", "mFinalNoReopen": "По заявке принято итоговое решение, здесь её нельзя открыть заново.", "mContractBlocked": "Договор заблокирован. Завершите проверку документов:", "mConfirmIntent": "Перед выдачей договора подтвердите в карточке намерение абитуриента.", "mIssueContractQ": "Все пункты проверены, намерение абитуриента подтверждено. Выдать договор?", "mContractIssued": "Договор выдан. Колл-центру поставлена задача.", "mFinalAlready": "По этой заявке уже принято итоговое решение.", "mAdmitBlocked": "Зачисление заблокировано. Проверьте ещё раз:", "mNeedSigned": "Проверьте подписанный договор, отметьте его как «Signed», затем зачисляйте.", "mAdmitQ": "Подтвердите, что подписанный договор и нужные документы об оплате сверены с оригиналами. Зачислить этого человека в студенты PTU?", "mAdmitted": "🎓 {name} — теперь студент PTU.", "mRejectReason": "Укажите задокументированную причину отказа:", "mRejected": "Заявка отклонена, причина записана.", "mTaskDone": "Задача выполнена.", "mNotesSaved": "Заметки приёмной комиссии сохранены."},
+      uz: {"mSignedIn": "{name} sifatida kirdingiz", "mSignOutFailed": "Chiqib bo‘lmadi:", "mSignedOut": "Tizimdan chiqdingiz.", "mAdmissionsOnly": "Shartnoma berish va yakuniy qabul qarori faqat Qabul bo‘limida bajariladi.", "mLogged": "“{what}” yozildi: {name}", "mStageLocked": "Bu bosqichni Qabul bo‘limi boshqaradi. Abituriyentni o‘sha yerga o‘tkazing.", "mDupPhone": "Bu raqam allaqachon “{who}” ga tegishli.\n\nOK — o‘sha abituriyentni yangilash\nBekor qilish — alohida yozuv yaratish", "mCallSaved": "Abituriyent va qo‘ng‘iroq yozuvi saqlandi.", "mScored": "Ustuvorlik bahosi: {score}", "mKbShareFailed": "Sozlamalar shu yerda saqlandi, lekin umumiy bilimlar bazasi saqlanmadi:", "settingsSaved": "Sozlamalar va bilimlar bazasi saqlandi.", "mLocalSaved": "Mahalliy sozlamalar saqlandi. Umumiy bilimlar bazasini faqat PTU administratori e’lon qiladi.", "mDemoReset": "Demo ma’lumotlar qayta tiklandi.", "mHandedOver": "{name} Qabul bo‘limiga o‘tkazildi.", "mNoEvidence": "Tasdiqlab bo‘lmaydi: profilda hujjat yoki natija yo‘q. Avval uni yuklang; “talab qilinmaydi” faqat qoidalar ruxsat bersa belgilanadi.", "mWriteAction": "Call-markazdan aynan nima talab qilinishini yozing.", "mRequestSent": "So‘rov call-markazga yuborildi.", "mReturned": "Abituriyent topshiriq bilan call-markazga qaytarildi.", "mFinalNoReopen": "Bu ariza bo‘yicha yakuniy qaror qabul qilingan, uni bu yerda qayta ochib bo‘lmaydi.", "mContractBlocked": "Shartnoma bloklangan. Hujjatlar tekshiruvini yakunlang:", "mConfirmIntent": "Shartnoma berishdan oldin profilda abituriyentning niyatini tasdiqlang.", "mIssueContractQ": "Barcha bandlar qabul qilingan va abituriyent niyati tasdiqlangan. Shartnoma berilsinmi?", "mContractIssued": "Shartnoma berildi. Call-markazga vazifa biriktirildi.", "mFinalAlready": "Bu ariza bo‘yicha yakuniy qaror allaqachon bor.", "mAdmitBlocked": "Qabul bloklangan. Qayta tekshiring:", "mNeedSigned": "Imzolangan shartnomani tekshiring, uni “Signed” deb belgilang, keyin qabul qiling.", "mAdmitQ": "Imzolangan shartnoma va zarur to‘lov hujjatlari asl nusxalar bilan solishtirilganini tasdiqlang. Bu shaxs PTU talabasi sifatida qabul qilinsinmi?", "mAdmitted": "🎓 {name} PTU talabasi sifatida qayd etildi.", "mRejectReason": "Rad etishning hujjatlashtirilgan sababini kiriting:", "mRejected": "Ariza rad etildi, sababi yozib qo‘yildi.", "mTaskDone": "Vazifa bajarildi.", "mNotesSaved": "Qabul bo‘limi qaydlari saqlandi."}
+    };
+    for (const lang of ['en', 'ru', 'uz']) Object.assign(I18N[lang], MESSAGE_I18N[lang]);
 
     // local_server.py prints a #token= link; a URL fragment is never sent to the server
     function opsLocalSignIn(cfg) {
@@ -7019,12 +7168,194 @@ ${q}`;
     }
 
     // =========================================================================
+    // UC2-11. ADMIN PORTAL: shared settings, lead sources, source analytics
+    // =========================================================================
+    // Stored names stay English so data is the same in every UI language.
+    const DEFAULT_SOURCES = ['Instagram', 'Telegram', 'Campus visit', 'School visit', 'Phone call', 'Website', 'Friend referral', 'Education fair', 'Walk-in', 'Other'];
+    const DEFAULT_PROGRAMMES = ['International Foundation Year', 'Pre-Foundation', 'MSci Pharmacy', 'BSc Biochemistry', 'BSc Biomedical Science', 'Industrial Pharmacy and Cosmetics', 'Biopharmaceuticals and Biotechnologies', 'Business Management', 'Business Data Analytics'];
+    const SOURCE_ALIASES = [[/instagram|^ig\b/i, 'Instagram'], [/telegram|телеграм/i, 'Telegram'], [/campus|open day/i, 'Campus visit'], [/school (visit|fair)|staff visit/i, 'School visit'], [/phone/i, 'Phone call'], [/web|site|сайт/i, 'Website'], [/friend|referr|do‘st/i, 'Friend referral'], [/fair/i, 'Education fair']];
+
+    function cleanCfg(raw) {
+      const c = raw && typeof raw === 'object' ? raw : {};
+      const sources = (Array.isArray(c.sources) ? c.sources : DEFAULT_SOURCES.map(name => ({ name })))
+        .map(s => ({ name: String((s && s.name) || '').trim().slice(0, 60), spend: Math.max(0, Number(s && s.spend) || 0) })).filter(s => s.name);
+      const programmes = (Array.isArray(c.programmes) ? c.programmes : DEFAULT_PROGRAMMES).map(p => String(p).trim()).filter(Boolean);
+      return { sources, programmes, operators: typeof c.operators === 'string' ? c.operators : null, templates: c.templates && typeof c.templates === 'object' ? c.templates : {}, compact: c.compact !== false };
+    }
+    function getCfg() {
+      let raw = null;
+      try { raw = JSON.parse(localStorage.getItem('unicall_config') || 'null'); } catch (e) { raw = null; }
+      return cleanCfg(raw);
+    }
+    function applyCfg() {
+      const cfg = getCfg();
+      document.documentElement.classList.toggle('compact', cfg.compact);
+      if (cfg.operators !== null) localStorage.setItem('unicall_operators', cfg.operators);
+      const list = document.getElementById('facultySuggestions');
+      if (list) list.innerHTML = cfg.programmes.map(p => `<option value="${escapeHtml(p)}"></option>`).join('');
+      setSourceField(document.getElementById('formSource')?.value || '');
+    }
+    async function loadSharedCfg() {
+      try {
+        let value = null;
+        if (supabaseClient) {
+          const { data } = await supabaseClient.from('app_settings').select('value').eq('key', 'config').maybeSingle();
+          if (data?.value) value = typeof data.value === 'string' ? JSON.parse(data.value) : data.value;
+        } else if (srv.on) {
+          const rows = await srvFetch('/api/settings');
+          value = rows.find(r => r.id === 'config')?.value;
+          const kb = rows.find(r => r.id === 'knowledge_base')?.value;
+          if (kb) localStorage.setItem('unicall_kb', kb);
+        }
+        if (value) localStorage.setItem('unicall_config', JSON.stringify(value));
+      } catch (e) { console.warn('Shared settings unavailable', e.message); }
+      applyCfg();
+    }
+    async function saveCfg(cfg) {
+      const value = cleanCfg(cfg);
+      localStorage.setItem('unicall_config', JSON.stringify(value));
+      applyCfg();
+      try {
+        if (supabaseClient) {
+          const { error } = await supabaseClient.from('app_settings').upsert({ key: 'config', value: JSON.stringify(value) }, { onConflict: 'key' });
+          if (error) throw error;
+        } else if (srv.on) await srvFetch('/api/settings/config', { method: 'PUT', body: JSON.stringify({ id: 'config', value }) });
+        showToast(t('admSaved'), 'success');
+      } catch (e) { showToast(`${t('saveFailed')} ${e.message || e}`, 'error'); }
+      refreshAllViews();
+    }
+
+    function sourceOf(a) {
+      const raw = String(a.know_us || '').trim();
+      if (!raw) return 'Other';
+      const names = getCfg().sources.map(s => s.name);
+      const exact = names.find(n => n.toLowerCase() === raw.toLowerCase());
+      if (exact) return exact;
+      const hit = SOURCE_ALIASES.find(([re]) => re.test(raw));
+      return hit ? hit[1] : 'Other';
+    }
+    function sourceLabel(name) {
+      const i = DEFAULT_SOURCES.indexOf(name);
+      return i < 0 ? name : t('src_' + i);
+    }
+    function sourceOptions(selected, first) {
+      const names = getCfg().sources.map(s => s.name);
+      if (selected && !names.includes(selected)) names.push(selected);
+      return `<option value="">${escapeHtml(first)}</option>` + names.map(n => `<option value="${escapeHtml(n)}" ${n === selected ? 'selected' : ''}>${escapeHtml(sourceLabel(n))}</option>`).join('');
+    }
+    function setSourceField(value) {
+      const el = document.getElementById('formSource');
+      if (el) el.innerHTML = sourceOptions(value, t('srcChoose'));
+    }
+    function fillSourceFilter() {
+      const el = document.getElementById('filterSource');
+      if (el) el.innerHTML = sourceOptions(el.value, t('srcAll'));
+    }
+
+    // ---- analytics by source -------------------------------------------------
+    function sourceStats(list) {
+      const rank = key => PIPELINE_COLUMNS.find(c => c.key === key).rank;
+      const ranks = PIPELINE_COLUMNS.filter(c => c.rank >= 0).map(c => c.rank);
+      const last = Math.max(...ranks);
+      const map = new Map(getCfg().sources.map(s => [s.name, { name: s.name, spend: s.spend, leads: 0, contacted: 0, contract: 0, admitted: 0 }]));
+      for (const a of list) {
+        const name = sourceOf(a);
+        if (!map.has(name)) map.set(name, { name, spend: 0, leads: 0, contacted: 0, contract: 0, admitted: 0 });
+        const row = map.get(name), r = reachedRank(a);
+        row.leads++;
+        if (r >= rank('contacted')) row.contacted++;
+        if (r >= last - 1) row.contract++;
+        if (r >= last) row.admitted++;
+      }
+      return [...map.values()].filter(r => r.leads || r.spend).sort((x, y) => y.leads - x.leads);
+    }
+    function sourceSheetRows(list) {
+      const h = ['leadSource', 'anLeads', 'srcContacted', 'srcContract', 'anEnrolled', 'srcConversion', 'srcSpend', 'srcCpl', 'srcCpa'].map(k => t(k));
+      // Cost figures divide total spend by all-time results, whatever the date range shows.
+      const all = new Map(sourceStats(activeApplicants()).map(r => [r.name, r]));
+      return { h, rows: sourceStats(list).map(r => {
+        const a = all.get(r.name) || r;
+        return [sourceLabel(r.name), r.leads, r.contacted, r.contract, r.admitted, pct(r.leads ? r.admitted / r.leads : null), r.spend || '', r.spend && a.leads ? Math.round(r.spend / a.leads) : '', r.spend && a.admitted ? Math.round(r.spend / a.admitted) : ''];
+      }) };
+    }
+    function renderSourceAnalytics(b) {
+      const view = document.getElementById('analyticsWorkspace');
+      if (!view) return;
+      let box = document.getElementById('anSources');
+      if (!box) {
+        box = document.createElement('section');
+        box.id = 'anSources';
+        box.className = 'bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-4';
+        view.appendChild(box);
+      }
+      const cohort = cohortApplicants(b), { h, rows } = sourceSheetRows(cohort);
+      const table = (head, body) => `<div class="overflow-x-auto"><table class="min-w-full text-xs"><thead class="text-slate-500"><tr>${head.map((x, i) => `<th class="px-2 py-1.5 ${i ? 'text-right' : 'text-left'}">${escapeHtml(x)}</th>`).join('')}</tr></thead><tbody>${body.map(r => `<tr class="border-t border-slate-100">${r.map((x, i) => `<td class="px-2 py-1 tabular-nums ${i ? 'text-right' : 'font-semibold text-slate-800'}">${escapeHtml(String(x))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+      const top = sourceStats(cohort).filter(r => r.leads);
+      const programmes = [...new Set(cohort.map(a => a.faculty_type || '—'))].sort();
+      const matrix = programmes.map(p => [p, ...top.map(s => cohort.filter(a => (a.faculty_type || '—') === p && sourceOf(a) === s.name).length)]);
+      box.innerHTML = `<h3 class="text-sm font-bold text-slate-900">${escapeHtml(t('srcTitle'))}</h3>
+        ${rows.length ? table(h, rows) : `<p class="text-xs text-slate-400">${escapeHtml(t('srcEmpty'))}</p>`}
+        <p class="text-[11px] text-slate-500">${escapeHtml(t('srcCostNote'))}</p>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4"><div class="relative h-56"><canvas id="chSources" role="img" aria-label="${escapeHtml(t('srcTitle'))}"></canvas></div><div class="relative h-56"><canvas id="chSourceTrend" role="img" aria-label="${escapeHtml(t('srcTrend'))}"></canvas></div></div>
+        <h4 class="text-xs font-bold text-slate-800">${escapeHtml(t('srcByProgramme'))}</h4>${table([t('fieldFaculty'), ...top.map(s => sourceLabel(s.name))], matrix)}`;
+      const colors = Object.values(CHART_COLORS);
+      upsertChart('chSources', { type: 'bar', data: { labels: top.map(r => sourceLabel(r.name)), datasets: [{ label: t('anLeads'), data: top.map(r => r.leads), backgroundColor: CHART_COLORS.blue }, { label: t('anEnrolled'), data: top.map(r => r.admitted), backgroundColor: CHART_COLORS.emerald }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
+      const week = 7 * 86400000, start = Date.now() - 8 * week;
+      const weekly = top.slice(0, 6).map((s, i) => ({ label: sourceLabel(s.name), backgroundColor: colors[i % colors.length], data: Array.from({ length: 8 }, (_, w) => activeApplicants().filter(a => sourceOf(a) === s.name && createdMs(a) >= start + w * week && createdMs(a) < start + (w + 1) * week).length) }));
+      upsertChart('chSourceTrend', { type: 'bar', data: { labels: Array.from({ length: 8 }, (_, w) => new Date(start + w * week).toLocaleDateString(undefined, { day: '2-digit', month: '2-digit' })), datasets: weekly.length ? weekly : [{ data: [] }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: t('srcTrend') } }, scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } } } });
+    }
+
+    // ---- admin portal ----------------------------------------------------------
+    const adm = { draft: null, key: 'intro', lang: 'uz' };
+    function admRead() {
+      const box = document.getElementById('adminWorkspace');
+      if (!adm.draft || !box.querySelector('#admTpl')) return;
+      adm.draft.sources = [...box.querySelectorAll('[data-src-row]')].map(row => ({ name: row.querySelector('[data-k="name"]').value, spend: row.querySelector('[data-k="spend"]').value }));
+      adm.draft.programmes = box.querySelector('#admProgrammes').value.split('\n');
+      adm.draft.operators = box.querySelector('#admOperators').value.trim();
+      adm.draft.compact = box.querySelector('#admCompact').checked;
+      const text = box.querySelector('#admTpl').value.trim();
+      const set = { ...(adm.draft.templates[adm.key] || {}) };
+      if (text && text !== OUTREACH_TEMPLATES[adm.key][adm.lang]) set[adm.lang] = text; else delete set[adm.lang];
+      adm.draft.templates = { ...adm.draft.templates, [adm.key]: set };
+    }
+    function renderAdmin() {
+      const box = document.getElementById('adminWorkspace');
+      if (!box) return;
+      if (!adm.draft) { adm.draft = getCfg(); adm.draft.operators = localStorage.getItem('unicall_operators') || ''; }
+      const d = adm.draft, input = 'px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white';
+      const card = (title, body) => `<section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2"><h3 class="text-sm font-bold text-slate-900">${escapeHtml(t(title))}</h3>${body}</section>`;
+      const btn = (act, label, cls = 'border border-slate-300 hover:bg-slate-50') => `<button type="button" data-act="${act}" class="px-3 py-1.5 rounded-lg text-xs font-semibold ${cls}">${escapeHtml(t(label))}</button>`;
+      const where = supabaseClient ? 'admWhereCloud' : srv.on ? 'admWhereServer' : 'admWhereBrowser';
+      box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-slate-500">${escapeHtml(t(where))}</p>${btn('admSave', 'admSave', 'bg-blue-700 text-white')}</div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        ${card('leadSource', `<div class="grid grid-cols-[1fr_8rem_auto] gap-2 text-[11px] text-slate-500"><span>${escapeHtml(t('admName'))}</span><span>${escapeHtml(t('srcSpend'))}</span><span></span></div>` + d.sources.map((s, i) => `<div data-src-row class="grid grid-cols-[1fr_8rem_auto] gap-2"><input data-k="name" class="${input}" value="${escapeHtml(s.name)}" aria-label="${escapeHtml(t('admName'))}"><input data-k="spend" type="number" min="0" class="${input}" value="${escapeHtml(String(s.spend || ''))}" aria-label="${escapeHtml(t('srcSpend'))}"><button type="button" data-act="admRemoveSource" data-i="${i}" class="px-2 text-rose-600" aria-label="${escapeHtml(t('admRemove'))}">✕</button></div>`).join('') + btn('admAddSource', 'admAdd'))}
+        <div class="space-y-4">
+        ${card('admProgrammes', `<textarea id="admProgrammes" rows="9" class="${input} w-full" aria-label="${escapeHtml(t('admProgrammes'))}">${escapeHtml(d.programmes.join('\n'))}</textarea>`)}
+        ${card('operatorsLabel', `<input id="admOperators" class="${input} w-full" value="${escapeHtml(d.operators || '')}" aria-label="${escapeHtml(t('operatorsLabel'))}">`)}
+        </div>
+        ${card('admMessages', `<div class="flex gap-2"><select data-act="admTplKey" class="${input}" aria-label="${escapeHtml(t('admMessages'))}">${Object.keys(OUTREACH_TEMPLATES).map(k => `<option value="${k}" ${k === adm.key ? 'selected' : ''}>${escapeHtml(t('tpl_' + k))}</option>`).join('')}</select><select data-act="admTplLang" class="${input}" aria-label="Language">${['uz', 'ru', 'en'].map(l => `<option value="${l}" ${l === adm.lang ? 'selected' : ''}>${l.toUpperCase()}</option>`).join('')}</select></div><textarea id="admTpl" rows="7" class="${input} w-full" aria-label="${escapeHtml(t('admMessages'))}">${escapeHtml(d.templates[adm.key]?.[adm.lang] || OUTREACH_TEMPLATES[adm.key][adm.lang])}</textarea><p class="text-[11px] text-slate-500">{{full_name}} {{operator_name}} {{program}} {{docs}} {{deadline}}</p>`)}
+        ${card('admTools', `<label class="flex items-center gap-2 text-xs"><input type="checkbox" id="admCompact" ${d.compact ? 'checked' : ''}> ${escapeHtml(t('admCompact'))}</label><div class="flex flex-wrap gap-2">${btn('admKb', 'admKb')}${btn('openImport', 'admImport')}${btn('openMerge', 'admMerge')}${btn('exportWorkbook', 'admExport')}</div><p class="text-[11px] text-slate-500">${escapeHtml(t('admAccounts'))}</p>`)}
+        </div>`;
+    }
+
+    const ADMIN_I18N = {
+      en: { slaDueIn: '⏱ in {time}', slaOverdueBy: '⏱ late {time}', slaNowDue: 'Call now: {name} is due', recAnalysing: 'Analysing… you can listen now', recFailed: 'Analysis failed', wsAdmin: 'Admin', leadSource: 'Lead source', srcChoose: 'Choose source', srcAll: 'All sources', srcTitle: 'Lead sources', srcContacted: 'Contacted', srcContract: 'Contract', srcConversion: 'Conversion', srcSpend: 'Total spend', srcCpl: 'Cost per lead', srcCpa: 'Cost per admission', srcCostNote: 'Cost figures use total spend and all-time results.', srcTrend: 'New leads per week', srcByProgramme: 'Programme by source', srcEmpty: 'No leads in this period.', src_0: 'Instagram', src_1: 'Telegram', src_2: 'Campus visit', src_3: 'Staff visit to school', src_4: 'Phone call', src_5: 'Website', src_6: 'Friend referral', src_7: 'Education fair', src_8: 'Walk-in', src_9: 'Other', admSave: 'Save settings', admSaved: 'Settings saved.', admName: 'Name', admAdd: 'Add source', admRemove: 'Remove', admProgrammes: 'Programmes (one per line)', admMessages: 'Message templates', admTools: 'Screen and data', admCompact: 'Compact screen', admKb: 'Knowledge base and connections', admImport: 'Import Excel', admMerge: 'Merge duplicates', admExport: 'Export report', admAccounts: 'Staff accounts and roles are managed in Supabase.', admWhereCloud: 'Saved for all staff.', admWhereServer: 'Saved on the local server for everyone using it.', admWhereBrowser: 'Demo mode: saved in this browser only.' },
+      ru: { slaDueIn: '⏱ через {time}', slaOverdueBy: '⏱ опоздание {time}', slaNowDue: 'Пора звонить: {name}', recAnalysing: 'Идёт анализ… уже можно слушать', recFailed: 'Анализ не удался', wsAdmin: 'Админ', leadSource: 'Источник заявки', srcChoose: 'Выберите источник', srcAll: 'Все источники', srcTitle: 'Источники заявок', srcContacted: 'Связались', srcContract: 'Контракт', srcConversion: 'Конверсия', srcSpend: 'Всего расходов', srcCpl: 'Цена заявки', srcCpa: 'Цена зачисления', srcCostNote: 'Стоимость считается по всем расходам и результатам за всё время.', srcTrend: 'Новые заявки по неделям', srcByProgramme: 'Программы по источникам', srcEmpty: 'За этот период заявок нет.', src_0: 'Instagram', src_1: 'Telegram', src_2: 'Визит в кампус', src_3: 'Визит сотрудников в школу', src_4: 'Телефонный звонок', src_5: 'Сайт', src_6: 'Рекомендация друга', src_7: 'Образовательная ярмарка', src_8: 'Пришёл сам', src_9: 'Другое', admSave: 'Сохранить настройки', admSaved: 'Настройки сохранены.', admName: 'Название', admAdd: 'Добавить источник', admRemove: 'Удалить', admProgrammes: 'Программы (по одной в строке)', admMessages: 'Шаблоны сообщений', admTools: 'Экран и данные', admCompact: 'Компактный экран', admKb: 'База знаний и подключения', admImport: 'Импорт Excel', admMerge: 'Объединить дубликаты', admExport: 'Экспорт отчёта', admAccounts: 'Учётные записи и роли сотрудников настраиваются в Supabase.', admWhereCloud: 'Сохраняется для всех сотрудников.', admWhereServer: 'Сохраняется на локальном сервере для всех пользователей.', admWhereBrowser: 'Демо-режим: сохраняется только в этом браузере.' },
+      uz: { slaDueIn: '⏱ {time} qoldi', slaOverdueBy: '⏱ {time} kechikdi', slaNowDue: 'Hozir qo‘ng‘iroq qiling: {name}', recAnalysing: 'Tahlil qilinmoqda… hozir tinglash mumkin', recFailed: 'Tahlil bajarilmadi', wsAdmin: 'Admin', leadSource: 'Murojaat manbasi', srcChoose: 'Manbani tanlang', srcAll: 'Barcha manbalar', srcTitle: 'Murojaat manbalari', srcContacted: 'Bog‘lanildi', srcContract: 'Shartnoma', srcConversion: 'Konversiya', srcSpend: 'Jami xarajat', srcCpl: 'Bir murojaat narxi', srcCpa: 'Bir qabul narxi', srcCostNote: 'Narxlar jami xarajat va butun davr natijalari bo‘yicha hisoblanadi.', srcTrend: 'Haftalik yangi murojaatlar', srcByProgramme: 'Manba bo‘yicha yo‘nalishlar', srcEmpty: 'Bu davrda murojaat yo‘q.', src_0: 'Instagram', src_1: 'Telegram', src_2: 'Kampusga tashrif', src_3: 'Xodimlarning maktabga tashrifi', src_4: 'Telefon qo‘ng‘irog‘i', src_5: 'Veb-sayt', src_6: 'Do‘st tavsiyasi', src_7: 'Ta’lim yarmarkasi', src_8: 'O‘zi kelgan', src_9: 'Boshqa', admSave: 'Sozlamalarni saqlash', admSaved: 'Sozlamalar saqlandi.', admName: 'Nomi', admAdd: 'Manba qo‘shish', admRemove: 'O‘chirish', admProgrammes: 'Yo‘nalishlar (har qatorda bittadan)', admMessages: 'Xabar shablonlari', admTools: 'Ekran va ma’lumotlar', admCompact: 'Ixcham ekran', admKb: 'Bilimlar bazasi va ulanishlar', admImport: 'Excel import', admMerge: 'Takrorlarni birlashtirish', admExport: 'Hisobotni eksport qilish', admAccounts: 'Xodim hisoblari va rollari Supabase’da boshqariladi.', admWhereCloud: 'Barcha xodimlar uchun saqlanadi.', admWhereServer: 'Lokal serverda, undan foydalanadigan hamma uchun saqlanadi.', admWhereBrowser: 'Demo rejim: faqat shu brauzerda saqlanadi.' }
+    };
+    for (const lang of ['en', 'ru', 'uz']) Object.assign(I18N[lang], ADMIN_I18N[lang]);
+
+    // =========================================================================
     // 13. BOOTSTRAP APPLICATION
     // =========================================================================
     window.addEventListener('DOMContentLoaded', async () => {
       setLanguage(currentLang);
       setupWorkspaceShell();
+      new ResizeObserver(([e]) => document.documentElement.style.setProperty('--hdr', e.target.offsetHeight + 'px')).observe(document.querySelector('body > header'));
+      document.querySelector('main').insertAdjacentHTML('beforeend', '<section id="adminWorkspace" class="workspace-view hidden space-y-4"></section>');
       uc2Init();
+      applyCfg();
       await initDataLayer();
       refreshAllViews();
       refreshIcons();

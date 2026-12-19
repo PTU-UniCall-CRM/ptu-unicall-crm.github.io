@@ -1,4 +1,4 @@
-// Server-side Gemini text calls for the copilot and follow-up drafts. The key never reaches the browser.
+// Copilot and follow-up drafts in cloud mode, answered by the RTX PC (rtx_server/). The token never reaches the browser.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const cors = {
@@ -18,14 +18,11 @@ Deno.serve(async (req) => {
   if (staff !== true) return reply(403, { error: 'Staff sign-in required' });
   const { prompt } = await req.json().catch(() => ({}));
   if (typeof prompt !== 'string' || !prompt || prompt.length > 40000) return reply(400, { error: 'Invalid prompt' });
-  const model = Deno.env.get('GEMINI_MODEL') ?? 'gemini-3.5-flash-lite';
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+  const res = await fetch(`${Deno.env.get('REMOTE_AI_URL')}/chat`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': Deno.env.get('GEMINI_API_KEY') ?? '' },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2 } }),
-  });
-  if (!res.ok) return reply(502, { error: `AI service returned ${res.status}` });
-  const data = await res.json();
-  const text = (data?.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('').trim();
-  return reply(200, { text });
+    headers: { 'Content-Type': 'application/json', 'X-API-Token': Deno.env.get('REMOTE_AI_TOKEN') ?? '' },
+    body: JSON.stringify({ message: prompt }),
+  }).catch(() => null);
+  if (!res?.ok) return reply(502, { error: `AI service returned ${res?.status ?? 'no answer'}` });
+  return reply(200, { text: (await res.json()).reply });
 });

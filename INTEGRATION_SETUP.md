@@ -1,13 +1,21 @@
 # Local setup
 
-Records are stored in `local_srm.db` on this PC. **Exception:** call analysis sends the audio to Google Gemini, and the
-in-app AI copilot sends what you ask it. Use a paid API project (free-tier data may be used by Google to improve its
-products) and get PTU approval and caller consent before recording.
+Records are stored in `local_srm.db` on this PC. Call analysis, live coaching and the in-app AI copilot run on the RTX 5070
+PC over your private Tailscale network (`remote_ai_client.py`); nothing goes to a cloud AI. Get PTU approval and caller consent
+before recording.
+
+## 0. The RTX 5070 PC (once)
+1. Copy the `rtx_server` folder to that PC and run in it:
+   `powershell -ExecutionPolicy Bypass -File setup_rtx.ps1 -Token <secret>`. It ends with **READY** and starts at every sign-in.
+2. On this PC install `ffmpeg` (on PATH) and set `REMOTE_AI_URL=http://<its Tailscale IP>:8000` and `REMOTE_AI_TOKEN=<secret>` in `.env`.
+- Uzbek calls use the Uzbek Whisper model, Russian and English calls the general one; the language is detected per call.
+- If the RTX PC is off, calls stay in `INCOMING_DIR` and are analysed when it is back.
+- The Knowledge Base saved in the app's Settings is also used for call analysis; `PTU_KNOWLEDGE_BASE.txt` is the fallback.
 
 ## 1. Install and start the server
 1. Install Python 3.10+ (tick **Add to PATH** and keep the **py launcher**).
 2. Double-click `install_agent.bat`. It creates `.venv` and `.env`.
-3. Edit `.env`: set `GEMINI_API_KEY`, `OPERATOR_NAME`, and keep `LOCAL_SRM=true`.
+3. Edit `.env`: set `REMOTE_AI_URL`, `REMOTE_AI_TOKEN`, `OPERATOR_NAME`, and keep `LOCAL_SRM=true`.
 4. In this folder run `.venv\Scripts\python.exe local_server.py`. The first run prints a `LOCAL_API_TOKEN=...` line:
    paste it into `.env` and run it again.
 5. Open the `http://127.0.0.1:8000/#token=...` link the server prints (not the GitHub Pages address; some browsers
@@ -30,8 +38,9 @@ The token gives full access to every record. The role restrictions of the Supaba
 
 **VB-Cable, for Telegram Desktop and Phone Link calls:** install VB-CABLE and set `VBCABLE_DEVICE=CABLE Output` (use
 the name, not a number: numbers move between reboots and may point at your microphone). Play the call app's sound into
-the cable. It must carry **both voices** (mix your microphone in with VoiceMeeter), otherwise the operator cannot be
-heard. Set only the Telegram / Phone Link apps to use the cable, so MicroSIP stays the one recorder for SIP calls;
+the cable. Both voices must be recorded: either mix your microphone into the cable, or (simpler)
+set `MIC_DEVICE` to your microphone name: the bridge then mixes it in by the bridge, and only call-app sound
+starts a recording, so room talk is never recorded on its own. Set only the Telegram / Phone Link apps to use the cable, so MicroSIP stays the one recorder for SIP calls;
 while a SIP call is active the bridge does not record the cable. Audio is written to disk as it arrives, and an
 interrupted recording is finished on the next start.
 
@@ -84,7 +93,7 @@ Cloud processing and staff access are described in `docs/CLOUD.md`.
 ## 5. Recordings do not appear?
 - The shift must be running (`python shift.py status`): a file is handled only after it is 20 s unchanged.
 - The app must show *Local Server · Live*, not *Local Demo Mode*.
-- Check `LOG_DIR\recording_agent.jsonl` and the `FAILED_DIR` folder. A Gemini `503` is retried automatically.
+- Check `LOG_DIR\recording_agent.jsonl` and the `FAILED_DIR` folder. If the RTX PC is unreachable the call is retried automatically.
 - Put the caller's number in the file name (`call_998901234567.wav`) to link it even if nobody says it.
   A number heard in the call also creates the applicant: check it, speech recognition can be wrong.
 
@@ -99,7 +108,7 @@ Cloud processing and staff access are described in `docs/CLOUD.md`.
 
 ## 7. Live in-call coaching
 With `VBCABLE_DEVICE` set, the bridge sends 6-second chunks to the local server while you talk, and the battlecard panel
-opens the matching card. Each chunk is sent to Gemini. MicroSIP's own recording gives no live audio, only the report.
+opens the matching card. Each chunk goes to the RTX PC. MicroSIP's own recording gives no live audio, only the report.
 
 ## Backup
 Stop both programs and copy `local_srm.db` to an encrypted drive. It is not encrypted itself: turn on BitLocker.

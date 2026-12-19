@@ -1,5 +1,5 @@
 """Self-check for recording_agent.py: python -m unittest test_recording_agent -v
-Uses temporary folders only; no network, no Gemini, no Supabase."""
+Uses temporary folders only; no network, no AI, no Supabase."""
 
 import os
 import tempfile
@@ -7,6 +7,7 @@ import time
 import unittest
 from datetime import datetime, timezone
 from pathlib import Path
+from unittest import mock
 
 _TMP = tempfile.mkdtemp(prefix="ptu_agent_test_")
 for _name in ("INCOMING_DIR", "PROCESSED_DIR", "ARCHIVE_DIR", "FAILED_DIR", "LOG_DIR"):
@@ -18,6 +19,42 @@ os.environ["STABLE_SECONDS"] = "0"
 os.environ["RETRY_BASE_SECONDS"] = "1"
 
 import recording_agent as agent  # noqa: E402  (env must be set first)
+
+
+class LocalAnalysisTests(unittest.TestCase):
+    RECORDED = datetime(2026, 5, 1, 7, 0, tzinfo=timezone.utc)
+
+    def analyse(self, texts, phone=""):
+        prompts = []
+
+        def chat(message, knowledge_base="", json_schema=None, max_tokens=None):
+            prompts.append(message)
+            if "speakers" in json_schema["properties"]:
+                return {"speakers": ["Operator"] * json_schema["properties"]["speakers"]["minItems"]}
+            return {"applicant_reference": {"applicant_code": "null", "applicant_name": "Madina", "phone_number": phone}, "qa_score": {"trust_events": []}}
+
+        heard = {"text": " ".join(texts), "language": "ru", "segments": [{"start": i, "end": i + 1, "text": x} for i, x in enumerate(texts)]}
+        with mock.patch.object(agent.remote_ai_client, "transcribe", return_value=heard), mock.patch.object(agent.remote_ai_client, "chat", side_effect=chat):
+            return agent.local_analyse(Path("call.wav"), "PTU: +998 55 900 05 00", self.RECORDED), prompts
+
+    def test_only_a_spoken_phone_number_is_kept(self):
+        self.assertEqual(self.analyse(["Мой номер 97 123 45 67"], "+998971234567")[0]["applicant_reference"]["phone_number"], "+998971234567")
+        result = self.analyse(["Здравствуйте"], "+998 55 900 05 00")[0]  # copied from the knowledge base
+        self.assertEqual(result["applicant_reference"], {"applicant_code": "", "applicant_name": "Madina", "phone_number": ""})
+
+    def test_long_call_keeps_every_segment_and_limits_the_prompt(self):
+        result, prompts = self.analyse(["слово " * 20] * 130)
+        self.assertEqual((len(result["transcript_segments"]), len(prompts)), (130, 4))  # 3 speaker batches + the report
+        self.assertTrue(all(s["speaker"] == "Operator" for s in result["transcript_segments"]))
+        self.assertLess(len(prompts[-1]), 13000)
+
+    def test_old_server_makes_calls_wait(self):
+        with mock.patch.object(agent.remote_ai_client, "transcribe", return_value={"text": "Yalvoniyu vunitsitet"}):
+            with self.assertRaises(agent.ServerOutdated):
+                agent.local_analyse(Path("call.wav"), "", self.RECORDED)
+
+    def test_silence_is_not_sent_to_the_language_model(self):
+        self.assertEqual(self.analyse([]), ({}, []))
 
 
 class NormalizeAnalysisTests(unittest.TestCase):

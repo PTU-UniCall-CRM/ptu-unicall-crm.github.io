@@ -98,7 +98,7 @@ const { open } = require('./lib');
   await page.waitForFunction(() => findRec('cloud-1').review_status === 'edited');
   const sent = await page.evaluate(() => __calls.filter(c => c[0] === 'rpc')[0]);
   assert.deepStrictEqual([sent[1], sent[2].p_version, sent[2].p_fields.program, sent[2].p_action], ['save_review', 3, 'Pharmacy', 'draft']);
-  assert.strictEqual(await page.evaluate(() => callGeminiFlash('hi')), 'server answer');
+  assert.strictEqual(await page.evaluate(() => callAi('hi')), 'server answer');
   await page.evaluate(() => { supabaseClient = null; });
 
   const missing = await page.evaluate(() => [...__missing]);

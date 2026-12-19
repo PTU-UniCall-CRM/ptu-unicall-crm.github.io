@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import contextlib
 import os
 import subprocess
 import sys
@@ -105,10 +106,15 @@ def find_device(sounddevice, wanted: str) -> int:
     raise ValueError(f"No input device matching '{wanted}'. Run: microsip_bridge.py devices")
 
 
+def mix(a: bytes, b: bytes) -> bytes:
+    """Add two equally long int16 streams, clipping at full scale."""
+    return array("h", (max(-32768, min(32767, x + y)) for x, y in zip(array("h", a), array("h", b)))).tobytes()
+
+
 class Capture:
     """One voice-activated WAV at a time, written to disk as it arrives: a crash keeps what was heard."""
 
-    SILENCE_SECONDS = 5.0   # finalize after this much silence
+    SILENCE_SECONDS = 10.0  # finalize after this much silence: ringing and pauses stay in one call
     MAX_SECONDS = 3600      # 16 kHz stereo is about 230 MB an hour; the bucket accepts 250 MB per file
     MIN_SECONDS = 3.0       # ignore notification chimes
 
@@ -118,7 +124,8 @@ class Capture:
         self.frames = 0
         self.silent = 0.0
 
-    def feed(self, raw: bytes, phone: str = "") -> None:
+    def feed(self, raw: bytes, phone: str = "", mic: bytes = b"") -> None:
+        """raw (the cable) starts and ends a recording; the microphone is only mixed into it."""
         seconds = len(raw) / (2 * self.channels * self.rate)
         loud = rms(raw) > self.threshold
         if self.out is None:
@@ -134,7 +141,7 @@ class Capture:
             self.out.setframerate(self.rate)
             self.frames, self.silent = 0, 0.0
             agent.log.info("VB-Cable audio detected: recording call...")
-        self.out.writeframes(raw)  # also rewrites the header, so the partial file is always playable
+        self.out.writeframes(mix(raw, mic) if mic else raw)  # also rewrites the header, so the partial file is always playable
         self.file.flush()
         self.frames += len(raw) // (2 * self.channels)
         self.silent = 0.0 if loud else self.silent + seconds
@@ -193,6 +200,16 @@ def sip_call_active() -> bool:
     return _microsip[1]
 
 
+def open_mic(sounddevice, name: str, rate: int, channels: int):
+    """A missing microphone must not stop the recording: the caller's side is still captured."""
+    if name:
+        try:
+            return sounddevice.RawInputStream(samplerate=rate, channels=channels, dtype="int16", device=find_device(sounddevice, name))
+        except Exception as exc:  # noqa: BLE001 - unplugged, renamed or refused by the driver
+            agent.log.error("Microphone '%s' unavailable, only the caller is recorded: %s", name, exc)
+    return contextlib.nullcontext()
+
+
 def record_vbcable(device: str, stop: threading.Event) -> None:
     """Record the cable whenever call audio starts, except during a SIP call (MicroSIP records those itself)."""
     import sounddevice
@@ -210,9 +227,11 @@ def record_vbcable(device: str, stop: threading.Event) -> None:
             capture = Capture(agent.INCOMING, rate, channels, threshold)
             live: list[bytes] = []
             skipping = False
-            with sounddevice.RawInputStream(samplerate=rate, channels=channels, dtype="int16", device=index) as stream:
+            mic_context = open_mic(sounddevice, os.getenv("MIC_DEVICE", "").strip(), rate, channels)
+            with sounddevice.RawInputStream(samplerate=rate, channels=channels, dtype="int16", device=index) as stream, mic_context as mic_stream:
                 while not stop.is_set():
                     raw = bytes(stream.read(chunk)[0])
+                    mic = bytes(mic_stream.read(chunk)[0]) if mic_stream else b""
                     if sip_call_active():
                         if not skipping:
                             agent.log.info("SIP call in progress: MicroSIP records it, the cable is ignored.")
@@ -220,7 +239,7 @@ def record_vbcable(device: str, stop: threading.Event) -> None:
                         capture.close()
                         continue
                     skipping = False
-                    capture.feed(raw)
+                    capture.feed(raw, mic=mic)
                     live = live + [raw] if capture.out else []
                     if len(live) * chunk >= CHUNK_SECONDS * rate:
                         threading.Thread(target=send_live_chunk, args=(b"".join(live), rate, "", channels), daemon=True).start()

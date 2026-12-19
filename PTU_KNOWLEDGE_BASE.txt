@@ -1,29 +1,67 @@
-OFFICIAL UNIVERSITY KNOWLEDGE BASE — REVIEW BEFORE PRODUCTION USE
+PTU ADMISSIONS KNOWLEDGE BASE (public sources, checked 2026-12-08: t.me/ptuuz, lex.uz, dmu.ac.uk, sunderland.ac.uk, kun.uz, yuz.uz)
+Never state anything that is not written here. Hand unknown questions to admissions.
 
-This starter file repeats the policy text present in the uploaded UniCall prototype. The PTU owner must verify and maintain it before the AI uses it to judge information accuracy.
+## About PTU
+- Name: Pharmaceutical Technical University (PTU). Uzbek: Farmatsevtika texnik universiteti. Russian: Фармацевтический технический университет.
+- A state international university, part of the Tashkent Pharma Park / BioPharma City pharmaceutical cluster in Tashkent, under the Medical and Pharmaceutical Industry Development Agency.
+- Created by Presidential Resolution PQ-4574 (28 January 2020, Tashkent Pharma Park); Cabinet of Ministers Resolution No. 263 (17 May 2022) organised its work. First teaching year 2024/25. Officially opened by President Shavkat Mirziyoyev in February 2025.
+- A new campus is under construction; the move is announced as "soon" (October 2026). To be confirmed by admissions: date.
+- Since 2026/27 PTU works with the Abu Ali ibn Sino specialised school (Presidential Decree PF-35, 5 March 2026).
+- All teaching is in English, to British standards, with international faculty.
+- Partner universities: De Montfort University (DMU, UK), University of Sunderland (UK), Yonsei University (Korea); Technical University of Munich (TUM, Germany) for future programmes. Graduates receive internationally recognised British university degrees.
+- PTU says its MSci Pharmacy is the first British-accredited pharmacy degree in the CIS region.
+- Internships at BioPharma City, the largest pharma cluster in the CIS; dual education (students also work at pharma companies, e.g. Dentafill Plus); PTU advertises 100% job placement after graduation; a master's in the UK is possible.
+- Student life: Student Union, sports championships, olympiads (chemistry, Zakovat), startup competitions, Korean Language & Culture Corner, PTU Podcast, guest lectures, campus tours for school groups.
+- Rector: Dr Abdumalik Djumanov.
 
-Tuition Fee (TUITION_FEE):
-- International Foundation Year: $4,500/year
-- BSc Business Data Analytics: $5,200/year
-- Biochemistry & Biotechnology: $5,200/year
-- BSc Industrial Pharmacy: $5,400/year
-- MSci Pharmacy: $5,800/year
+## Contacts
+- Admissions phone: +998 55 900 05 00 (other numbers used by admissions: +998 99 950 80 80, +998 95 833 81 81)
+- Email: info@pharmatechuni.uz
+- Website: https://ptu.uz  (study info: ptu.uz/study)
+- Apply online: https://ptu.uz/apply-students
+- Telegram channel: t.me/ptuuz   Telegram bot for questions: @ptuuz_bot
+- Instagram and Facebook: pharmatechuni
+- Office hours: Monday to Saturday, 08:30 to 17:00, Sunday closed (from a directory listing; To be confirmed by admissions: confirm)
 
-Scholarships & Discounts:
-- 100% Merit Grant: IELTS 7.5+ and GCSE/Lyceum GPA 90%+
-- 25%-50% Tuition Discount: IELTS 6.5 - 7.0
+## Programmes (bachelor, taught in English)
+- Life Sciences: Pharmacy (MSci Pharmacy), Biochemistry (BSc Hons), Biomedical Science (BSc Hons), Industrial Pharmacy and Cosmetics, Biopharmaceuticals and Biotechnologies.
+- Business: Business Management, Business Data Analytics.
+- MSci Pharmacy: a De Montfort University (DMU) degree (British master's level). Students first complete DMU's International First Year in Sciences at PTU. First MSci students started September 2025; the third intake started in 2026.
+- Business Management (BA) and Data Analytics (BSc): with DMU, after the International First Year in Business and Computing (started September 2025).
+- Life Sciences degrees are also offered with the University of Sunderland (UK degree).
+- New from 2027/2028 with Yonsei University: BSc Biopharmaceutical Science & Biotechnology and BSc Pharmaceutical Chemistry.
+- Planned with TUM (Germany), in accreditation, start date not announced: BSc Bioinformatics and BSc Biomedical Engineering.
+- 2027/2028 intake areas: Pharmacy & Life Sciences, Biotechnology, Business & Data. Dates, entry requirements and application details for 2027/2028 will be announced on ptu.uz and t.me/ptuuz.
+- To be confirmed by admissions: exact duration of each programme and which partner awards each Life Sciences degree.
 
-Entry Requirements:
-- Foundation: IELTS 5.5 (minimum 5.0 in each band) or internal English placement test + Transcript.
-- Direct BSc/MSci: IELTS 6.0-6.5 + GCSE/School Diploma.
+## Entry requirements (latest announced, 2026 intake)
+- School certificate (attestat), or academic lyceum / college diploma.
+- English for Life Sciences programmes: IELTS 5.5 or CEFR B2 (55).
+- English for Management and Data Analytics: IELTS 5.0 or CEFR (48).
+- No IELTS or CEFR certificate: you can take PTU's internal English exam (held at Tashkent Pharma Park; register at ptu.uz/apply-students).
+- Applicants with IELTS 5.0 or CEFR 48 were exempt from the entrance exam (2025 announcement). In August 2026 PTU posted that with CEFR B1 or IELTS 5.0 you can begin your studies at PTU (admissions confirms the route for each programme).
+- 2026 intake: entrance exams ran through the summer (last ones 25 August and 3 September 2026). Transfers from other universities were accepted until 20 September 2026.
+- Requirements for 2027/2028 are not announced yet.
 
-Required Documents:
-- Passport copy (PDF/JPG), 3x4 Photo, IELTS Certificate, GCSE/Transcript.
+## Scholarships, grants and discounts
+- PTU scholarship: fully covers tuition for all programmes. Open to school, academic lyceum and college graduates. Needs the IELTS/CEFR level above plus a high score on the scholarship exam. 60 scholarship places were announced (2025 and 2026 intakes).
+- The scholarship is funded by the Medical and Pharmaceutical Industry Development Agency.
+- 2026 scholarship exam: 14 June 2026, application deadline 13 June 2026, held in Tashkent (BioPharma City), Fergana, Urgench, Termiz and Jizzakh. Bring a passport or driving licence and your Application ID. (2025: exams 24 to 26 June, deadline 15 June.) The 2027 dates are not announced yet.
+- 2026/2027: 30% tuition discount for children of medical and pharmaceutical workers (state and private sector).
+- PTU STEM Olympiad (Biology, Chemistry, Mathematics): winners receive study grants.
+- Early payment: in 2025 there was a 25% tuition discount for applicants who met the requirements and paid early (deadlines 20 June and 31 July 2025). To be confirmed by admissions: early-payment discount for 2027.
+- Minister of Health Scholarship (for current 2nd-year Life Sciences students with average score 86+): monthly payment of 3 times the Base Calculation Amount.
+- To be confirmed by admissions: tuition fee per year for each programme (amount and currency), instalment options.
 
-Deadlines:
-- Early Intake May 30; Main Intake August 20.
+## Preparation programmes
+- PTU Pre-Foundation programme (enrolment opened September 2026): 9 months, taught in English. English (speaking, listening, reading, writing) to the level DMU and Sunderland require, plus Mathematics for Business and IT, or Biology and Chemistry with lab sessions for Life Sciences. Register via @ptuuz_bot or +998 55 900 05 00. To be confirmed by admissions: price and next start date.
+- International Foundation Year: run at PTU as the first year before the DMU degrees (see Programmes).
+- Free Summer Research School (2025): chemistry and biology in English for grade 8 to 11 students. To be confirmed by admissions: 2027 dates.
 
-Contract Issuance:
-- Sent within 24 hours after document verification and Reply = Confirmed.
+## How to apply
+1. Prepare your school certificate (or lyceum/college diploma) and IELTS/CEFR certificate (or register for PTU's internal English exam).
+2. Apply online at https://ptu.uz/apply-students.
+3. To compete for a full scholarship, also register for the scholarship exam before the deadline.
+4. Questions: +998 55 900 05 00, @ptuuz_bot, info@pharmatechuni.uz.
 
-IMPORTANT: These values were taken from the uploaded prototype and may be outdated or incomplete. They are not verified policy. Replace this text with approved current 2026/2027 PTU documents before using it for live call quality decisions.
+
