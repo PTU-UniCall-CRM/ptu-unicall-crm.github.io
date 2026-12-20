@@ -156,6 +156,25 @@ for folder in (INCOMING, PROCESSED, ARCHIVE, FAILED, LOG_DIR, LEDGER_DB.parent):
 # ---------------------------------------------------------------------------
 # Structured, rotating logging
 # ---------------------------------------------------------------------------
+_PHONE_RE = re.compile(
+    r"(?P<uuid>\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\b)"
+    r"|(?<![0-9a-fA-F])\+?(?:\d{9,15}|(?:\d{1,4}[ -])+\d{2,7})(?![0-9a-fA-F:])"
+)
+
+
+def redact_phones(value: Any) -> Any:
+    if not isinstance(value, str):
+        return value
+
+    def _hide(match: re.Match[str]) -> str:
+        if match.group("uuid"):
+            return match.group(0)
+        digits = re.sub(r"\D", "", match.group(0))
+        return f"***{digits[-2:]}" if 9 <= len(digits) <= 15 else match.group(0)
+
+    return _PHONE_RE.sub(_hide, value)
+
+
 class JsonLineFormatter(logging.Formatter):
     """One JSON object per line: easy to grep, ship to a log platform, or load into Excel."""
 
@@ -171,7 +190,7 @@ class JsonLineFormatter(logging.Formatter):
         if isinstance(ctx, dict):
             payload.update(ctx)
         if record.exc_info:
-            payload["exc"] = self.formatException(record.exc_info)
+            payload["exc"] = redact_phones(self.formatException(record.exc_info))
         return json.dumps(payload, ensure_ascii=False, default=str)
 
 
@@ -179,12 +198,9 @@ class RedactPhones(logging.Filter):
     """Recording file names and error text can carry phone numbers; logs keep only the last two digits."""
 
     def filter(self, record: logging.LogRecord) -> bool:
-        def hide(value):
-            return re.sub(r"(?<![0-9a-fA-F-])\+?\d{7,13}(\d\d)(?![0-9a-fA-F-])", r"***\1", value) if isinstance(value, str) else value
-
-        record.msg, record.args = hide(record.getMessage()), ()
+        record.msg, record.args = redact_phones(record.getMessage()), ()
         if isinstance(getattr(record, "ctx", None), dict):
-            record.ctx = {key: hide(value) for key, value in record.ctx.items()}
+            record.ctx = {key: redact_phones(value) for key, value in record.ctx.items()}
         return True
 
 
@@ -304,6 +320,15 @@ def is_retryable(exc: BaseException) -> bool:
         "resource_exhausted", "deadline_exceeded", "connection reset", "connection aborted",
         "connection refused", "bad gateway", "service unavailable", "try again",
     ))
+
+
+def is_infrastructure(exc: BaseException) -> bool:
+    """This PC or the RTX server is broken, not the recording: it waits in Incoming however long that takes."""
+    if isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout, ServerOutdated)):
+        return True
+    if isinstance(exc, FileNotFoundError) and not shutil.which("ffmpeg"):
+        return True
+    return error_status(exc) in (401, 403, 502, 503, 504)  # bad RTX token, Ollama down
 
 
 def retry_call(func: Callable[..., T], *args: Any, what: str = "operation", **kwargs: Any) -> T:
@@ -587,7 +612,13 @@ def label_speakers(segments: list[dict[str, Any]]) -> None:
         part = segments[start:start + 60]
         schema = _object(speakers={"type": "array", "items": speaker, "minItems": len(part), "maxItems": len(part)})
         lines = "\n".join(f"{n}. {seg['text']}" for n, seg in enumerate(part, 1))
-        names = remote_ai_client.chat(SPEAKER_PROMPT + lines, json_schema=schema, max_tokens=1000)["speakers"]
+        reply = remote_ai_client.chat(SPEAKER_PROMPT + lines, json_schema=schema, max_tokens=1000)
+        if not isinstance(reply, dict):
+            raise TransientError("The local model returned a non-object speaker reply.")
+        names = reply["speakers"]
+        if not isinstance(names, list) or len(names) != len(part) or not all(isinstance(n, str) for n in names):
+            got = len(names) if isinstance(names, list) else type(names).__name__
+            raise TransientError(f"Speaker label mismatch: expected {len(part)} string(s), got {got}.")
         for seg, name in zip(part, names):
             seg["speaker"] = name
 
@@ -597,17 +628,31 @@ def local_analyse(path: Path, knowledge_base: str, recorded_at: datetime) -> dic
     def ask(func: Callable[..., T], *args: Any, **kwargs: Any) -> T:
         try:
             return func(*args, **kwargs)
-        except (json.JSONDecodeError, KeyError) as exc:
+        except (json.JSONDecodeError, KeyError, TypeError, AttributeError) as exc:
             raise TransientError(f"The local model returned an unusable reply: {exc}") from exc
 
     def report() -> dict[str, Any]:
         reply = remote_ai_client.chat(prompt, knowledge_base, json_schema=LOCAL_SCHEMA, max_tokens=3000)
-        return {**reply, "applicant_reference": {**reply["applicant_reference"]}, "qa_score": {**reply["qa_score"]}}
+        if not isinstance(reply, dict):
+            raise TypeError("report reply must be a dict")
+        ref = reply["applicant_reference"]
+        qa = reply["qa_score"]
+        if not isinstance(ref, dict) or not isinstance(qa, dict):
+            raise TypeError("applicant_reference and qa_score must be dicts")
+        return {**reply, "applicant_reference": {**ref}, "qa_score": {**qa}}
 
     heard = retry_call(ask, remote_ai_client.transcribe, str(path), what="Local transcription")
+    if not isinstance(heard, dict):
+        raise TransientError("The local model returned a non-object transcription reply.")
     if "segments" not in heard:
         raise ServerOutdated("The RTX PC runs an old remote_ai_server.py: run rtx_server/setup_rtx.ps1 there.")
-    segments = [{"start_sec": s["start"], "end_sec": s["end"], "text": s["text"]} for s in heard["segments"] if s["text"].strip()]
+    if not isinstance(heard["segments"], list) or not isinstance(heard.get("text"), str) or not isinstance(heard.get("language"), str):
+        raise TransientError("The local model returned invalid transcription field types.")
+    segments = [
+        {"start_sec": s["start"], "end_sec": s["end"], "text": s["text"]}
+        for s in heard["segments"]
+        if isinstance(s, dict) and isinstance(s.get("text"), str) and s["text"].strip()
+    ]
     if not segments:
         return {}
     retry_call(ask, label_speakers, segments, what="Speaker labels")
@@ -615,7 +660,10 @@ def local_analyse(path: Path, knowledge_base: str, recorded_at: datetime) -> dic
     if len(lines) > MAX_ANALYSIS_CHARS:
         half = MAX_ANALYSIS_CHARS // 2
         lines = f"{lines[:half]}\n[... middle of a long call left out ...]\n{lines[-half:]}"
-    language = {"uz": "Uzbek (Latin script)", "ru": "Russian", "en": "English"}[heard["language"]]
+    language_map = {"uz": "Uzbek (Latin script)", "ru": "Russian", "en": "English"}
+    if heard["language"] not in language_map:
+        raise TransientError(f"The local model returned an unknown language: {heard['language']!r}.")
+    language = language_map[heard["language"]]
     prompt = LOCAL_PROMPT.replace("{{RECORDED_AT}}", recorded_at.astimezone(LOCAL_TZ).strftime("%A %Y-%m-%dT%H:%M:%S%z"))
     prompt += f"{lines}\n\nWrite every text value, including the notes, in {language} only (recovery_messages: uz, ru, en)."
     result = retry_call(ask, report, what="Local analysis")
@@ -983,7 +1031,7 @@ def match_applicant(db, reference: dict[str, Any]) -> tuple[dict[str, Any] | Non
     """Only auto-match exact ID/phone values; leave uncertain matches unlinked."""
     code = str(reference.get("applicant_code") or "").strip()
     phone = normalize_phone(reference.get("phone_number") or "")
-    columns = "id,applicant_id,name,last_name,normalized_phone,operator_name,call_history,workflow_tasks,workflow_events,workflow_owner,last_contact_at"
+    columns = "id,applicant_id,name,last_name,normalized_phone,operator_name,call_history,workflow_tasks,workflow_events,workflow_owner,last_contact_at,callback_date,faculty_type,where_study,stage"
     candidates: list[dict[str, Any]] = []
     if db is None and LOCAL_SRM:
         codes = [code, f"ID {normalize_id(code)}", normalize_id(code)] if code else []
@@ -1114,7 +1162,7 @@ def sync_to_supabase(db, report: dict[str, Any], analysis: dict[str, Any], audio
     applicant, code, phone = match_applicant(db, ref)
     number = str(ref.get("phone_number") or "")
     misheard = number.startswith("998") and len(number) != 12  # a garbled spoken number must not become a lead
-    if not applicant and db is None and number and not misheard:  # caller ID, else the number spoken in the call
+    if not applicant and db is None and number and not misheard and not local_db.phone_in_use(number):  # shared numbers stay unlinked  # caller ID, else the number spoken in the call
         name, _, last_name = str(ref.get("applicant_name") or "").partition(" ")
         try:
             applicant = local_db.upsert_lead(ref["phone_number"], name=name, last_name=last_name, source="Phone Inquiry")[0]
@@ -1312,8 +1360,7 @@ def process_file(path: Path, db, knowledge_base: str, ledger: Ledger) -> bool:
         atomic_write_text(json_path, json.dumps(report, ensure_ascii=False, indent=2))
         atomic_write_text(md_path, build_markdown(report))
     except Exception as exc:  # noqa: BLE001
-        # The RTX PC being off is not the recording's fault: keep the call in Incoming until it is back.
-        final = not is_retryable(exc) or (attempts >= MAX_ATTEMPTS_PER_FILE and not isinstance(exc, (httpx.ConnectError, httpx.ConnectTimeout, ServerOutdated)))
+        final = not is_infrastructure(exc) and (not is_retryable(exc) or attempts >= MAX_ATTEMPTS_PER_FILE)
         ledger.mark_failed(digest, str(exc), final)
         if final:
             if LOCAL_SRM:
@@ -1359,10 +1406,14 @@ def resync_pending(db, ledger: Ledger) -> int:
     return done
 
 
+class Busy(RuntimeError):
+    """Another process holds the lock."""
+
+
 @contextlib.contextmanager
-def single_instance():
-    """Two watchers would process and record every call twice. The OS drops the lock if the process dies."""
-    handle = (LOG_DIR / "agent.lock").open("a+b")
+def single_instance(name: str = "agent.lock"):
+    """agent.lock: one watcher. work.lock: one processor. The OS drops a lock if its process dies."""
+    handle = (LOG_DIR / name).open("a+b")
     try:
         if os.name == "nt":
             import msvcrt
@@ -1373,7 +1424,7 @@ def single_instance():
             fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
     except OSError:
         handle.close()
-        raise RuntimeError("The recording watcher is already running.") from None
+        raise Busy("The recording watcher is already running." if name == "agent.lock" else "Recordings are already being processed.") from None
     try:
         yield
     finally:
@@ -1462,6 +1513,8 @@ def watch_forever() -> None:
         log.info("Supabase cloud sync enabled. Service-role key remains on this workstation.")
     else:
         log.warning("Supabase sync is not configured. Reports will be saved locally and can be imported into UniCall.")
+    if not queue and not shutil.which("ffmpeg"):
+        log.error("ffmpeg is not on PATH: recordings will wait in Incoming until it is installed.")
     log.info("Watching %s", INCOMING)
     log.info("Reports: %s | Archive: %s | Failed: %s | Ledger: %s", PROCESSED, ARCHIVE, FAILED, LEDGER_DB)
     knowledge_base = "" if queue else load_knowledge_base(db)
@@ -1469,46 +1522,55 @@ def watch_forever() -> None:
     last_resync = 0.0
     tracker = StabilityTracker()
 
+    def one_pass() -> None:
+        nonlocal knowledge_base, kb_loaded_at, last_resync
+        if queue:
+            stable = []
+            for path in iter_incoming():
+                try:
+                    if tracker.check(path):
+                        tracker.forget(path)
+                        stable.append(path)
+                except FileNotFoundError:
+                    tracker.forget(path)
+            spool_and_upload(queue, storage, db, stable)  # due retries run even with no new file
+            if time.time() - last_resync > RESYNC_EVERY_SECONDS:
+                resync_pending(db, ledger)
+                last_resync = time.time()
+            return
+        if time.time() - kb_loaded_at > 1800:  # pick up Knowledge Base edits without a restart
+            knowledge_base = load_knowledge_base(db)
+            kb_loaded_at = time.time()
+        if (db or LOCAL_SRM) and time.time() - last_resync > RESYNC_EVERY_SECONDS:
+            resync_pending(db, ledger)
+            last_resync = time.time()
+        for path in iter_incoming():
+            if STOP_FILE.exists():  # Stop Shift does not wait for the backlog
+                break
+            try:
+                if not tracker.check(path):
+                    continue
+                tracker.forget(path)
+                try:
+                    handled = process_file(path, db, knowledge_base, ledger)
+                except Exception as exc:  # noqa: BLE001
+                    quarantine_file(path, exc)
+                    continue
+                if not handled:
+                    # Cooling down after a transient failure: re-check stability next round.
+                    tracker.seen[str(path)] = (path.stat().st_size, path.stat().st_mtime_ns, STABLE_POLLS, time.time() - STABLE_SECONDS - 1)
+            except FileNotFoundError:
+                tracker.forget(path)
+
     try:
         while not STOP_FILE.exists():
             try:
                 HEARTBEAT.write_text(utc_now(), encoding="utf-8")
-                if queue:
-                    stable = []
-                    for path in iter_incoming():
-                        try:
-                            if tracker.check(path):
-                                tracker.forget(path)
-                                stable.append(path)
-                        except FileNotFoundError:
-                            tracker.forget(path)
-                    spool_and_upload(queue, storage, db, stable)  # due retries run even with no new file
-                    if time.time() - last_resync > RESYNC_EVERY_SECONDS:
-                        resync_pending(db, ledger)
-                        last_resync = time.time()
-                    time.sleep(POLL_SECONDS)
-                    continue
-                if time.time() - kb_loaded_at > 1800:  # pick up Knowledge Base edits without a restart
-                    knowledge_base = load_knowledge_base(db)
-                    kb_loaded_at = time.time()
-                if (db or LOCAL_SRM) and time.time() - last_resync > RESYNC_EVERY_SECONDS:
-                    resync_pending(db, ledger)
-                    last_resync = time.time()
-                for path in iter_incoming():
-                    try:
-                        if not tracker.check(path):
-                            continue
-                        tracker.forget(path)
-                        try:
-                            handled = process_file(path, db, knowledge_base, ledger)
-                        except Exception as exc:  # noqa: BLE001
-                            quarantine_file(path, exc)
-                            continue
-                        if not handled:
-                            # Cooling down after a transient failure: re-check stability next round.
-                            tracker.seen[str(path)] = (path.stat().st_size, path.stat().st_mtime_ns, STABLE_POLLS, time.time() - STABLE_SECONDS - 1)
-                    except FileNotFoundError:
-                        tracker.forget(path)
+                # --once / --resync hold this lock while they work: never process the same call twice
+                with single_instance("work.lock"):
+                    one_pass()
+                time.sleep(POLL_SECONDS)
+            except Busy:
                 time.sleep(POLL_SECONDS)
             except KeyboardInterrupt:
                 log.info("Watcher stopped by operator.")
@@ -1521,20 +1583,20 @@ def watch_forever() -> None:
 
 
 if __name__ == "__main__":
-    if "--once" in sys.argv:
-        run_once()
-    elif "--retry-failed" in sys.argv:
-        _ledger = Ledger(LEDGER_DB)
-        try:
-            log.info("Returned %s failed recording(s) to Incoming.", retry_failed(_ledger))
-        finally:
-            _ledger.close()
-    elif "--resync" in sys.argv:
-        _ledger = Ledger(LEDGER_DB)
-        try:
-            log.info("Re-synced %s report(s).", resync_pending(connect_supabase(), _ledger))
-        finally:
-            _ledger.close()
+    if {"--once", "--retry-failed", "--resync"} & set(sys.argv):
+        # not agent.lock: a scan must not make Start Shift think recording is already on
+        with single_instance("work.lock"):
+            if "--once" in sys.argv:
+                run_once()
+            else:
+                _ledger = Ledger(LEDGER_DB)
+                try:
+                    if "--retry-failed" in sys.argv:
+                        log.info("Returned %s failed recording(s) to Incoming.", retry_failed(_ledger))
+                    else:
+                        log.info("Re-synced %s report(s).", resync_pending(connect_supabase(), _ledger))
+                finally:
+                    _ledger.close()
     else:
         with single_instance():
             STOP_FILE.unlink(missing_ok=True)

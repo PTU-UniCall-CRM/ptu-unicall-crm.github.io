@@ -20,7 +20,7 @@ from pathlib import Path
 import recording_agent as agent
 
 ROOT = Path(__file__).resolve().parent
-WINDOW_SECONDS = agent._env_int("TELEGRAM_MATCH_SECONDS", 15, 1)
+WINDOW_SECONDS = agent._env_int("TELEGRAM_MATCH_SECONDS", 90, 1)
 LATE_SECONDS = 5  # clock granularity: a ring can be stamped just after the audio starts
 
 

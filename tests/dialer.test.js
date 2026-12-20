@@ -23,6 +23,15 @@ const { open } = require('./lib');
   await page.evaluate(() => { switchWorkspace('pipeline'); moveToColumn('demo-3', 'signed'); });
   await page.waitForTimeout(200);
   console.log(await page.evaluate(() => ({ st: getApplicantById('demo-3').stage, toast: document.getElementById('toast').textContent })));
+  // 1.3: a double press or a held key dispositions one lead only
+  await page.evaluate(() => { switchWorkspace('dialer'); });
+  await page.waitForTimeout(700);
+  const calls = () => page.evaluate(() => applicants.reduce((n, a) => n + (a.call_history || []).length, 0));
+  const n0 = await calls();
+  await page.keyboard.press('1'); await page.keyboard.press('1'); await page.waitForTimeout(700);
+  await page.keyboard.down('1'); await page.waitForTimeout(700); await page.keyboard.down('1'); await page.keyboard.up('1'); await page.waitForTimeout(300);
+  const added = (await calls()) - n0;
+  if (added !== 2) errors.push('FAIL 1.3 expected 2 dispositions, got ' + added);
   console.log(errors);
   process.exit(errors.length ? 1 : 0);
 })();

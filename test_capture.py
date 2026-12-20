@@ -50,6 +50,16 @@ class CaptureTests(unittest.TestCase):
         self.assertEqual(array("h", bridge.mix(voice, voice))[0], 32767)
         self.assertEqual(bridge.mix(quiet, voice), voice)
 
+    def test_operator_speech_keeps_the_call_open_while_the_caller_is_silent(self):
+        capture = bridge.Capture(self.folder, RATE, 2, 12)
+        capture.feed(LOUD)
+        for _ in range(int(capture.SILENCE_SECONDS) + 2):
+            capture.feed(QUIET, mic=LOUD)
+        self.assertIsNotNone(capture.out)
+        for _ in range(int(capture.SILENCE_SECONDS) + 1):
+            capture.feed(QUIET, mic=QUIET)
+        self.assertIsNone(capture.out)
+
     def test_chime_is_discarded(self):
         capture = bridge.Capture(self.folder, RATE, 2, 12)
         capture.feed(LOUD)
@@ -92,6 +102,25 @@ class HookAndLockTests(unittest.TestCase):
         with bridge.open_mic(devices, "Microphone Array", 16000, 2) as mic:
             self.assertIsNone(mic)
         devices.RawInputStream.assert_not_called()
+
+    def test_microphone_that_cannot_start_does_not_stop_recording(self):
+        stream = mock.Mock(start=mock.Mock(side_effect=OSError("busy")))
+        devices = mock.Mock(query_devices=lambda: [{"max_input_channels": 1, "name": "Mic"}], RawInputStream=mock.Mock(return_value=stream))
+        with bridge.open_mic(devices, "Mic", 16000, 1) as mic:
+            self.assertIsNone(mic)
+        stream.close.assert_called_once()
+
+    def test_a_scan_does_not_look_like_a_running_shift(self):
+        with agent.single_instance("work.lock"):
+            with agent.single_instance():
+                pass
+
+    def test_broken_server_keeps_the_call_in_incoming(self):
+        response = mock.Mock(status_code=401)
+        self.assertTrue(agent.is_infrastructure(httpx.HTTPStatusError("x", request=mock.Mock(), response=response)))
+        with mock.patch.object(agent.shutil, "which", return_value=None):
+            self.assertTrue(agent.is_infrastructure(FileNotFoundError("ffmpeg")))
+        self.assertFalse(agent.is_infrastructure(ValueError("bad audio")))
 
     def test_hooks_log_digits_only(self):
         root = Path(tempfile.mkdtemp(dir=_TMP))

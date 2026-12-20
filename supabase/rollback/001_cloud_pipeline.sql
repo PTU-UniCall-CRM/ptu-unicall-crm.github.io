@@ -10,7 +10,7 @@ drop table if exists public.telegram_ring_events, public.review_audit_log, publi
 drop function if exists public.unicall_append_only();
 alter table public.call_recordings
   drop column if exists recording_id, drop column if exists call_type, drop column if exists capture_source,
-  drop column if exists audio_mime, drop column if exists telegram, drop column if exists pipeline_status,
+  drop column if exists audio_mime, drop column if exists pipeline_status,
   drop column if exists review_status, drop column if exists ai_original, drop column if exists human_transcript,
   drop column if exists final_fields, drop column if exists edited_fields, drop column if exists reviewed_by,
   drop column if exists reviewed_at, drop column if exists review_version;

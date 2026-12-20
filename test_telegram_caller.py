@@ -62,6 +62,10 @@ class CallerTests(unittest.TestCase):
         self.ring("c", tg.WINDOW_SECONDS + 5)
         self.assertIsNone(self.match())
 
+    def test_ring_a_minute_before_the_audio_still_matches(self):
+        self.ring("slow", 60)
+        self.assertEqual(self.match()["call_id"], "slow")
+
     def test_phone_evidence_decides(self):
         self.ring("a", 4, "998901111111")
         self.ring("b", 8, "998902222222")

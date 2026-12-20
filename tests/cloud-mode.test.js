@@ -2,7 +2,6 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const N = require('path').join(__dirname,'..','node_modules')+'/';
-const css = fs.readFileSync(require('path').join(__dirname,'tw.out.css'), 'utf8');
 (async () => {
   const browser = await chromium.launch(); const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
   const errors = []; page.on('pageerror', e => errors.push(e.message)); page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
@@ -32,13 +31,14 @@ const css = fs.readFileSync(require('path').join(__dirname,'tw.out.css'), 'utf8'
     auth: { getSession: async () => ({ data: { session: { user: { id: 'u1', email: 'a@b.c' } } }, error: null }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut: async () => ({}) },
     from: qb, channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel: async () => {}, storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: 'x' }, error: null }) }) }
   }) };`;
+  // read-only, so the real library loaded afterwards cannot replace the fake
+  await page.addInitScript(fake.replace('window.supabase =', 'window.__fake =') + "; Object.defineProperty(window, 'supabase', { value: window.__fake });");
   await page.route('**/*', route => {
     const u = route.request().url(); if (u.startsWith('file:')) return route.continue();
-    if (u.includes('cdn.tailwindcss.com')) return route.fulfill({ contentType: 'application/javascript', body: `(function(){var s=document.createElement('style');s.textContent=${JSON.stringify(css)};document.head.appendChild(s);})();` });
-    if (u.includes('lucide')) return route.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(N + 'lucide/dist/umd/lucide.min.js', 'utf8') });
-    if (u.includes('sheetjs')) return route.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(N + 'xlsx/dist/xlsx.full.min.js', 'utf8') });
-    if (u.includes('chart.js')) return route.fulfill({ contentType: 'application/javascript', body: fs.readFileSync(N + 'chart.js/dist/chart.umd.js', 'utf8') });
-    if (u.includes('supabase-js')) return route.fulfill({ contentType: 'application/javascript', body: fake });
+    if (u.includes('lucide')) return route.fulfill({ contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(N + 'lucide/dist/umd/lucide.min.js', 'utf8') });
+    if (u.includes('sheetjs')) return route.fulfill({ contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(N + 'xlsx/dist/xlsx.full.min.js', 'utf8') });
+    if (u.includes('chart.js')) return route.fulfill({ contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(N + 'chart.js/dist/chart.umd.js', 'utf8') });
+    if (u.includes('supabase-js')) return route.fulfill({ contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body: fs.readFileSync(N + '@supabase/supabase-js/dist/umd/supabase.js', 'utf8') }); // real bytes pass SRI
     return route.abort();
   });
   await page.addInitScript(() => { localStorage.setItem('unicall_supabase_url', 'https://x.supabase.co'); localStorage.setItem('unicall_supabase_key', 'anon'); });

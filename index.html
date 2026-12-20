@@ -4,11 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>UniCall SRM — University Admission & Call Center Platform</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js" integrity="sha384-hJnF5AwidE18GSWTAGHv3ByzzvfNZ1Tcx5y1UUV3WkauuMCEzBJBMSwSt/PUPXnM" crossorigin="anonymous"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" integrity="sha384-EnyY0/GSHQGSxSgMwaIPzSESbqoOLSexfnSMN2AP+39Ckmn92stwABZynq1JyzdT" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js" integrity="sha384-FwcSWLQVADltHPNUvAcFYVAWQOxfo21+ooyn1d4/w2k41CctUzs4Fn9o3nO11RE7" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.js" integrity="sha384-zYPBGXwO4633CABX/5Spf6emCKUJCfoOkhOMYyxMsatqQZPnDblmmOewfjsIVWCM" crossorigin="anonymous"></script>
   <style>
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #f1f5f9; }
@@ -37,11 +36,13 @@
       #workspaceNavigation [role=tab] > span:last-child { margin-left: auto; }
     }
   </style>
+  <!-- built by `npm run css`; do not edit -->
+  <style id="tw">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.\!visible{visibility:visible!important}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-5{bottom:1.25rem}.left-3{left:.75rem}.right-0{right:0}.right-5{right:1.25rem}.top-2\.5{top:.625rem}.z-20{z-index:20}.z-30{z-index:30}.z-50{z-index:50}.z-\[60\]{z-index:60}.z-\[70\]{z-index:70}.z-\[80\]{z-index:80}.z-\[90\]{z-index:90}.order-first{order:-9999}.col-span-2{grid-column:span 2/span 2}.m-5{margin:1.25rem}.mx-auto{margin-left:auto;margin-right:auto}.mb-0\.5{margin-bottom:.125rem}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.ml-1{margin-left:.25rem}.ml-auto{margin-left:auto}.mr-1{margin-right:.25rem}.mr-auto{margin-right:auto}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\.5{margin-top:.375rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.block{display:block}.inline-block{display:inline-block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.grid{display:grid}.hidden{display:none}.h-1\.5{height:.375rem}.h-1\/3{height:33.333333%}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-2{height:.5rem}.h-3{height:.75rem}.h-3\.5{height:.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-56{height:14rem}.h-64{height:16rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-\[95vh\]{height:95vh}.h-full{height:100%}.max-h-32{max-height:8rem}.max-h-40{max-height:10rem}.max-h-56{max-height:14rem}.max-h-64{max-height:16rem}.max-h-72{max-height:18rem}.max-h-\[330px\]{max-height:330px}.max-h-\[360px\]{max-height:360px}.max-h-\[45vh\]{max-height:45vh}.max-h-\[50vh\]{max-height:50vh}.max-h-\[60vh\]{max-height:60vh}.max-h-\[680px\]{max-height:680px}.max-h-\[70vh\]{max-height:70vh}.max-h-\[720px\]{max-height:720px}.max-h-\[90vh\]{max-height:90vh}.min-h-0{min-height:0}.min-h-\[110px\]{min-height:110px}.min-h-\[14px\]{min-height:14px}.min-h-\[16px\]{min-height:16px}.min-h-\[320px\]{min-height:320px}.min-h-\[60px\]{min-height:60px}.min-h-\[75px\]{min-height:75px}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-2{width:.5rem}.w-28{width:7rem}.w-3\.5{width:.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-52{width:13rem}.w-64{width:16rem}.w-7{width:1.75rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-\[68px\]{width:68px}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[120px\]{min-width:120px}.min-w-\[150px\]{min-width:150px}.min-w-full{min-width:100%}.min-w-max{min-width:-moz-max-content;min-width:max-content}.max-w-2xl{max-width:42rem}.max-w-4xl{max-width:56rem}.max-w-5xl{max-width:64rem}.max-w-6xl{max-width:72rem}.max-w-\[150px\]{max-width:150px}.max-w-\[1680px\]{max-width:1680px}.max-w-\[220px\]{max-width:220px}.max-w-\[85\%\]{max-width:85%}.max-w-md{max-width:28rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-grab{cursor:grab}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.list-disc{list-style-type:disc}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-\[1fr_8rem_auto\]{grid-template-columns:1fr 8rem auto}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.place-items-center{place-items:center}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-start{justify-content:flex-start}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-0\.5{gap:.125rem}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-x-2{-moz-column-gap:.5rem;column-gap:.5rem}.gap-x-4{-moz-column-gap:1rem;column-gap:1rem}.gap-y-1{row-gap:.25rem}.gap-y-1\.5{row-gap:.375rem}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.divide-y>:not([hidden])~:not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px*(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px*var(--tw-divide-y-reverse))}.divide-slate-100>:not([hidden])~:not([hidden]){--tw-divide-opacity:1;border-color:rgb(241 245 249/var(--tw-divide-opacity,1))}.divide-slate-200>:not([hidden])~:not([hidden]){--tw-divide-opacity:1;border-color:rgb(226 232 240/var(--tw-divide-opacity,1))}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis}.truncate,.whitespace-nowrap{white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.whitespace-pre-wrap{white-space:pre-wrap}.break-words{overflow-wrap:break-word}.break-all{word-break:break-all}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-md{border-radius:.375rem}.rounded-xl{border-radius:.75rem}.rounded-l-lg{border-top-left-radius:.5rem;border-bottom-left-radius:.5rem}.rounded-r-lg{border-top-right-radius:.5rem;border-bottom-right-radius:.5rem}.border{border-width:1px}.border-2{border-width:2px}.border-y{border-top-width:1px}.border-b,.border-y{border-bottom-width:1px}.border-l-4{border-left-width:4px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138/var(--tw-border-opacity,1))}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77/var(--tw-border-opacity,1))}.border-amber-400\/30{border-color:rgba(251,191,36,.3)}.border-amber-500{--tw-border-opacity:1;border-color:rgb(245 158 11/var(--tw-border-opacity,1))}.border-blue-100{--tw-border-opacity:1;border-color:rgb(219 234 254/var(--tw-border-opacity,1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254/var(--tw-border-opacity,1))}.border-blue-600{--tw-border-opacity:1;border-color:rgb(37 99 235/var(--tw-border-opacity,1))}.border-blue-600\/50{border-color:rgba(37,99,235,.5)}.border-blue-700{--tw-border-opacity:1;border-color:rgb(29 78 216/var(--tw-border-opacity,1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208/var(--tw-border-opacity,1))}.border-emerald-300{--tw-border-opacity:1;border-color:rgb(110 231 183/var(--tw-border-opacity,1))}.border-emerald-400\/30{border-color:rgba(52,211,153,.3)}.border-emerald-600{--tw-border-opacity:1;border-color:rgb(5 150 105/var(--tw-border-opacity,1))}.border-indigo-200{--tw-border-opacity:1;border-color:rgb(199 210 254/var(--tw-border-opacity,1))}.border-orange-200{--tw-border-opacity:1;border-color:rgb(254 215 170/var(--tw-border-opacity,1))}.border-orange-300{--tw-border-opacity:1;border-color:rgb(253 186 116/var(--tw-border-opacity,1))}.border-purple-200{--tw-border-opacity:1;border-color:rgb(233 213 255/var(--tw-border-opacity,1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211/var(--tw-border-opacity,1))}.border-rose-300{--tw-border-opacity:1;border-color:rgb(253 164 175/var(--tw-border-opacity,1))}.border-rose-400\/30{border-color:rgba(251,113,133,.3)}.border-sky-200{--tw-border-opacity:1;border-color:rgb(186 230 253/var(--tw-border-opacity,1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249/var(--tw-border-opacity,1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240/var(--tw-border-opacity,1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225/var(--tw-border-opacity,1))}.border-slate-500\/40{border-color:rgba(100,116,139,.4)}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.border-teal-200{--tw-border-opacity:1;border-color:rgb(153 246 228/var(--tw-border-opacity,1))}.border-transparent{border-color:transparent}.border-violet-200{--tw-border-opacity:1;border-color:rgb(221 214 254/var(--tw-border-opacity,1))}.border-violet-700{--tw-border-opacity:1;border-color:rgb(109 40 217/var(--tw-border-opacity,1))}.border-l-blue-600{--tw-border-opacity:1;border-left-color:rgb(37 99 235/var(--tw-border-opacity,1))}.bg-\[\#0F172A\]{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-\[\#123B32\]{--tw-bg-opacity:1;background-color:rgb(18 59 50/var(--tw-bg-opacity,1))}.bg-\[\#1E3A8A\]{--tw-bg-opacity:1;background-color:rgb(30 58 138/var(--tw-bg-opacity,1))}.bg-\[\#263449\]{--tw-bg-opacity:1;background-color:rgb(38 52 73/var(--tw-bg-opacity,1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199/var(--tw-bg-opacity,1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235/var(--tw-bg-opacity,1))}.bg-amber-500\/20{background-color:rgba(245,158,11,.2)}.bg-amber-600{--tw-bg-opacity:1;background-color:rgb(217 119 6/var(--tw-bg-opacity,1))}.bg-blue-100{--tw-bg-opacity:1;background-color:rgb(219 234 254/var(--tw-bg-opacity,1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255/var(--tw-bg-opacity,1))}.bg-blue-50\/30{background-color:rgba(239,246,255,.3)}.bg-blue-50\/70{background-color:rgba(239,246,255,.7)}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235/var(--tw-bg-opacity,1))}.bg-blue-700{--tw-bg-opacity:1;background-color:rgb(29 78 216/var(--tw-bg-opacity,1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229/var(--tw-bg-opacity,1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.bg-emerald-50\/40{background-color:rgba(236,253,245,.4)}.bg-emerald-50\/50{background-color:rgba(236,253,245,.5)}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.bg-emerald-500\/20{background-color:rgba(16,185,129,.2)}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105/var(--tw-bg-opacity,1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87/var(--tw-bg-opacity,1))}.bg-indigo-100{--tw-bg-opacity:1;background-color:rgb(224 231 255/var(--tw-bg-opacity,1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255/var(--tw-bg-opacity,1))}.bg-indigo-50\/40{background-color:rgba(238,242,255,.4)}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229/var(--tw-bg-opacity,1))}.bg-indigo-700{--tw-bg-opacity:1;background-color:rgb(67 56 202/var(--tw-bg-opacity,1))}.bg-orange-100{--tw-bg-opacity:1;background-color:rgb(255 237 213/var(--tw-bg-opacity,1))}.bg-orange-50{--tw-bg-opacity:1;background-color:rgb(255 247 237/var(--tw-bg-opacity,1))}.bg-purple-100{--tw-bg-opacity:1;background-color:rgb(243 232 255/var(--tw-bg-opacity,1))}.bg-purple-50{--tw-bg-opacity:1;background-color:rgb(250 245 255/var(--tw-bg-opacity,1))}.bg-purple-50\/60{background-color:rgba(250,245,255,.6)}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230/var(--tw-bg-opacity,1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242/var(--tw-bg-opacity,1))}.bg-rose-50\/40{background-color:rgba(255,241,242,.4)}.bg-rose-50\/50{background-color:rgba(255,241,242,.5)}.bg-rose-500{--tw-bg-opacity:1;background-color:rgb(244 63 94/var(--tw-bg-opacity,1))}.bg-rose-500\/20{background-color:rgba(244,63,94,.2)}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72/var(--tw-bg-opacity,1))}.bg-rose-700{--tw-bg-opacity:1;background-color:rgb(190 18 60/var(--tw-bg-opacity,1))}.bg-sky-100{--tw-bg-opacity:1;background-color:rgb(224 242 254/var(--tw-bg-opacity,1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249/var(--tw-bg-opacity,1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.bg-slate-300{--tw-bg-opacity:1;background-color:rgb(203 213 225/var(--tw-bg-opacity,1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-900\/50{background-color:rgba(15,23,42,.5)}.bg-slate-900\/60{background-color:rgba(15,23,42,.6)}.bg-slate-950\/90{background-color:rgba(2,6,23,.9)}.bg-teal-100{--tw-bg-opacity:1;background-color:rgb(204 251 241/var(--tw-bg-opacity,1))}.bg-transparent{background-color:transparent}.bg-violet-100{--tw-bg-opacity:1;background-color:rgb(237 233 254/var(--tw-bg-opacity,1))}.bg-violet-50{--tw-bg-opacity:1;background-color:rgb(245 243 255/var(--tw-bg-opacity,1))}.bg-violet-50\/50{background-color:rgba(245,243,255,.5)}.bg-violet-700{--tw-bg-opacity:1;background-color:rgb(109 40 217/var(--tw-bg-opacity,1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-white\/15{background-color:hsla(0,0%,100%,.15)}.bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-stops))}.from-\[\#0F172A\]{--tw-gradient-from:#0f172a var(--tw-gradient-from-position);--tw-gradient-to:rgba(15,23,42,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.to-indigo-900{--tw-gradient-to:#312e81 var(--tw-gradient-to-position)}.p-0\.5{padding:.125rem}.p-1{padding:.25rem}.p-1\.5{padding:.375rem}.p-10{padding:2.5rem}.p-12{padding:3rem}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-3\.5{padding-top:.875rem;padding-bottom:.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-2{padding-bottom:.5rem}.pb-3{padding-bottom:.75rem}.pl-2{padding-left:.5rem}.pl-4{padding-left:1rem}.pl-9{padding-left:2.25rem}.pr-0\.5{padding-right:.125rem}.pr-1{padding-right:.25rem}.pr-2{padding-right:.5rem}.pr-3{padding-right:.75rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.pt-4{padding-top:1rem}.pt-\[12vh\]{padding-top:12vh}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.align-top{vertical-align:top}.align-middle{vertical-align:middle}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)}.leading-relaxed{line-height:1.625}.tracking-tight{letter-spacing:-.025em}.tracking-wide{letter-spacing:.025em}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6/var(--tw-text-opacity,1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9/var(--tw-text-opacity,1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14/var(--tw-text-opacity,1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15/var(--tw-text-opacity,1))}.text-blue-400{--tw-text-opacity:1;color:rgb(96 165 250/var(--tw-text-opacity,1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216/var(--tw-text-opacity,1))}.text-blue-800{--tw-text-opacity:1;color:rgb(30 64 175/var(--tw-text-opacity,1))}.text-blue-900{--tw-text-opacity:1;color:rgb(30 58 138/var(--tw-text-opacity,1))}.text-blue-950{--tw-text-opacity:1;color:rgb(23 37 84/var(--tw-text-opacity,1))}.text-emerald-100{--tw-text-opacity:1;color:rgb(209 250 229/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105/var(--tw-text-opacity,1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87/var(--tw-text-opacity,1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70/var(--tw-text-opacity,1))}.text-emerald-900{--tw-text-opacity:1;color:rgb(6 78 59/var(--tw-text-opacity,1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202/var(--tw-text-opacity,1))}.text-indigo-800{--tw-text-opacity:1;color:rgb(55 48 163/var(--tw-text-opacity,1))}.text-indigo-900{--tw-text-opacity:1;color:rgb(49 46 129/var(--tw-text-opacity,1))}.text-orange-700{--tw-text-opacity:1;color:rgb(194 65 12/var(--tw-text-opacity,1))}.text-orange-800{--tw-text-opacity:1;color:rgb(154 52 18/var(--tw-text-opacity,1))}.text-purple-700{--tw-text-opacity:1;color:rgb(126 34 206/var(--tw-text-opacity,1))}.text-purple-900{--tw-text-opacity:1;color:rgb(88 28 135/var(--tw-text-opacity,1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-500{--tw-text-opacity:1;color:rgb(244 63 94/var(--tw-text-opacity,1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72/var(--tw-text-opacity,1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60/var(--tw-text-opacity,1))}.text-rose-800{--tw-text-opacity:1;color:rgb(159 18 57/var(--tw-text-opacity,1))}.text-rose-900{--tw-text-opacity:1;color:rgb(136 19 55/var(--tw-text-opacity,1))}.text-sky-700{--tw-text-opacity:1;color:rgb(3 105 161/var(--tw-text-opacity,1))}.text-sky-800{--tw-text-opacity:1;color:rgb(7 89 133/var(--tw-text-opacity,1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105/var(--tw-text-opacity,1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85/var(--tw-text-opacity,1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59/var(--tw-text-opacity,1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.text-teal-800{--tw-text-opacity:1;color:rgb(17 94 89/var(--tw-text-opacity,1))}.text-violet-700{--tw-text-opacity:1;color:rgb(109 40 217/var(--tw-text-opacity,1))}.text-violet-800{--tw-text-opacity:1;color:rgb(91 33 182/var(--tw-text-opacity,1))}.text-violet-900{--tw-text-opacity:1;color:rgb(76 29 149/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-40{opacity:.4}.opacity-50{opacity:.5}.opacity-60{opacity:.6}.opacity-70{opacity:.7}.opacity-75{opacity:.75}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-2xl,.shadow-lg{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-md{--tw-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color),0 2px 4px -2px var(--tw-shadow-color)}.shadow-md,.shadow-sm{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color)}.outline-none{outline:2px solid transparent;outline-offset:2px}.outline{outline-style:solid}.ring{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.ring,.ring-1{box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.ring-1{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.ring-amber-300{--tw-ring-opacity:1;--tw-ring-color:rgb(252 211 77/var(--tw-ring-opacity,1))}.ring-blue-500{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246/var(--tw-ring-opacity,1))}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-blur-sm,.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.hover\:border-blue-400:hover{--tw-border-opacity:1;border-color:rgb(96 165 250/var(--tw-border-opacity,1))}.hover\:border-blue-500:hover{--tw-border-opacity:1;border-color:rgb(59 130 246/var(--tw-border-opacity,1))}.hover\:bg-\[\#1E3A8A\]:hover{--tw-bg-opacity:1;background-color:rgb(30 58 138/var(--tw-bg-opacity,1))}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199/var(--tw-bg-opacity,1))}.hover\:bg-amber-700:hover{--tw-bg-opacity:1;background-color:rgb(180 83 9/var(--tw-bg-opacity,1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254/var(--tw-bg-opacity,1))}.hover\:bg-blue-50:hover{--tw-bg-opacity:1;background-color:rgb(239 246 255/var(--tw-bg-opacity,1))}.hover\:bg-blue-50\/40:hover{background-color:rgba(239,246,255,.4)}.hover\:bg-blue-500:hover{--tw-bg-opacity:1;background-color:rgb(59 130 246/var(--tw-bg-opacity,1))}.hover\:bg-blue-700:hover{--tw-bg-opacity:1;background-color:rgb(29 78 216/var(--tw-bg-opacity,1))}.hover\:bg-blue-800:hover{--tw-bg-opacity:1;background-color:rgb(30 64 175/var(--tw-bg-opacity,1))}.hover\:bg-emerald-100:hover{--tw-bg-opacity:1;background-color:rgb(209 250 229/var(--tw-bg-opacity,1))}.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.hover\:bg-emerald-500:hover{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87/var(--tw-bg-opacity,1))}.hover\:bg-emerald-800:hover{--tw-bg-opacity:1;background-color:rgb(6 95 70/var(--tw-bg-opacity,1))}.hover\:bg-indigo-100:hover{--tw-bg-opacity:1;background-color:rgb(224 231 255/var(--tw-bg-opacity,1))}.hover\:bg-indigo-500:hover{--tw-bg-opacity:1;background-color:rgb(99 102 241/var(--tw-bg-opacity,1))}.hover\:bg-indigo-600:hover{--tw-bg-opacity:1;background-color:rgb(79 70 229/var(--tw-bg-opacity,1))}.hover\:bg-indigo-800:hover{--tw-bg-opacity:1;background-color:rgb(55 48 163/var(--tw-bg-opacity,1))}.hover\:bg-orange-100:hover{--tw-bg-opacity:1;background-color:rgb(255 237 213/var(--tw-bg-opacity,1))}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230/var(--tw-bg-opacity,1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242/var(--tw-bg-opacity,1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60/var(--tw-bg-opacity,1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249/var(--tw-bg-opacity,1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.hover\:bg-slate-900:hover{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.hover\:bg-white\/10:hover{background-color:hsla(0,0%,100%,.1)}.hover\:bg-white\/25:hover{background-color:hsla(0,0%,100%,.25)}.hover\:text-blue-700:hover{--tw-text-opacity:1;color:rgb(29 78 216/var(--tw-text-opacity,1))}.hover\:text-purple-900:hover{--tw-text-opacity:1;color:rgb(88 28 135/var(--tw-text-opacity,1))}.hover\:text-slate-900:hover{--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.hover\:underline:hover{text-decoration-line:underline}.focus\:border-blue-500:focus{--tw-border-opacity:1;border-color:rgb(59 130 246/var(--tw-border-opacity,1))}.focus\:ring-1:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.focus\:ring-1:focus,.focus\:ring-2:focus{box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.focus\:ring-blue-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246/var(--tw-ring-opacity,1))}.focus\:ring-emerald-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(16 185 129/var(--tw-ring-opacity,1))}.focus\:ring-indigo-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(99 102 241/var(--tw-ring-opacity,1))}.active\:cursor-grabbing:active{cursor:grabbing}.disabled\:opacity-40:disabled{opacity:.4}.disabled\:opacity-50:disabled{opacity:.5}@media (min-width:640px){.sm\:sticky{position:sticky}.sm\:top-0{top:0}.sm\:col-span-1{grid-column:span 1/span 1}.sm\:w-64{width:16rem}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\:p-4{padding:1rem}}@media (min-width:768px){.md\:h-auto{height:auto}.md\:max-h-none{max-height:none}.md\:w-60{width:15rem}.md\:w-72{width:18rem}.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.md\:grid-cols-\[18rem_1fr\]{grid-template-columns:18rem 1fr}.md\:flex-row{flex-direction:row}.md\:border-b-0{border-bottom-width:0}.md\:border-r{border-right-width:1px}}@media (min-width:1024px){.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.lg\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.lg\:grid-cols-7{grid-template-columns:repeat(7,minmax(0,1fr))}}@media (min-width:1280px){.xl\:sticky{position:sticky}.xl\:top-20{top:5rem}.xl\:col-span-3{grid-column:span 3/span 3}.xl\:col-span-4{grid-column:span 4/span 4}.xl\:col-span-5{grid-column:span 5/span 5}.xl\:col-span-6{grid-column:span 6/span 6}.xl\:col-span-7{grid-column:span 7/span 7}.xl\:col-span-8{grid-column:span 8/span 8}.xl\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.xl\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.xl\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}}</style>
 </head>
 <body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
 
   <!-- HEADER -->
-  <header class="bg-[#0F172A] text-white border-b border-slate-800 sticky top-0 z-30 shadow-md">
+  <header class="bg-[#0F172A] text-white border-b border-slate-800 sm:sticky sm:top-0 z-30 shadow-md">
     <div class="max-w-[1680px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-lg">U</div>
@@ -105,7 +106,7 @@
   </header>
 
   <!-- EXECUTIVE & CALL CENTER KPI HEADER -->
-  <section class="max-w-[1680px] w-full mx-auto px-4 pt-4">
+  <section id="kpiStrip" class="max-w-[1680px] w-full mx-auto px-4 pt-4">
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
       <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between">
         <div>
@@ -197,14 +198,14 @@
             </div>
             <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-700">
               <div><span class="font-semibold">IELTS:</span> <span id="popIelts">-</span></div>
-              <div><span class="font-semibold">Fee:</span> <span id="popFee">-</span></div>
+              <div><span class="font-semibold" data-i18n="lblFee">Fee:</span> <span id="popFee">-</span></div>
               <div class="col-span-2"><span class="font-semibold" data-i18n="whereStudy">Where Study:</span> <span id="popWhereStudy">-</span></div>
               <div class="col-span-2"><span class="font-semibold" data-i18n="knowUs">Know us:</span> <span id="popKnowUs">-</span></div>
             </div>
             <div id="popDocBadges" class="flex flex-wrap gap-1 pt-1"></div>
             <div class="pt-2 border-t border-blue-200 flex flex-wrap items-center justify-between gap-2">
               <span id="popWorkflowState" class="text-[10px] font-semibold text-blue-800">Owner: Call Center</span>
-              <button type="button" onclick="handoffCurrentCandidateToAdmissions()" class="px-2.5 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[10px] font-bold">Send to Admissions →</button>
+              <button type="button" data-i18n="popToAdmissions" onclick="handoffCurrentCandidateToAdmissions()" class="px-2.5 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[10px] font-bold">Send to Admissions →</button>
             </div>
           </div>
 
@@ -377,11 +378,11 @@
           </select>
 
           <select id="filterQueue" onchange="onFilterChange()" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none">
-            <option value="">All Queues</option>
-            <option value="callbacks_due">Due / Overdue Callbacks</option>
-            <option value="reply_confirmed">Reply: Confirmed</option>
-            <option value="contract_issued">Contract Issued/Signed</option>
-            <option value="disability_flag">Disability Support</option>
+            <option value="" data-i18n="fqAll">All queues</option>
+            <option value="callbacks_due" data-i18n="fqCallbacks">Due / Overdue Callbacks</option>
+            <option value="reply_confirmed" data-i18n="fqReply">Reply: Confirmed</option>
+            <option value="contract_issued" data-i18n="fqContract">Contract Issued/Signed</option>
+            <option value="disability_flag" data-i18n="fqDisability">Disability Support</option>
             <option value="hot" data-i18n="qHot">Hot leads (score ≥ 70)</option>
             <option value="sla_overdue" data-i18n="qSlaOverdue">SLA overdue</option>
             <option value="no_contact_7d" data-i18n="qNoContact7d">No contact for 7+ days</option>
@@ -465,7 +466,7 @@
           <p id="dossierSubtitle" class="text-xs text-slate-300 mt-0.5"></p>
         </div>
         <div class="flex items-center gap-2">
-          <button onclick="loadDossierIntoLogger()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold transition" data-i18n="loadToLogger">Load in Call Logger</button>
+          <button id="dossierToLogger" onclick="loadDossierIntoLogger()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold transition" data-i18n="loadToLogger">Load in Call Logger</button>
           <button onclick="closeModal('dossierModal')" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
@@ -521,7 +522,7 @@
           </div>
         </div>
 
-        <fieldset class="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
+        <fieldset id="cfgLocalSection" class="rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
           <legend class="font-semibold text-emerald-900 px-1" data-i18n="localSectionTitle">Local server (data stays on this PC)</legend>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
@@ -579,7 +580,7 @@
   </div>
 
   <!-- TOAST NOTIFICATION -->
-  <div id="toast" class="hidden fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-xs font-semibold text-white bg-slate-900 border border-slate-700 flex items-center gap-2 fade-in"></div>
+  <div id="toast" class="hidden fixed bottom-5 right-5 z-[90] px-4 py-3 rounded-xl shadow-lg text-xs font-semibold text-white bg-slate-900 border border-slate-700 flex items-center gap-2 fade-in"></div>
 
   <script>
     // =========================================================================
@@ -1271,7 +1272,7 @@ function t(key, vars) {
 
     function showToast(msg, type = 'info') {
       const el = document.getElementById('toast');
-      el.className = 'fixed bottom-5 right-5 z-50 px-4 py-3 rounded-xl shadow-lg text-xs font-semibold text-white flex items-center gap-2 fade-in ' +
+      el.className = 'fixed bottom-5 right-5 z-[90] px-4 py-3 rounded-xl shadow-lg text-xs font-semibold text-white flex items-center gap-2 fade-in ' +
         (type === 'success' ? 'bg-emerald-700' : type === 'error' ? 'bg-rose-700' : 'bg-slate-900');
       el.textContent = msg;
       el.classList.remove('hidden');
@@ -1283,9 +1284,11 @@ function t(key, vars) {
     // 5. SETTINGS, SUPABASE & REALTIME INITIALIZATION
     // =========================================================================
     localStorage.removeItem('unicall_gemini_key'); // older versions kept an API key in the browser
+    // on GitHub Pages there is no local server: its settings are hidden and ignored
+    const HOSTED = location.hostname.endsWith('.github.io');
     function getConfig() {
       return {
-        localUrl: localStorage.getItem('unicall_local_url') || '',
+        localUrl: (!HOSTED && localStorage.getItem('unicall_local_url')) || '',
         localToken: localStorage.getItem('unicall_local_token') || '',
         supabaseUrl: localStorage.getItem('unicall_supabase_url') || '',
         supabaseKey: localStorage.getItem('unicall_supabase_key') || '',
@@ -1356,6 +1359,7 @@ function t(key, vars) {
         const { error } = await supabaseClient.auth.signInWithPassword({ email, password });
         if (error) throw error;
         await initDataLayer();
+        await igInit();
         if (currentStaffProfile) showToast(t('mSignedIn', { name: currentStaffProfile.full_name || email }), 'success');
       } catch (err) {
         setLoginOverlay(true, err.message || 'Sign-in failed.');
@@ -1484,15 +1488,25 @@ function t(key, vars) {
 
     async function srvFetch(path, options = {}) {
       const res = await fetch(srv.url + path, { ...options, headers: { Authorization: 'Bearer ' + srv.token, 'Content-Type': 'application/json' } });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) throw Object.assign(new Error('HTTP ' + res.status), { status: res.status });
       return res.json();
     }
     async function srvPut(table, row) {
       if (!row.id || String(row.id).startsWith('demo-')) return;
       const body = JSON.stringify(row), key = table + row.id;
       if (srv.sent.get(key) === body) return;
-      await srvFetch(`/api/${table}/${encodeURIComponent(row.id)}`, { method: 'PUT', body });
-      srv.sent.set(key, body);
+      let saved;
+      try {
+        // updated_at is the version this copy came from; the server refuses a write over a newer one
+        saved = await srvFetch(`/api/${table}/${encodeURIComponent(row.id)}`, { method: 'PUT', body: table === 'applicants' ? JSON.stringify({ ...row, base_updated_at: row.updated_at }) : body });
+      } catch (err) {
+        if (err.status !== 409) throw err;
+        srv.raw.delete(key); srv.sent.delete(key);
+        await srvPull();
+        throw new Error(t('saveConflict'));
+      }
+      if (table === 'applicants' && saved?.updated_at) row.updated_at = saved.updated_at;
+      srv.sent.set(key, JSON.stringify(row));
     }
     function srvPush(table, rows) {
       return Promise.all(rows.map(r => srvPut(table, r))).catch(err => showToast(`${t('saveFailed')} ${err.message}`, 'error'));
@@ -1555,9 +1569,14 @@ function t(key, vars) {
     async function loadCloudCallRecordings() {
       if (!supabaseClient) return;
       try {
-        const { data, error } = await supabaseClient.from('call_recordings').select('*').order('processed_at', { ascending: false }).limit(100);
-        if (error) throw error;
-        callRecordings = data || [];
+        const rows = [];
+        for (let from = 0, size = 500; ; from += size) {
+          const { data, error } = await supabaseClient.from('call_recordings').select('*').order('processed_at', { ascending: false }).order('id').range(from, from + size - 1);
+          if (error) throw error;
+          rows.push(...(data || []));
+          if (!data || data.length < size) break;
+        }
+        callRecordings = rows;
       } catch (err) {
         console.warn('Call-recording table is not available yet:', err.message || err);
         callRecordings = [];
@@ -1622,7 +1641,8 @@ function t(key, vars) {
       }).slice(0, 8);
 
       if (matches.length === 0) {
-        box.innerHTML = `<div class="p-2 text-xs text-slate-500">No match. Fill form below to log as new inquiry.</div>`;
+        prefillNewEnquiry(query.trim(), qDigits);
+        box.innerHTML = `<div class="p-2 text-xs text-slate-500">${escapeHtml(t('popNoMatch'))}</div>`;
         box.classList.remove('hidden');
         return;
       }
@@ -1639,17 +1659,34 @@ function t(key, vars) {
       box.classList.remove('hidden');
     }
 
+    // An unknown number becomes the phone of a new enquiry, unless that would discard typed changes.
+    function prefillNewEnquiry(typed, digits) {
+      if (digits.length < 9) return;
+      if (document.getElementById('formCandidateId').value) {
+        const now = callFormValues();
+        const edited = !callFormBase || document.getElementById('formNotes').value.trim() || Object.keys(now).some(k => now[k] !== callFormBase[k]);
+        if (edited) return;
+        const search = document.getElementById('screenPopInput').value;
+        resetCallForm();
+        document.getElementById('screenPopInput').value = search;
+        document.getElementById('screenPopResults').classList.remove('hidden');
+        currentCallCandidateId = null;
+      }
+      document.getElementById('formPhone').value = typed;
+    }
+
     function selectCandidateForCall(id) {
-      if (currentStaffRole === 'admin' && currentWorkspace !== 'call') switchWorkspace('call', true);
+      if (isCallCenterRole() && currentWorkspace !== 'call') switchWorkspace('call', true);
       const c = applicants.find(a => a.id === id);
       if (!c) return;
+      if (currentCallCandidateId !== c.id) AudioCtl.stop();
       currentCallCandidateId = c.id;
       document.getElementById('screenPopResults').classList.add('hidden');
 
       document.getElementById('activeCandidateBanner').classList.remove('hidden');
       document.getElementById('popApplicantId').textContent = c.applicant_id || 'NEW';
       document.getElementById('popFullName').textContent = [c.name, c.last_name, c.middle_name].filter(Boolean).join(' ');
-      document.getElementById('popFaculty').textContent = c.faculty_type || 'Undecided Faculty';
+      document.getElementById('popFaculty').textContent = c.faculty_type || t('facultyUndecided');
       document.getElementById('popIelts').textContent = c.ielts || '—';
       document.getElementById('popFee').textContent = c.fee_type || '—';
       document.getElementById('popWhereStudy').textContent = c.where_study || '—';
@@ -1669,10 +1706,11 @@ function t(key, vars) {
       document.getElementById('formContract').value = c.contract || '';
       document.getElementById('formNotes').value = '';
       setSourceField(c.know_us ? sourceOf(c) : '');
+      callFormBase = { id: c.id, ...callFormValues() };
 
       updateAiSummaryDisplay(c);
       const workflow = document.getElementById('popWorkflowState');
-      if (workflow) workflow.textContent = `Owner: ${teamLabel(c.workflow_owner || 'call_center')} · ${c.admission_status || 'Not started'}`;
+      if (workflow) workflow.textContent = workflowStateText(c);
       document.getElementById('popOps').innerHTML = riskBannerHtml(c) + opsHtml(c);
       renderRecordingReports();
     }
@@ -1687,6 +1725,15 @@ function t(key, vars) {
       document.getElementById('formCandidateId').value = '';
       setSourceField('');
       document.getElementById('formOperator').value = localStorage.getItem('unicall_last_operator') || '';
+      callFormBase = null;
+    }
+
+    // What the form held when it was filled: a save writes only the fields that differ from this.
+    let callFormBase = null;
+    const CALL_FORM_FIELDS = { name: 'formName', last_name: 'formLastName', phone_number: 'formPhone', faculty_type: 'formFaculty', stage: 'formStage', callback_date: 'formCallback', operator_name: 'formOperator', reply: 'formReply', contract: 'formContract', know_us: 'formSource' };
+    const BLANK_CALL_FORM = { stage: 'New Application' };
+    function callFormValues() {
+      return Object.fromEntries(Object.entries(CALL_FORM_FIELDS).map(([k, el]) => [k, document.getElementById(el).value]));
     }
 
     function toDatetimeLocal(isoStr) {
@@ -1712,6 +1759,9 @@ function t(key, vars) {
       const opName = document.getElementById('formOperator').value.trim() || localStorage.getItem('unicall_last_operator') || 'Operator';
       localStorage.setItem('unicall_last_operator', opName);
 
+      // Past the early stages a disposition is only logged: never demote Contract Sent / Admitted.
+      if (!EARLY_STAGES.includes(c.stage)) targetStage = c.stage;
+
       const noteText = document.getElementById('formNotes').value.trim() || dispositionLabel;
       const history = Array.isArray(c.call_history) ? [...c.call_history] : [];
       history.unshift({
@@ -1732,7 +1782,7 @@ function t(key, vars) {
           const hours = dispositionLabel.startsWith('No Answer') ? 2 : 24;
           callbackIso = new Date(Date.now() + hours * 3600 * 1000).toISOString();
         }
-      } else if (['Contract Sent', 'Admitted', 'Rejected'].includes(targetStage)) {
+      } else if (targetStage !== c.stage && ['Contract Sent', 'Admitted', 'Rejected'].includes(targetStage)) {
         callbackIso = null;
       }
 
@@ -1752,13 +1802,25 @@ function t(key, vars) {
         showToast(`${t('saveFailed')} ${err.message || err}`, 'error');
         return;
       }
+      const typed = callFormBase?.id === updated.id ? callFormValues() : null;
+      const base = callFormBase;
       selectCandidateForCall(updated.id);
+      if (typed) {
+        const consumed = ['stage', ...(targetStage === 'Callback Scheduled' ? ['callback_date'] : [])];
+        for (const [k, el] of Object.entries(CALL_FORM_FIELDS)) if (!consumed.includes(k) && typed[k] !== base[k]) document.getElementById(el).value = typed[k];
+      }
       refreshAllViews();
       showToast(t('mLogged', { what: dispositionLabel, name: updated.name }), 'success');
     }
 
     async function saveCallForm(event) {
       event.preventDefault();
+      if (uc2.savingCall) return;
+      uc2.savingCall = true;
+      try { await saveCallFormOnce(); } finally { uc2.savingCall = false; }
+    }
+
+    async function saveCallFormOnce() {
       const id = document.getElementById('formCandidateId').value;
       const name = document.getElementById('formName').value.trim();
       const lastName = document.getElementById('formLastName').value.trim();
@@ -1771,10 +1833,6 @@ function t(key, vars) {
       const contract = document.getElementById('formContract').value;
       const note = document.getElementById('formNotes').value.trim();
 
-      if (currentStaffRole === 'call_center' && ['Contract Sent', 'Admitted', 'Rejected'].includes(stage)) {
-        showToast(t('mStageLocked'), 'error');
-        return;
-      }
       localStorage.setItem('unicall_last_operator', operator);
 
       let existing = id ? applicants.find(a => a.id === id) : null;
@@ -1792,13 +1850,37 @@ function t(key, vars) {
       }
       const history = existing && Array.isArray(existing.call_history) ? [...existing.call_history] : [];
 
+      let patch = {
+        name,
+        last_name: lastName,
+        know_us: document.getElementById('formSource').value,
+        phone_number: phone,
+        faculty_type: faculty,
+        stage,
+        callback_date: cbVal ? new Date(cbVal).toISOString() : null,
+        operator_name: operator,
+        reply,
+        contract
+      };
+      if (existing) {
+        const base = callFormBase && callFormBase.id === id ? callFormBase : BLANK_CALL_FORM;
+        const now = callFormValues();
+        patch = Object.fromEntries(Object.entries(patch).filter(([k]) => now[k] !== (base[k] || '')));
+      }
+      const newStage = patch.stage || existing?.stage || stage;
+      if (currentStaffRole === 'call_center' && newStage !== existing?.stage && ['Contract Sent', 'Admitted', 'Rejected'].includes(newStage)) {
+        showToast(t('mStageLocked'), 'error');
+        return;
+      }
+
       if (note || !existing) {
         history.unshift({
           id: 'call-' + Date.now(),
           timestamp: new Date().toISOString(),
           operator,
-          disposition: stage,
-          stage,
+          ...(note ? {} : { kind: 'profile' }),
+          disposition: newStage,
+          stage: newStage,
           note: note || 'Manual call log / profile update'
         });
       }
@@ -1815,20 +1897,7 @@ function t(key, vars) {
         comment: '', where_study: '', ai_score: '', ai_summary: ''
       };
 
-      const record = {
-        ...baseObj,
-        name,
-        last_name: lastName,
-        know_us: document.getElementById('formSource').value || baseObj.know_us,
-        phone_number: phone,
-        faculty_type: faculty,
-        stage,
-        callback_date: cbVal ? new Date(cbVal).toISOString() : null,
-        operator_name: operator,
-        reply,
-        contract,
-        call_history: history
-      };
+      const record = { ...baseObj, ...patch, know_us: patch.know_us || baseObj.know_us, call_history: history };
 
       let saved;
       try {
@@ -1901,8 +1970,8 @@ function t(key, vars) {
       const faculties = [...new Set(applicants.map(a => a.faculty_type).filter(Boolean))].sort();
       const fees = [...new Set(applicants.map(a => a.fee_type).filter(Boolean))].sort();
 
-      facSelect.innerHTML = `<option value="">All Faculties</option>` + faculties.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
-      feeSelect.innerHTML = `<option value="">All Fee Types</option>` + fees.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
+      facSelect.innerHTML = `<option value="">${escapeHtml(t('allFaculties'))}</option>` + faculties.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
+      feeSelect.innerHTML = `<option value="">${escapeHtml(t('allFees'))}</option>` + fees.map(f => `<option value="${escapeHtml(f)}">${escapeHtml(f)}</option>`).join('');
 
       facSelect.value = faculties.includes(curFac) ? curFac : '';
       fillSourceFilter();
@@ -1931,6 +2000,7 @@ function t(key, vars) {
       renderSystemInsights();
       renderFunnelMetrics();
       renderWorkspaceNavigation();
+      if (currentWorkspace === 'inbox') renderInbox();
       refreshIcons();
     }
 
@@ -1961,7 +2031,7 @@ function t(key, vars) {
         ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white font-semibold">↗ ${escapeHtml(label)}</a>`
         : `<span class="inline-flex items-center px-3 py-1.5 rounded-lg bg-slate-100 text-slate-400">${escapeHtml(label)}: Not uploaded</span>`;
 
-      document.getElementById('dossierBody').innerHTML = `
+      document.getElementById('dossierBody').innerHTML = `<details><summary class="cursor-pointer font-bold text-slate-700 py-1">${escapeHtml(t('allFields'))}</summary><div class="space-y-4 pt-2">
         <div class="flex flex-wrap gap-2 items-center bg-slate-50 p-3 rounded-xl border border-slate-200">
           <span class="px-2.5 py-1 rounded-full border font-bold ${getStageBadgeClass(a.stage)}">${escapeHtml(stageLabel(a.stage))}</span>
           <span class="px-2.5 py-1 rounded-full bg-slate-200 text-slate-800 font-semibold">Fee: ${escapeHtml(a.fee_type || '—')}</span>
@@ -2027,10 +2097,10 @@ function t(key, vars) {
             ` : ''}
           </div>
         </div>
-
-      `;
+        </div></details>`;
 
       decorateDossier(a);
+      document.getElementById('dossierToLogger').classList.toggle('hidden', !isCallCenterRole());
       document.getElementById('dossierModal').classList.remove('hidden');
     }
 
@@ -2156,6 +2226,7 @@ ${combinedNotes}`;
     // 12. SETTINGS MODAL & MULTILINGUAL SWITCHER
     // =========================================================================
     function openSettingsModal() {
+      document.getElementById('cfgLocalSection').classList.toggle('hidden', HOSTED);
       const cfg = getConfig();
       document.getElementById('cfgLocalUrl').value = cfg.localUrl;
       document.getElementById('cfgOperators').value = localStorage.getItem('unicall_operators') || '';
@@ -2205,6 +2276,7 @@ ${combinedNotes}`;
 
       closeModal('settingsModal');
       await initDataLayer();
+      await igInit();
 
       if (supabaseClient && currentStaffRole === 'admin') {
         const { error } = await supabaseClient
@@ -2305,7 +2377,14 @@ ${combinedNotes}`;
     }
 
     function teamLabel(team) {
-      return team === 'admissions' ? 'Admissions' : team === 'call_center' ? 'Call Center' : 'Completed';
+      return t('team_' + (['admissions', 'call_center'].includes(team) ? team : 'completed'));
+    }
+    function admStatusLabel(status) {
+      const key = 'adms_' + stageSlug(status || 'Not started');
+      return I18N.en[key] ? t(key) : txt(status);
+    }
+    function workflowStateText(a) {
+      return `${t('popOwner')}: ${teamLabel(a.workflow_owner || 'call_center')} · ${admStatusLabel(a.admission_status)}`;
     }
 
     function appendWorkflowEvent(a, action, note = '') {
@@ -2317,6 +2396,10 @@ ${combinedNotes}`;
     function applyWorkspaceTranslations() {
       if (typeof t !== 'function') return;
       const set = (id, key) => { const el = document.getElementById(id); if (el) el.textContent = t(key); };
+      for (const root of ['admissionWorkspace', 'callCenterLeadQueuePanel']) {
+        document.querySelectorAll(`#${root} [data-i18n]`).forEach(el => { el.textContent = t(el.dataset.i18n); });
+        document.querySelectorAll(`#${root} [data-i18n-ph]`).forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+      }
       set('workspaceTabCallText', 'wsCc');
       set('workspaceTabAdmissionText', 'wsAdm');
       set('workspaceTabPipelineText', 'wsPipe');
@@ -2365,23 +2448,23 @@ ${combinedNotes}`;
       admissionWorkspace.innerHTML = `
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
           <aside class="xl:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="bg-[#123B32] text-white px-4 py-3 flex items-center justify-between"><div><h2 id="admQueueTitleTxt" class="text-sm font-bold">Admissions work queue</h2><p class="text-[10px] text-emerald-100">Only records handed over by Call Center</p></div><span id="admissionQueueCount" class="text-xs rounded-full bg-white/15 px-2 py-1">0</span></div>
-            <div class="p-3 space-y-2"><input id="admissionQueueSearch" oninput="renderAdmissionWorkspace()" placeholder="Search applicant / ID / phone" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500"/><select id="admissionQueueFilter" onchange="renderAdmissionWorkspace()" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-xs"><option value="open">Open reviews</option><option value="all">All handed-over applicants</option><option value="contract">Contract stage</option><option value="admitted">Admitted students</option><option value="rejected">Rejected</option></select></div>
+            <div class="bg-[#123B32] text-white px-4 py-3 flex items-center justify-between"><div><h2 id="admQueueTitleTxt" class="text-sm font-bold">Admissions work queue</h2><p class="text-[10px] text-emerald-100" data-i18n="admQueueSub">Only records handed over by Call Center</p></div><span id="admissionQueueCount" class="text-xs rounded-full bg-white/15 px-2 py-1">0</span></div>
+            <div class="p-3 space-y-2"><input id="admissionQueueSearch" oninput="renderAdmissionWorkspace()" data-i18n-ph="admSearchPh" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500"/><select id="admissionQueueFilter" onchange="renderAdmissionWorkspace()" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-xs"><option value="open" data-i18n="admFOpen">Open reviews</option><option value="all" data-i18n="admFAll">All handed-over applicants</option><option value="contract" data-i18n="admFContract">Contract stage</option><option value="admitted" data-i18n="admFAdmitted">Admitted students</option><option value="rejected" data-i18n="admFRejected">Rejected</option></select></div>
             <div id="admissionQueueList" class="max-h-[720px] overflow-y-auto divide-y divide-slate-100"><div class="p-6 text-center text-xs text-slate-400">Loading queue…</div></div>
           </aside>
           <section class="xl:col-span-8 space-y-4">
             <div id="admissionDeskEmpty" class="bg-white rounded-xl border border-dashed border-slate-300 p-12 text-center"><div class="text-3xl mb-2">✓</div><h3 id="deskTitleTxt" class="font-bold text-slate-800">Admissions review desk</h3><p id="deskEmptyTxt" class="text-xs text-slate-500 mt-1">Select an applicant handed over by Call Center. Verify each document, record internal notes and return specific tasks to Call Center.</p></div>
             <div id="admissionDeskContent" class="hidden space-y-4">
               <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
-                <div class="flex flex-wrap items-start justify-between gap-3"><div><div id="admissionApplicantCode" class="text-[10px] font-mono font-bold text-emerald-700"></div><h2 id="admissionApplicantName" class="text-lg font-bold text-slate-900"></h2><p id="admissionApplicantMeta" class="text-xs text-slate-500 mt-1"></p></div><div class="flex flex-wrap gap-2"><span id="admissionOwnerBadge" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold"></span><span id="admissionStageBadge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold"></span><button type="button" onclick="openDossier(selectedAdmissionId)" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">Full dossier ↗</button></div></div>
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4"><div class="rounded-lg bg-slate-50 p-2"><div class="text-[10px] text-slate-500">Programme</div><div id="admProgramme" class="text-xs font-bold mt-1">—</div></div><div class="rounded-lg bg-slate-50 p-2"><div class="text-[10px] text-slate-500">IELTS / English</div><div id="admIelts" class="text-xs font-bold mt-1">—</div></div><div class="rounded-lg bg-slate-50 p-2"><div class="text-[10px] text-slate-500">Student reply</div><select id="admissionReply" onchange="updateAdmissionField('reply',this.value)" class="mt-1 w-full text-xs font-bold bg-transparent outline-none"><option value="">Pending / not set</option><option>Confirmed</option><option>Pending</option><option>Declined</option></select></div><div class="rounded-lg bg-slate-50 p-2"><div class="text-[10px] text-slate-500">Contract status</div><select id="admissionContract" onchange="updateAdmissionField('contract',this.value)" class="mt-1 w-full text-xs font-bold bg-transparent outline-none"><option value="">Not issued</option><option>Issued</option><option>Pending</option><option>Signed</option></select></div></div>
+                <div class="flex flex-wrap items-start justify-between gap-3"><div><div id="admissionApplicantCode" class="text-[10px] font-mono font-bold text-emerald-700"></div><h2 id="admissionApplicantName" class="text-lg font-bold text-slate-900"></h2><p id="admissionApplicantMeta" class="text-xs text-slate-500 mt-1"></p></div><div class="flex flex-wrap gap-2"><span id="admissionOwnerBadge" class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[10px] font-bold"></span><span id="admissionStageBadge" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-700 text-[10px] font-bold"></span><button type="button" onclick="openDossier(selectedAdmissionId)" data-i18n="admDossier" class="px-3 py-1.5 rounded-lg border border-slate-300 text-xs font-semibold">Full dossier ↗</button></div></div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-4"><div class="rounded-lg bg-slate-50 p-2"><div class="text-[10px] text-slate-500" data-i18n="admProgrammeLbl">Programme</div><div id="admProgramme" class="text-xs font-bold mt-1">—</div></div><div class="rounded-lg bg-slate-50 p-2"><div class="text-[10px] text-slate-500" data-i18n="admEnglishLbl">IELTS / English</div><div id="admIelts" class="text-xs font-bold mt-1">—</div></div><div class="rounded-lg bg-slate-50 p-2"><div class="text-[10px] text-slate-500" data-i18n="admReplyLbl">Student reply</div><select id="admissionReply" onchange="updateAdmissionField('reply',this.value)" class="mt-1 w-full text-xs font-bold bg-transparent outline-none"><option value="" data-i18n="admReplyNone">Pending / not set</option><option value="Confirmed" data-i18n="val_Confirmed">Confirmed</option><option value="Pending" data-i18n="val_Pending">Pending</option><option value="Declined" data-i18n="val_Declined">Declined</option></select></div><div class="rounded-lg bg-slate-50 p-2"><div class="text-[10px] text-slate-500" data-i18n="admContractLbl">Contract status</div><select id="admissionContract" onchange="updateAdmissionField('contract',this.value)" class="mt-1 w-full text-xs font-bold bg-transparent outline-none"><option value="" data-i18n="admContractNone">Not issued</option><option value="Issued" data-i18n="val_Issued">Issued</option><option value="Pending" data-i18n="val_Pending">Pending</option><option value="Signed" data-i18n="val_Signed">Signed</option></select></div></div>
               </div>
-              <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3"><div class="flex items-center justify-between"><div><h3 id="admissionDocsTitleTxt" class="text-sm font-bold">Document verification</h3><p class="text-[11px] text-slate-500">Mark each item only after checking the original file and validity.</p></div><span id="admissionDocProgress" class="text-xs font-bold text-slate-600"></span></div><div id="admissionChecklist" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div><div id="admissionEligibilityNote" class="rounded-lg bg-amber-50 border border-amber-200 text-amber-900 p-3 text-[11px]"></div></div>
+              <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3"><div class="flex items-center justify-between"><div><h3 id="admissionDocsTitleTxt" class="text-sm font-bold">Document verification</h3><p class="text-[11px] text-slate-500" data-i18n="admDocsHint">Mark each item only after checking the original file and validity.</p></div><span id="admissionDocProgress" class="text-xs font-bold text-slate-600"></span></div><div id="admissionChecklist" class="grid grid-cols-1 md:grid-cols-2 gap-2"></div><div id="admissionEligibilityNote" class="rounded-lg bg-amber-50 border border-amber-200 text-amber-900 p-3 text-[11px]"></div></div>
               <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2"><h3 id="admissionNotesTitleTxt" class="text-sm font-bold">Admissions internal review notes</h3><textarea id="admissionNotesInput" rows="5" placeholder="Record verification findings, eligibility checks, exceptions and decision rationale…" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500"></textarea><button type="button" onclick="saveAdmissionNotes()" class="w-full px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">Save review notes</button></div>
-                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2"><h3 id="admissionRequestTitleTxt" class="text-sm font-bold">Request a Call Center action</h3><textarea id="admissionCallRequest" rows="3" placeholder="Specific question or action for the Call Center (e.g. verify original certificate, call about payment)…" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-blue-500"></textarea><div class="grid grid-cols-2 gap-2"><label class="text-[10px] text-slate-500">Due date<input id="admissionCallDue" type="datetime-local" class="block mt-1 w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs"/></label><label class="text-[10px] text-slate-500">Priority<select id="admissionCallPriority" class="block mt-1 w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs"><option>Normal</option><option>High</option><option>Urgent</option></select></label></div><button type="button" onclick="sendAdmissionRequestToCallCenter()" class="w-full px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">Send request to Call Center →</button></div>
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2"><h3 id="admissionNotesTitleTxt" class="text-sm font-bold">Admissions internal review notes</h3><textarea id="admissionNotesInput" rows="5" data-i18n-ph="admNotesPh" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500"></textarea><button type="button" data-i18n="admSaveNotes" onclick="saveAdmissionNotes()" class="w-full px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">Save review notes</button></div>
+                <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2"><h3 id="admissionRequestTitleTxt" class="text-sm font-bold">Request a Call Center action</h3><textarea id="admissionCallRequest" rows="3" data-i18n-ph="admRequestPh" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-blue-500"></textarea><div class="grid grid-cols-2 gap-2"><label class="text-[10px] text-slate-500"><span data-i18n="admDue">Due date</span><input id="admissionCallDue" type="datetime-local" class="block mt-1 w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs"/></label><label class="text-[10px] text-slate-500"><span data-i18n="admPriority">Priority</span><select id="admissionCallPriority" class="block mt-1 w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs"><option value="Normal" data-i18n="prio_Normal">Normal</option><option value="High" data-i18n="prio_High">High</option><option value="Urgent" data-i18n="prio_Urgent">Urgent</option></select></label></div><button type="button" data-i18n="admSendRequest" onclick="sendAdmissionRequestToCallCenter()" class="w-full px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">Send request to Call Center →</button></div>
               </div>
-              <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3"><div class="flex items-center justify-between"><h3 id="admissionDecisionTitleTxt" class="text-sm font-bold">Decision & next step</h3><span id="admissionDecisionHint" class="text-[10px] text-slate-500">Document checks and student confirmation required</span></div><div class="flex flex-wrap gap-2"><button type="button" onclick="handoffAdmissionBackToCallCenter()" class="px-3 py-2 rounded-lg border border-blue-200 text-blue-800 hover:bg-blue-50 text-xs font-bold">Return to Call Center for action</button><button type="button" onclick="issueAdmissionContract()" class="px-3 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold">Issue contract</button><button type="button" onclick="admitApplicantToPTU()" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Confirm signed contract → Admit student</button><button type="button" onclick="rejectApplicantFromAdmission()" class="px-3 py-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold">Reject application</button></div><div id="admissionWorkflowTimeline" class="border-t border-slate-100 pt-3 text-[11px] text-slate-600 space-y-1"></div></div>
+              <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3"><div class="flex items-center justify-between"><h3 id="admissionDecisionTitleTxt" class="text-sm font-bold">Decision & next step</h3><span id="admissionDecisionHint" class="text-[10px] text-slate-500">Document checks and student confirmation required</span></div><div class="flex flex-wrap gap-2"><button type="button" data-i18n="admReturn" onclick="handoffAdmissionBackToCallCenter()" class="px-3 py-2 rounded-lg border border-blue-200 text-blue-800 hover:bg-blue-50 text-xs font-bold">Return to Call Center for action</button><button type="button" data-i18n="admIssue" onclick="issueAdmissionContract()" class="px-3 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold">Issue contract</button><button type="button" data-i18n="admAdmit" onclick="admitApplicantToPTU()" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Confirm signed contract → Admit student</button><button type="button" data-i18n="admRejectBtn" onclick="rejectApplicantFromAdmission()" class="px-3 py-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold">Reject application</button></div><div id="admissionWorkflowTimeline" class="border-t border-slate-100 pt-3 text-[11px] text-slate-600 space-y-1"></div></div>
             </div>
           </section>
         </div>`;
@@ -2413,7 +2496,7 @@ ${combinedNotes}`;
       const queuePanel = document.createElement('section');
       queuePanel.id = 'callCenterLeadQueuePanel';
       queuePanel.className = 'bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden';
-      queuePanel.innerHTML = `<div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between"><div><h2 class="text-sm font-bold text-slate-900">My active lead queue</h2><p class="text-[10px] text-slate-500">New leads, due callbacks and admissions follow-up requests</p></div><span id="ccLeadQueueCount" class="px-2 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">0</span></div><div class="p-3 space-y-2"><select id="callQueueFilter" onchange="renderCallCenterQueue()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white text-xs"><option value="all">All my active leads</option><option value="callbacks">Callbacks due / overdue</option><option value="new">New / uncalled leads</option><option value="hot">AI Hot leads</option><option value="requests">Admissions requests</option></select><div id="callCenterLeadQueue" class="max-h-[330px] overflow-y-auto space-y-2"><p class="text-xs text-slate-400">No active leads.</p></div></div>`;
+      queuePanel.innerHTML = `<div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between"><div><h2 class="text-sm font-bold text-slate-900" data-i18n="ccqTitle">My active lead queue</h2><p class="text-[10px] text-slate-500" data-i18n="ccqSub">New leads, due callbacks and admissions follow-up requests</p></div><span id="ccLeadQueueCount" class="px-2 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">0</span></div><div class="p-3 space-y-2"><select id="callQueueFilter" onchange="renderCallCenterQueue()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white text-xs"><option value="all" data-i18n="ccqAll">All my active leads</option><option value="callbacks" data-i18n="ccqCallbacks">Callbacks due / overdue</option><option value="new" data-i18n="ccqNew">New / uncalled leads</option><option value="hot" data-i18n="ccqHot">AI Hot leads</option><option value="requests" data-i18n="ccqRequests">Admissions requests</option></select><div id="callCenterLeadQueue" class="max-h-[330px] overflow-y-auto space-y-2"><p class="text-xs text-slate-400">No active leads.</p></div></div>`;
       callPanel.appendChild(queuePanel);
       const panel = document.createElement('section');
       panel.id = 'recordingToolsPanel';
@@ -2447,16 +2530,23 @@ ${combinedNotes}`;
       updated.workflow_events = appendWorkflowEvent(updated, 'Handed over to Admissions', note);
       try { await upsertApplicantRecord(updated); }
       catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); return; }
-      selectedAdmissionId = updated.id;
+      focusAdmission(updated.id);
       refreshAllViews();
       showToast(t('mHandedOver', { name: updated.name }), 'success');
       if (currentStaffRole === 'admin') switchWorkspace('admission');
     }
 
+    function focusAdmission(id) {
+      selectedAdmissionId = id;
+      const search = document.getElementById('admissionQueueSearch'), filter = document.getElementById('admissionQueueFilter');
+      if (search) search.value = '';
+      if (filter) filter.value = 'all';
+    }
     function getAdmissionQueue() {
       const filter = document.getElementById('admissionQueueFilter')?.value || 'open';
       const q = (document.getElementById('admissionQueueSearch')?.value || '').trim().toLowerCase();
       return applicants.filter(a => {
+        if (a.id === selectedAdmissionId) return true; // never swap the desk to another student
         const hasAdmissionTask = (a.workflow_tasks || []).some(task => task.to_team === 'admissions' && task.status === 'open');
         const owned = a.workflow_owner === 'admissions' || a.admission_status !== 'Not started' || hasAdmissionTask || ['Contract Sent', 'Admitted', 'Rejected'].includes(a.stage);
         if (!owned) return false;
@@ -2474,10 +2564,10 @@ ${combinedNotes}`;
 
     function admissionDocMeta(a) {
       return [
-        { key: 'passport', label: 'Passport copy', url: a.passport_url, present: isHttpUrl(a.passport_url) },
-        { key: 'photo', label: '3×4 photo', url: a.photo_url, present: isHttpUrl(a.photo_url) },
-        { key: 'english', label: 'English evidence (IELTS / internal test)', url: a.ielts_link, present: !!a.ielts || isHttpUrl(a.ielts_link) },
-        { key: 'academic', label: 'Academic record (GCSE / transcript)', url: a.gcse_link, present: !!a.gcse || !!a.transcript || isHttpUrl(a.gcse_link) }
+        { key: 'passport', label: docLabel('passport'), url: a.passport_url, present: isHttpUrl(a.passport_url) },
+        { key: 'photo', label: docLabel('photo'), url: a.photo_url, present: isHttpUrl(a.photo_url) },
+        { key: 'english', label: docLabel('english'), url: a.ielts_link, present: !!a.ielts || isHttpUrl(a.ielts_link) },
+        { key: 'academic', label: docLabel('academic'), url: a.gcse_link, present: !!a.gcse || !!a.transcript || isHttpUrl(a.gcse_link) }
       ];
     }
 
@@ -2487,10 +2577,10 @@ ${combinedNotes}`;
       document.getElementById('admissionQueueCount').textContent = queue.length;
       document.getElementById('admissionQueueList').innerHTML = queue.map(a => `
         <button type="button" onclick="selectAdmissionApplicant(${jsArg(a.id)})" class="w-full text-left p-3 hover:bg-emerald-50 transition ${selectedAdmissionId === a.id ? 'bg-emerald-50 border-l-4 border-emerald-600' : ''}">
-          <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-slate-900">${escapeHtml(a.name)} ${escapeHtml(a.last_name)}</span><span class="text-[9px] rounded-full px-2 py-0.5 bg-slate-100 text-slate-700">${escapeHtml(a.admission_status || 'In review')}</span></div>
-          <div class="text-[10px] text-slate-500 mt-1">${escapeHtml(a.applicant_id || 'No ID')} · ${escapeHtml(a.faculty_type || 'Programme undecided')}</div>
-          <div class="flex items-center justify-between mt-2"><span class="text-[10px] text-slate-500">${escapeHtml(a.phone_number || '')}</span><span class="text-[10px] font-bold text-emerald-700">${(a.workflow_tasks || []).filter(t => t.to_team === 'admissions' && t.status === 'open').length} open task(s)</span></div>
-        </button>`).join('') || `<p class="p-6 text-center text-xs text-slate-400">No applications in this queue. Call Center must hand over an applicant before Admissions review begins.</p>`;
+          <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-slate-900">${escapeHtml(a.name)} ${escapeHtml(a.last_name)}</span><span class="text-[9px] rounded-full px-2 py-0.5 bg-slate-100 text-slate-700">${escapeHtml(admStatusLabel(a.admission_status || 'In review'))}</span></div>
+          <div class="text-[10px] text-slate-500 mt-1">${escapeHtml(a.applicant_id || t('noId'))} · ${escapeHtml(a.faculty_type || t('facultyUndecided'))}</div>
+          <div class="flex items-center justify-between mt-2"><span class="text-[10px] text-slate-500">${escapeHtml(a.phone_number || '')}</span><span class="text-[10px] font-bold text-emerald-700">${escapeHtml(t('admOpenTasks', { n: (a.workflow_tasks || []).filter(x => x.to_team === 'admissions' && x.status === 'open').length }))}</span></div>
+        </button>`).join('') || `<p class="p-6 text-center text-xs text-slate-400">${escapeHtml(t('admEmptyQueue'))}</p>`;
 
       let selected = getApplicantById(selectedAdmissionId);
       if (!selected || !queue.some(a => a.id === selected.id)) selected = queue[0] || null;
@@ -2503,16 +2593,28 @@ ${combinedNotes}`;
       selectedAdmissionId = selected.id;
       document.getElementById('admissionDeskEmpty').classList.add('hidden');
       document.getElementById('admissionDeskContent').classList.remove('hidden');
-      document.getElementById('admissionApplicantCode').textContent = selected.applicant_id || 'NO APPLICANT ID';
+      document.getElementById('admissionApplicantCode').textContent = selected.applicant_id || t('noId');
       document.getElementById('admissionApplicantName').textContent = [selected.name, selected.last_name, selected.middle_name].filter(Boolean).join(' ');
-      document.getElementById('admissionApplicantMeta').textContent = `${selected.phone_number || 'No phone'} · ${selected.email_address || 'No email'} · ${selected.city || ''}`;
-      document.getElementById('admissionOwnerBadge').textContent = `Owner: ${teamLabel(selected.workflow_owner)}`;
-      document.getElementById('admissionStageBadge').textContent = `${selected.stage} · ${selected.admission_status}`;
-      document.getElementById('admProgramme').textContent = selected.faculty_type || 'Undecided';
-      document.getElementById('admIelts').textContent = selected.ielts || 'Not supplied';
+      document.getElementById('admissionApplicantMeta').textContent = `${selected.phone_number || t('admNoPhone')} · ${selected.email_address || t('admNoEmail')} · ${selected.city || ''}`;
+      document.getElementById('admissionOwnerBadge').textContent = `${t('popOwner')}: ${teamLabel(selected.workflow_owner)}`;
+      document.getElementById('admissionStageBadge').textContent = `${stageLabel(selected.stage)} · ${admStatusLabel(selected.admission_status)}`;
+      document.getElementById('admProgramme').textContent = selected.faculty_type || t('facultyUndecided');
+      document.getElementById('admIelts').textContent = selected.ielts || t('admNotSupplied');
       document.getElementById('admissionReply').value = selected.reply || '';
       document.getElementById('admissionContract').value = selected.contract || '';
-      document.getElementById('admissionNotesInput').value = selected.admission_notes || '';
+      const notesBox = document.getElementById('admissionNotesInput');
+      const switched = notesBox.dataset.applicant !== selected.id;
+      if (switched) {
+        document.getElementById('admissionCallRequest').value = '';
+        document.getElementById('admissionCallDue').value = '';
+        document.getElementById('admissionCallPriority').selectedIndex = 0;
+      }
+      // refill on a new applicant, or when nothing unsaved is in the box
+      if (switched || [notesBox.dataset.filled, (selected.admission_notes || '').trim()].includes(notesBox.value.trim())) {
+        notesBox.value = selected.admission_notes || '';
+        notesBox.dataset.filled = notesBox.value.trim();
+        notesBox.dataset.applicant = selected.id;
+      }
 
       const docs = admissionDocMeta(selected);
       let complete = 0;
@@ -2520,19 +2622,19 @@ ${combinedNotes}`;
         const status = selected.admission_checklist?.[d.key] || (d.present ? 'pending' : 'missing');
         if (['verified', 'not_required'].includes(status)) complete++;
         const statusStyle = status === 'verified' ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : status === 'problem' ? 'text-rose-700 bg-rose-50 border-rose-200' : status === 'not_required' ? 'text-slate-600 bg-slate-100 border-slate-200' : 'text-amber-800 bg-amber-50 border-amber-200';
-        return `<div class="rounded-lg border border-slate-200 p-3"><div class="flex items-start justify-between gap-2"><div><div class="text-xs font-bold text-slate-800">${escapeHtml(d.label)}</div><div class="text-[10px] text-slate-500 mt-1">${d.present ? 'Evidence recorded' : 'No evidence recorded in applicant profile'}</div>${d.present && isHttpUrl(d.url) ? `<a href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 text-[10px] text-blue-700 underline">Open source document ↗</a>` : ''}</div><span class="text-[9px] rounded-full border px-2 py-1 ${statusStyle}">${escapeHtml(status.replace('_', ' '))}</span></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-1 mt-2"><button type="button" onclick="setAdmissionDocStatus('${d.key}','uploaded')" class="rounded px-2 py-1 text-[10px] font-bold bg-amber-50 text-amber-800 hover:bg-amber-100">${escapeHtml(t('docUploaded'))}</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','verified')" class="rounded px-2 py-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Verified</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','problem')" class="rounded px-2 py-1 text-[10px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100">Problem</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','not_required')" class="rounded px-2 py-1 text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">N/A</button></div></div>`;
+        return `<div class="rounded-lg border border-slate-200 p-3"><div class="flex items-start justify-between gap-2"><div><div class="text-xs font-bold text-slate-800">${escapeHtml(d.label)}</div><div class="text-[10px] text-slate-500 mt-1">${escapeHtml(t(d.present ? 'docEvidence' : 'docNoEvidence'))}</div>${d.present && isHttpUrl(d.url) ? `<a href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 text-[10px] text-blue-700 underline">${escapeHtml(t('docOpenSource'))}</a>` : ''}</div><span class="text-[9px] rounded-full border px-2 py-1 ${statusStyle}">${escapeHtml(t('chk_' + status))}</span></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-1 mt-2"><button type="button" onclick="setAdmissionDocStatus('${d.key}','uploaded')" class="rounded px-2 py-1 text-[10px] font-bold bg-amber-50 text-amber-800 hover:bg-amber-100">${escapeHtml(t('docUploaded'))}</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','verified')" class="rounded px-2 py-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">${escapeHtml(t('docBtnVerified'))}</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','problem')" class="rounded px-2 py-1 text-[10px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100">${escapeHtml(t('docBtnProblem'))}</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','not_required')" class="rounded px-2 py-1 text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">${escapeHtml(t('docBtnNa'))}</button></div></div>`;
       }).join('');
-      document.getElementById('admissionDocProgress').textContent = `${complete}/4 accepted`;
+      document.getElementById('admissionDocProgress').textContent = t('docAccepted', { n: complete });
 
       const ielts = parseFloat(selected.ielts);
       const threshold = /business|management|data/i.test(selected.faculty_type || '') ? 5.0 : 5.5;
-      const eligibility = !selected.ielts ? 'English evidence not supplied. Check the approved internal English test route or obtain IELTS evidence.' : Number.isNaN(ielts) ? 'IELTS result could not be interpreted. Verify the certificate manually.' : ielts >= threshold ? `IELTS ${ielts} is at or above the preliminary ${threshold.toFixed(1)} threshold shown in the current Knowledge Base. Verify component bands and programme-specific requirements.` : `IELTS ${ielts} is below the preliminary ${threshold.toFixed(1)} threshold shown in the current Knowledge Base. Escalate or verify the approved alternative route.`;
-      document.getElementById('admissionEligibilityNote').textContent = `Preliminary eligibility check only — not an automated admissions decision. ${eligibility} Review the active official policy before making a decision.`;
+      const eligibility = !selected.ielts ? t('eligNone') : Number.isNaN(ielts) ? t('eligBad') : t(ielts >= threshold ? 'eligOk' : 'eligLow', { i: ielts, th: threshold.toFixed(1) });
+      document.getElementById('admissionEligibilityNote').textContent = t('eligWrap', { e: eligibility });
 
-      const timeline = (selected.workflow_events || []).slice(0, 8).map(e => `<div class="flex gap-2"><span class="text-slate-400">${escapeHtml(new Date(e.timestamp).toLocaleString())}</span><b>${escapeHtml(e.action)}</b><span>${escapeHtml(e.note || '')}</span></div>`).join('') || '<p class="text-slate-400">No workflow events recorded.</p>';
-      const tasks = (selected.workflow_tasks || []).filter(t => t.status === 'open').map(t => `<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-2"><div><b>${escapeHtml(t.title)}</b><div>${escapeHtml(t.message || '')}</div><div class="text-[9px] text-slate-400">${escapeHtml(t.from_team)} → ${escapeHtml(t.to_team)} · ${escapeHtml(t.priority || 'Normal')}</div></div>${t.to_team === 'admissions' ? `<button onclick="completeWorkflowTask(${jsArg(selected.id)},${jsArg(t.id)})" class="text-[10px] text-emerald-700 font-bold">Complete</button>` : ''}</div>`).join('');
-      document.getElementById('admissionWorkflowTimeline').innerHTML = `<div class="font-bold text-slate-800 mb-2">Workflow activity & open tasks</div>${tasks || '<p class="text-slate-400">No open tasks.</p>'}<div class="mt-2 space-y-1">${timeline}</div>`;
-      document.getElementById('admissionDecisionHint').textContent = selected.contract === 'Issued' ? 'Waiting for student signature and payment confirmation.' : 'Verify documents and student intent before issuing contract.';
+      const timeline = (selected.workflow_events || []).slice(0, 8).map(e => `<div class="flex gap-2"><span class="text-slate-400">${escapeHtml(fmtDateTime(e.timestamp))}</span><b>${escapeHtml(e.action)}</b><span>${escapeHtml(e.note || '')}</span></div>`).join('') || `<p class="text-slate-400">${escapeHtml(t('admNoEvents'))}</p>`;
+      const tasks = (selected.workflow_tasks || []).filter(x => x.status === 'open').map(x => `<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-2"><div><b>${escapeHtml(x.title)}</b><div>${escapeHtml(x.message || '')}</div><div class="text-[9px] text-slate-400">${escapeHtml(teamLabel(x.from_team))} → ${escapeHtml(teamLabel(x.to_team))} · ${escapeHtml(t('prio_' + (x.priority || 'Normal')))}</div></div>${x.to_team === 'admissions' ? `<button onclick="completeWorkflowTask(${jsArg(selected.id)},${jsArg(x.id)})" class="text-[10px] text-emerald-700 font-bold">${escapeHtml(t('admComplete'))}</button>` : ''}</div>`).join('');
+      document.getElementById('admissionWorkflowTimeline').innerHTML = `<div class="font-bold text-slate-800 mb-2">${escapeHtml(t('admActivity'))}</div>${tasks || `<p class="text-slate-400">${escapeHtml(t('admNoTasks'))}</p>`}<div class="mt-2 space-y-1">${timeline}</div>`;
+      document.getElementById('admissionDecisionHint').textContent = t(selected.contract === 'Issued' ? 'admHintSign' : 'admHintVerify');
     }
 
     function selectAdmissionApplicant(id) { selectedAdmissionId = id; renderAdmissionWorkspace(); }
@@ -2599,7 +2701,7 @@ ${combinedNotes}`;
       const blocked = checks.filter(d => !['verified', 'not_required'].includes(d.status));
       if (blocked.length) { showToast(`${t('mContractBlocked')} ` + blocked.map(d => d.label).join(', '), 'error'); return; }
       if ((a.reply || '').toLowerCase() !== 'confirmed') { showToast(t('mConfirmIntent'), 'error'); return; }
-      if (!window.confirm(t('mIssueContractQ'))) return;
+      if (!window.confirm(t('mIssueContractQ', { name: fullName(a) }))) return;
       const tasks = [...(a.workflow_tasks || [])];
       tasks.unshift({ id: 'task-' + Date.now(), from_team: 'admissions', to_team: 'call_center', title: 'Contract issued — follow up', message: 'Contact the applicant to explain the next steps, confirm receipt, signature and payment. Do not state payment is complete until verified.', priority: 'High', status: 'open', created_at: new Date().toISOString(), created_by: currentStaffProfile?.full_name || 'Admissions' });
       const updated = ensureApplicantWorkflow({ ...a, stage: 'Contract Sent', contract: 'Issued', admission_status: 'Contract issued', workflow_owner: 'call_center', workflow_tasks: tasks });
@@ -2615,7 +2717,7 @@ ${combinedNotes}`;
       const blocked = checks.filter(d => !['verified', 'not_required'].includes(d.status));
       if (blocked.length) { showToast(`${t('mAdmitBlocked')} ` + blocked.map(d => d.label).join(', '), 'error'); return; }
       if ((a.contract || '').toLowerCase() !== 'signed') { showToast(t('mNeedSigned'), 'error'); return; }
-      if (!window.confirm(t('mAdmitQ'))) return;
+      if (!window.confirm(t('mAdmitQ', { name: fullName(a) }))) return;
       const updated = ensureApplicantWorkflow({ ...a, stage: 'Admitted', admission_status: 'Admitted', workflow_owner: 'completed' });
       updated.workflow_events = appendWorkflowEvent(updated, 'Admitted as PTU student', 'Admissions officer confirmed the signed contract, accepted document checks and any required payment evidence against source records.');
       try { await upsertApplicantRecord(updated); refreshAllViews(); showToast(t('mAdmitted', { name: fullName(a) }), 'success'); }
@@ -2624,7 +2726,7 @@ ${combinedNotes}`;
 
     async function rejectApplicantFromAdmission() {
       const a = getApplicantById(selectedAdmissionId); if (!a) return;
-      const reason = window.prompt(t('mRejectReason'));
+      const reason = window.prompt(t('mRejectReason', { name: fullName(a) }));
       if (!reason || !reason.trim()) return;
       const updated = ensureApplicantWorkflow({ ...a, stage: 'Rejected', admission_status: 'Rejected', admission_notes: `${a.admission_notes || ''}\n[Rejection] ${reason.trim()}`.trim(), workflow_owner: 'completed' });
       updated.workflow_events = appendWorkflowEvent(updated, 'Application rejected', reason.trim());
@@ -2665,15 +2767,15 @@ ${combinedNotes}`;
       const count = document.getElementById('ccLeadQueueCount'); if (count) count.textContent = rows.length;
       target.innerHTML = rows.slice(0, 30).map(a => {
         const tasks = (a.workflow_tasks || []).filter(t => t.to_team === 'call_center' && t.status === 'open');
-        const due = a.callback_date && isCallbackDueTodayOrOverdue(a.callback_date) ? 'Callback due' : a.callback_date ? new Date(a.callback_date).toLocaleString() : 'No callback set';
-        return `<button type="button" onclick="selectCandidateForCall(${jsArg(a.id)})" class="w-full text-left rounded-lg border border-slate-200 p-2.5 hover:border-blue-400 hover:bg-blue-50/40 transition"><div class="flex items-start justify-between gap-2"><b class="text-xs text-slate-900">${escapeHtml(a.name)} ${escapeHtml(a.last_name)}</b><span class="text-[9px] rounded-full px-1.5 py-0.5 ${a.ai_score === 'Hot' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}">${escapeHtml(a.ai_score || a.stage)}</span></div><div class="text-[10px] text-slate-500 mt-1">${escapeHtml(a.applicant_id || 'No ID')} · ${escapeHtml(a.faculty_type || 'Programme not selected')}</div><div class="mt-2 flex justify-between gap-2"><span class="text-[10px] ${isCallbackDueTodayOrOverdue(a.callback_date) ? 'text-rose-700 font-bold' : 'text-slate-500'}">${escapeHtml(due)}</span><span class="text-[10px] text-blue-700">${tasks.length ? `${tasks.length} request(s)` : 'Open lead'} →</span></div></button>`;
+        const due = a.callback_date && isCallbackDueTodayOrOverdue(a.callback_date) ? t('ccqDue') : a.callback_date ? fmtDateTime(a.callback_date) : t('ccqNoCallback');
+        return `<button type="button" onclick="selectCandidateForCall(${jsArg(a.id)})" class="w-full text-left rounded-lg border border-slate-200 p-2.5 hover:border-blue-400 hover:bg-blue-50/40 transition"><div class="flex items-start justify-between gap-2"><b class="text-xs text-slate-900">${escapeHtml(a.name)} ${escapeHtml(a.last_name)}</b><span class="text-[9px] rounded-full px-1.5 py-0.5 ${a.ai_score === 'Hot' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}">${escapeHtml(a.ai_score || stageLabel(a.stage))}</span></div><div class="text-[10px] text-slate-500 mt-1">${escapeHtml(a.applicant_id || t('noId'))} · ${escapeHtml(a.faculty_type || t('facultyUndecided'))}</div><div class="mt-2 flex justify-between gap-2"><span class="text-[10px] ${isCallbackDueTodayOrOverdue(a.callback_date) ? 'text-rose-700 font-bold' : 'text-slate-500'}">${escapeHtml(due)}</span><span class="text-[10px] text-blue-700">${escapeHtml(tasks.length ? t('ccqRequestCount', { n: tasks.length }) : t('ccqOpen'))} →</span></div></button>`;
       }).join('') || '<p class="text-xs text-slate-400 p-2">No leads match this queue filter.</p>';
     }
 
     function renderTeamInboxForCallCenter() {
       const target = document.getElementById('callCenterTaskList'); if (!target) return;
       const items = applicants.flatMap(a => (a.workflow_tasks || []).filter(t => t.to_team === 'call_center' && t.status === 'open').map(t => ({ ...t, applicant: a })));
-      target.innerHTML = items.map(t => `<div class="rounded-lg border border-slate-200 p-3 space-y-1"><div class="flex items-start justify-between gap-2"><div class="text-xs font-bold text-slate-900">${escapeHtml(t.title)}</div><span class="text-[9px] px-2 py-0.5 rounded-full ${t.priority === 'Urgent' ? 'bg-rose-100 text-rose-700' : t.priority === 'High' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}">${escapeHtml(t.priority || 'Normal')}</span></div><div class="text-[10px] text-blue-700 font-semibold">${escapeHtml(t.applicant.name)} ${escapeHtml(t.applicant.last_name)} · ${escapeHtml(t.applicant.applicant_id || '')}</div><p class="text-[11px] text-slate-600">${escapeHtml(t.message || '')}</p><div class="flex items-center justify-between pt-1"><button onclick="selectCandidateForCall(${jsArg(t.applicant.id)})" class="text-[10px] font-bold text-blue-700">Open in Call Center</button><button onclick="completeWorkflowTask(${jsArg(t.applicant.id)},${jsArg(t.id)})" class="text-[10px] font-bold text-emerald-700">Mark done ✓</button></div></div>`).join('') || '<p class="text-xs text-slate-400">No open requests from Admissions.</p>';
+      target.innerHTML = items.map(x => `<div class="rounded-lg border border-slate-200 p-3 space-y-1"><div class="flex items-start justify-between gap-2"><div class="text-xs font-bold text-slate-900">${escapeHtml(x.title)}</div><span class="text-[9px] px-2 py-0.5 rounded-full ${x.priority === 'Urgent' ? 'bg-rose-100 text-rose-700' : x.priority === 'High' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}">${escapeHtml(t('prio_' + (x.priority || 'Normal')))}</span></div><div class="text-[10px] text-blue-700 font-semibold">${escapeHtml(x.applicant.name)} ${escapeHtml(x.applicant.last_name)} · ${escapeHtml(x.applicant.applicant_id || '')}</div><p class="text-[11px] text-slate-600">${escapeHtml(x.message || '')}</p><div class="flex items-center justify-between pt-1"><button onclick="selectCandidateForCall(${jsArg(x.applicant.id)})" class="text-[10px] font-bold text-blue-700">${escapeHtml(t('inboxOpen'))}</button><button onclick="completeWorkflowTask(${jsArg(x.applicant.id)},${jsArg(x.id)})" class="text-[10px] font-bold text-emerald-700">${escapeHtml(t('inboxDone'))}</button></div></div>`).join('') || `<p class="text-xs text-slate-400">${escapeHtml(t('inboxNone'))}</p>`;
     }
 
     
@@ -2891,7 +2993,8 @@ ${combinedNotes}`;
     function recordingsFor(a) { return uc2.recIndex.get(a.id) || []; }
 
     // ---- engagement, score, SLA -------------------------------------------
-    function isCallEntry(h) { return h && h.kind !== 'outreach' && h.kind !== 'ai_analysis'; }
+    // A profile saved without a call note is not a call.
+    function isCallEntry(h) { return h && !['outreach', 'ai_analysis', 'profile'].includes(h.kind) && h.note !== 'Manual call log / profile update'; }
     function isConnectedEntry(h) {
       if (typeof h.connected === 'boolean') return h.connected;
       return !/no answer|retry|busy|wrong number|javob bermadi|не ответил|занято|noanswer/i.test(txt(h.disposition));
@@ -3182,10 +3285,102 @@ ${combinedNotes}`;
   "doc_english": "English evidence",
   "doc_academic": "Academic record",
   "chk_pending": "Pending",
+  "chk_uploaded": "Uploaded",
   "chk_missing": "Missing",
   "chk_verified": "Verified",
   "chk_problem": "Problem",
   "chk_not_required": "N/A",
+  "saveConflict": "Someone else changed this record. It has been reloaded; make your change again.",
+  "popNoMatch": "No match. Fill in the form below to log a new enquiry.",
+  "popToAdmissions": "Send to Admissions →",
+  "popOwner": "Owner",
+  "lblFee": "Fee:",
+  "facultyUndecided": "Programme undecided",
+  "noId": "No ID",
+  "team_admissions": "Admissions",
+  "team_call_center": "Call Center",
+  "team_completed": "Completed",
+  "fqAll": "All queues",
+  "fqCallbacks": "Due / overdue callbacks",
+  "fqReply": "Reply: confirmed",
+  "fqContract": "Contract issued / signed",
+  "fqDisability": "Disability support",
+  "allFaculties": "All faculties",
+  "allFees": "All fee types",
+  "allFields": "All profile fields",
+  "ccqTitle": "My active lead queue",
+  "ccqSub": "New leads, due callbacks and Admissions requests",
+  "ccqAll": "All my active leads",
+  "ccqCallbacks": "Callbacks due / overdue",
+  "ccqNew": "New / uncalled leads",
+  "ccqHot": "AI hot leads",
+  "ccqRequests": "Admissions requests",
+  "ccqEmpty": "No active leads.",
+  "ccqDue": "Callback due",
+  "ccqNoCallback": "No callback set",
+  "ccqRequestCount": "{n} request(s)",
+  "ccqOpen": "Open lead",
+  "inboxOpen": "Open in Call Center",
+  "inboxDone": "Mark done ✓",
+  "inboxNone": "No open requests from Admissions.",
+  "admQueueSub": "Only records handed over by Call Center",
+  "admSearchPh": "Search applicant / ID / phone",
+  "admFOpen": "Open reviews",
+  "admFAll": "All handed-over applicants",
+  "admFContract": "Contract stage",
+  "admFAdmitted": "Admitted students",
+  "admFRejected": "Rejected",
+  "admEmptyQueue": "No applications in this queue. Call Center must hand over an applicant before Admissions review begins.",
+  "admOpenTasks": "{n} open task(s)",
+  "admDossier": "Full dossier ↗",
+  "admProgrammeLbl": "Programme",
+  "admEnglishLbl": "IELTS / English",
+  "admReplyLbl": "Student reply",
+  "admContractLbl": "Contract status",
+  "admReplyNone": "Pending / not set",
+  "admContractNone": "Not issued",
+  "val_Confirmed": "Confirmed",
+  "val_Pending": "Pending",
+  "val_Declined": "Declined",
+  "val_Issued": "Issued",
+  "val_Signed": "Signed",
+  "admDocsHint": "Mark each item only after checking the original file and validity.",
+  "admNotesPh": "Record verification findings, eligibility checks, exceptions and decision rationale…",
+  "admSaveNotes": "Save review notes",
+  "admRequestPh": "Specific question or action for the Call Center (e.g. verify the original certificate, call about payment)…",
+  "admDue": "Due date",
+  "admPriority": "Priority",
+  "admSendRequest": "Send request to Call Center →",
+  "admReturn": "Return to Call Center for action",
+  "admIssue": "Issue contract",
+  "admAdmit": "Confirm signed contract → Admit student",
+  "admRejectBtn": "Reject application",
+  "admNoPhone": "No phone",
+  "admNoEmail": "No email",
+  "admNotSupplied": "Not supplied",
+  "adms_not_started": "Not started",
+  "adms_in_review": "In review",
+  "adms_contract_issued": "Contract issued",
+  "adms_admitted": "Admitted",
+  "adms_rejected": "Rejected",
+  "docEvidence": "Evidence recorded",
+  "docNoEvidence": "No evidence recorded in applicant profile",
+  "docOpenSource": "Open source document ↗",
+  "docBtnVerified": "Verified",
+  "docBtnProblem": "Problem",
+  "docBtnNa": "N/A",
+  "docAccepted": "{n}/4 accepted",
+  "eligNone": "English evidence not supplied. Check the approved internal English test route or obtain IELTS evidence.",
+  "eligBad": "The IELTS result could not be read. Check the certificate manually.",
+  "eligOk": "IELTS {i} is at or above the preliminary {th} threshold in the current Knowledge Base. Check component bands and programme requirements.",
+  "eligLow": "IELTS {i} is below the preliminary {th} threshold in the current Knowledge Base. Escalate or check the approved alternative route.",
+  "eligWrap": "Preliminary eligibility check only, not an automated admissions decision. {e} Check the current official policy before deciding.",
+  "admNoEvents": "No workflow events recorded.",
+  "admComplete": "Complete",
+  "admActivity": "Workflow activity & open tasks",
+  "admNoTasks": "No open tasks.",
+  "admHintSign": "Waiting for the student's signature and payment confirmation.",
+  "admHintVerify": "Check documents and student intent before issuing a contract.",
   "ch_telegram": "Telegram",
   "ch_whatsapp": "WhatsApp",
   "ch_sms": "SMS",
@@ -3530,10 +3725,102 @@ ${combinedNotes}`;
   "doc_english": "Подтверждение английского",
   "doc_academic": "Академические документы",
   "chk_pending": "Ожидает",
+  "chk_uploaded": "Загружен",
   "chk_missing": "Нет",
   "chk_verified": "Проверено",
   "chk_problem": "Проблема",
   "chk_not_required": "Не требуется",
+  "saveConflict": "Эту запись уже изменили. Она обновлена, внесите изменение ещё раз.",
+  "popNoMatch": "Совпадений нет. Заполните форму ниже, чтобы записать новое обращение.",
+  "popToAdmissions": "Передать в приёмную комиссию →",
+  "popOwner": "Ответственный",
+  "lblFee": "Оплата:",
+  "facultyUndecided": "Программа не выбрана",
+  "noId": "Без ID",
+  "team_admissions": "Приёмная комиссия",
+  "team_call_center": "Колл-центр",
+  "team_completed": "Завершено",
+  "fqAll": "Все очереди",
+  "fqCallbacks": "Перезвоны: сегодня и просроченные",
+  "fqReply": "Ответ: подтверждён",
+  "fqContract": "Договор выдан / подписан",
+  "fqDisability": "Поддержка при инвалидности",
+  "allFaculties": "Все факультеты",
+  "allFees": "Все типы оплаты",
+  "allFields": "Все поля анкеты",
+  "ccqTitle": "Моя очередь лидов",
+  "ccqSub": "Новые лиды, перезвоны и запросы приёмной комиссии",
+  "ccqAll": "Все мои активные лиды",
+  "ccqCallbacks": "Перезвоны: сегодня и просроченные",
+  "ccqNew": "Новые, без звонка",
+  "ccqHot": "Горячие по оценке ИИ",
+  "ccqRequests": "Запросы приёмной комиссии",
+  "ccqEmpty": "Нет активных лидов.",
+  "ccqDue": "Пора перезвонить",
+  "ccqNoCallback": "Перезвон не назначен",
+  "ccqRequestCount": "запросов: {n}",
+  "ccqOpen": "Открыть",
+  "inboxOpen": "Открыть в колл-центре",
+  "inboxDone": "Готово ✓",
+  "inboxNone": "Нет открытых запросов от приёмной комиссии.",
+  "admQueueSub": "Только переданные колл-центром",
+  "admSearchPh": "Поиск: имя / ID / телефон",
+  "admFOpen": "На проверке",
+  "admFAll": "Все переданные",
+  "admFContract": "Этап договора",
+  "admFAdmitted": "Зачисленные",
+  "admFRejected": "Отклонённые",
+  "admEmptyQueue": "В очереди нет заявок. Колл-центр должен передать абитуриента на проверку.",
+  "admOpenTasks": "открытых задач: {n}",
+  "admDossier": "Полное досье ↗",
+  "admProgrammeLbl": "Программа",
+  "admEnglishLbl": "IELTS / английский",
+  "admReplyLbl": "Ответ студента",
+  "admContractLbl": "Статус договора",
+  "admReplyNone": "Не указан",
+  "admContractNone": "Не выдан",
+  "val_Confirmed": "Подтверждён",
+  "val_Pending": "Ожидается",
+  "val_Declined": "Отказ",
+  "val_Issued": "Выдан",
+  "val_Signed": "Подписан",
+  "admDocsHint": "Отмечайте пункт только после проверки оригинала и срока действия.",
+  "admNotesPh": "Результаты проверки, соответствие требованиям, исключения и обоснование решения…",
+  "admSaveNotes": "Сохранить заметки",
+  "admRequestPh": "Конкретный вопрос или задача колл-центру (например: проверить оригинал сертификата, позвонить по оплате)…",
+  "admDue": "Срок",
+  "admPriority": "Приоритет",
+  "admSendRequest": "Отправить запрос в колл-центр →",
+  "admReturn": "Вернуть в колл-центр",
+  "admIssue": "Выдать договор",
+  "admAdmit": "Подтвердить подписанный договор → зачислить",
+  "admRejectBtn": "Отклонить заявку",
+  "admNoPhone": "Нет телефона",
+  "admNoEmail": "Нет email",
+  "admNotSupplied": "Не предоставлено",
+  "adms_not_started": "Не начато",
+  "adms_in_review": "На проверке",
+  "adms_contract_issued": "Договор выдан",
+  "adms_admitted": "Зачислен",
+  "adms_rejected": "Отклонён",
+  "docEvidence": "Подтверждение есть",
+  "docNoEvidence": "В карточке нет подтверждения",
+  "docOpenSource": "Открыть документ ↗",
+  "docBtnVerified": "Проверено",
+  "docBtnProblem": "Проблема",
+  "docBtnNa": "Не нужно",
+  "docAccepted": "принято {n}/4",
+  "eligNone": "Подтверждение английского не предоставлено. Проверьте внутренний тест или запросите IELTS.",
+  "eligBad": "Результат IELTS не распознан. Проверьте сертификат вручную.",
+  "eligOk": "IELTS {i} не ниже предварительного порога {th} из базы знаний. Проверьте баллы по разделам и требования программы.",
+  "eligLow": "IELTS {i} ниже предварительного порога {th} из базы знаний. Передайте выше или проверьте альтернативный путь.",
+  "eligWrap": "Это предварительная проверка, а не автоматическое решение о приёме. {e} Перед решением сверьтесь с действующими правилами.",
+  "admNoEvents": "Событий пока нет.",
+  "admComplete": "Выполнено",
+  "admActivity": "История и открытые задачи",
+  "admNoTasks": "Открытых задач нет.",
+  "admHintSign": "Ждём подпись студента и подтверждение оплаты.",
+  "admHintVerify": "Перед выдачей договора проверьте документы и намерение студента.",
   "ch_telegram": "Telegram",
   "ch_whatsapp": "WhatsApp",
   "ch_sms": "SMS",
@@ -3878,10 +4165,102 @@ ${combinedNotes}`;
   "doc_english": "Ingliz tili tasdig‘i",
   "doc_academic": "Akademik hujjatlar",
   "chk_pending": "Kutilmoqda",
+  "chk_uploaded": "Yuklangan",
   "chk_missing": "Yo‘q",
   "chk_verified": "Tasdiqlangan",
   "chk_problem": "Muammo",
   "chk_not_required": "Talab qilinmaydi",
+  "saveConflict": "Bu yozuvni boshqa xodim o‘zgartirgan. U yangilandi, o‘zgarishingizni qayta kiriting.",
+  "popNoMatch": "Mos yozuv topilmadi. Yangi murojaatni yozish uchun quyidagi shaklni to‘ldiring.",
+  "popToAdmissions": "Qabul bo‘limiga yuborish →",
+  "popOwner": "Mas’ul",
+  "lblFee": "To‘lov:",
+  "facultyUndecided": "Yo‘nalish tanlanmagan",
+  "noId": "ID yo‘q",
+  "team_admissions": "Qabul bo‘limi",
+  "team_call_center": "Call-markaz",
+  "team_completed": "Yakunlangan",
+  "fqAll": "Barcha navbatlar",
+  "fqCallbacks": "Bugungi va kechikkan qayta qo‘ng‘iroqlar",
+  "fqReply": "Javob: tasdiqlangan",
+  "fqContract": "Shartnoma berilgan / imzolangan",
+  "fqDisability": "Nogironlik bo‘yicha yordam",
+  "allFaculties": "Barcha fakultetlar",
+  "allFees": "Barcha to‘lov turlari",
+  "allFields": "Anketaning barcha maydonlari",
+  "ccqTitle": "Mening faol navbatim",
+  "ccqSub": "Yangi nomzodlar, qayta qo‘ng‘iroqlar va Qabul bo‘limi so‘rovlari",
+  "ccqAll": "Barcha faol nomzodlarim",
+  "ccqCallbacks": "Bugungi va kechikkan qayta qo‘ng‘iroqlar",
+  "ccqNew": "Yangi, qo‘ng‘iroq qilinmagan",
+  "ccqHot": "AI bo‘yicha issiq nomzodlar",
+  "ccqRequests": "Qabul bo‘limi so‘rovlari",
+  "ccqEmpty": "Faol nomzodlar yo‘q.",
+  "ccqDue": "Qayta qo‘ng‘iroq vaqti",
+  "ccqNoCallback": "Qayta qo‘ng‘iroq belgilanmagan",
+  "ccqRequestCount": "so‘rovlar: {n}",
+  "ccqOpen": "Ochish",
+  "inboxOpen": "Call-markazda ochish",
+  "inboxDone": "Bajarildi ✓",
+  "inboxNone": "Qabul bo‘limidan ochiq so‘rovlar yo‘q.",
+  "admQueueSub": "Faqat call-markaz yuborgan yozuvlar",
+  "admSearchPh": "Qidiruv: ism / ID / telefon",
+  "admFOpen": "Tekshiruvda",
+  "admFAll": "Barcha yuborilganlar",
+  "admFContract": "Shartnoma bosqichi",
+  "admFAdmitted": "Qabul qilinganlar",
+  "admFRejected": "Rad etilganlar",
+  "admEmptyQueue": "Navbatda ariza yo‘q. Avval call-markaz abituriyentni topshirishi kerak.",
+  "admOpenTasks": "ochiq vazifalar: {n}",
+  "admDossier": "To‘liq anketa ↗",
+  "admProgrammeLbl": "Yo‘nalish",
+  "admEnglishLbl": "IELTS / ingliz tili",
+  "admReplyLbl": "Talaba javobi",
+  "admContractLbl": "Shartnoma holati",
+  "admReplyNone": "Belgilanmagan",
+  "admContractNone": "Berilmagan",
+  "val_Confirmed": "Tasdiqlangan",
+  "val_Pending": "Kutilmoqda",
+  "val_Declined": "Rad etgan",
+  "val_Issued": "Berilgan",
+  "val_Signed": "Imzolangan",
+  "admDocsHint": "Har bir bandni asl nusxa va amal muddatini tekshirgandan keyingina belgilang.",
+  "admNotesPh": "Tekshiruv natijalari, talablarga moslik, istisnolar va qaror asosi…",
+  "admSaveNotes": "Qaydlarni saqlash",
+  "admRequestPh": "Call-markaz uchun aniq savol yoki vazifa (masalan: sertifikat asl nusxasini tekshirish, to‘lov bo‘yicha qo‘ng‘iroq)…",
+  "admDue": "Muddat",
+  "admPriority": "Ustuvorlik",
+  "admSendRequest": "So‘rovni call-markazga yuborish →",
+  "admReturn": "Call-markazga qaytarish",
+  "admIssue": "Shartnoma berish",
+  "admAdmit": "Imzolangan shartnomani tasdiqlash → qabul qilish",
+  "admRejectBtn": "Arizani rad etish",
+  "admNoPhone": "Telefon yo‘q",
+  "admNoEmail": "Email yo‘q",
+  "admNotSupplied": "Taqdim etilmagan",
+  "adms_not_started": "Boshlanmagan",
+  "adms_in_review": "Tekshiruvda",
+  "adms_contract_issued": "Shartnoma berilgan",
+  "adms_admitted": "Qabul qilingan",
+  "adms_rejected": "Rad etilgan",
+  "docEvidence": "Tasdiq mavjud",
+  "docNoEvidence": "Profilda tasdiq yo‘q",
+  "docOpenSource": "Hujjatni ochish ↗",
+  "docBtnVerified": "Tasdiqlandi",
+  "docBtnProblem": "Muammo",
+  "docBtnNa": "Kerak emas",
+  "docAccepted": "{n}/4 qabul qilindi",
+  "eligNone": "Ingliz tili tasdig‘i yo‘q. Ichki test imkoniyatini tekshiring yoki IELTS so‘rang.",
+  "eligBad": "IELTS natijasini o‘qib bo‘lmadi. Sertifikatni qo‘lda tekshiring.",
+  "eligOk": "IELTS {i} bilimlar bazasidagi dastlabki {th} chegarasidan past emas. Bo‘limlar bali va yo‘nalish talablarini tekshiring.",
+  "eligLow": "IELTS {i} bilimlar bazasidagi dastlabki {th} chegarasidan past. Rahbarga yuboring yoki muqobil yo‘lni tekshiring.",
+  "eligWrap": "Bu faqat dastlabki tekshiruv, avtomatik qabul qarori emas. {e} Qaror qilishdan oldin amaldagi qoidalarni tekshiring.",
+  "admNoEvents": "Hodisalar yo‘q.",
+  "admComplete": "Bajarildi",
+  "admActivity": "Jarayon tarixi va ochiq vazifalar",
+  "admNoTasks": "Ochiq vazifalar yo‘q.",
+  "admHintSign": "Talaba imzosi va to‘lov tasdig‘i kutilmoqda.",
+  "admHintVerify": "Shartnoma berishdan oldin hujjatlar va talaba niyatini tekshiring.",
   "ch_telegram": "Telegram",
   "ch_whatsapp": "WhatsApp",
   "ch_sms": "SMS",
@@ -4219,7 +4598,7 @@ ${combinedNotes}`;
       if (col.guarded) {
         // Contract / admission / rejection carry compliance checks: always go through the Admissions desk.
         if (['admissions', 'admin'].includes(userRole())) {
-          selectedAdmissionId = id;
+          focusAdmission(id);
           switchWorkspace('admission');
           renderAdmissionWorkspace();
           showToast(t('guardedStageToast', { stage: stageLabel(stage) }), 'info');
@@ -4551,6 +4930,7 @@ ${combinedNotes}`;
       return `<select data-act="rowStage" data-id="${escapeHtml(a.id)}" aria-label="${escapeHtml(t('fieldStage'))}" class="${cls || ''} max-w-[150px] rounded-full border text-[11px] font-semibold px-2 py-0.5 outline-none cursor-pointer ${getStageBadgeClass(a.stage)}">${opts.map(s => `<option value="${escapeHtml(s)}" ${s === a.stage ? 'selected' : ''}>${escapeHtml(stageLabel(s))}</option>`).join('')}</select>`;
     }
     function prioritySelectHtml(a) {
+      if (!isCallCenterRole()) return `<span class="rounded-full border text-[11px] font-semibold px-2 py-0.5 ${priorityClass(a.priority)}">${escapeHtml(t('prio_' + (a.priority || 'Normal')))}</span>`;
       return `<select data-act="rowPriority" data-id="${escapeHtml(a.id)}" aria-label="${escapeHtml(t('colPriority'))}" class="rounded-full border text-[11px] font-semibold px-2 py-0.5 outline-none cursor-pointer ${priorityClass(a.priority)}">${PRIORITIES.map(p => `<option value="${p}" ${p === (a.priority || 'Normal') ? 'selected' : ''}>${escapeHtml(t('prio_' + p))}</option>`).join('')}</select>`;
     }
     function callbackCellHtml(a) {
@@ -4808,7 +5188,9 @@ ${combinedNotes}`;
       release() {
         if (this.generatedUrl) { URL.revokeObjectURL(this.generatedUrl); this.generatedUrl = null; }
       },
+      seq: 0,
       stop() {
+        this.seq++;
         this.el.pause();
         this.el.removeAttribute('src');
         this.el.load();
@@ -4822,8 +5204,10 @@ ${combinedNotes}`;
         if (!r) return false;
         if (this.key === key && this.el.src) return true;
         this.stop();
+        const seq = this.seq;
         try {
           const url = await this.resolve(r);
+          if (seq !== this.seq) return false; // stopped or switched while the file was loading
           if (!url) { showToast(t('audioMissing'), 'error'); return false; }
           this.key = key;
           this.el.src = url;
@@ -4930,7 +5314,7 @@ ${combinedNotes}`;
           ${v.atRisk ? `<div class="rounded-lg bg-rose-50 border border-rose-300 p-2.5 text-[11px] text-rose-900"><b>⚠ ${escapeHtml(t('atRiskLead'))}</b>${v.riskReason ? ` — ${escapeHtml(v.riskReason)}` : ''}${v.recovery ? `<p class="mt-1"><b>${escapeHtml(t('recoveryTip'))}:</b> ${escapeHtml(v.recovery)}</p>` : ''}</div>` : ''}
           ${trustHtml(r, v, key)}
           ${v.coaching ? `<div class="rounded-lg bg-indigo-50 border border-indigo-200 p-2.5 text-[11px] text-indigo-900"><b>💡 ${escapeHtml(t('coachingTip'))}:</b> ${escapeHtml(v.coaching)}</div>` : ''}
-          ${hasFu ? `<div class="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-[11px] text-amber-900 flex flex-wrap items-center justify-between gap-2"><span><b>${escapeHtml(t('suggestedFollowup'))}:</b> ${fu.callback_at ? escapeHtml(fmtDateTime(fu.callback_at)) : escapeHtml(fu.when_text || '')}${fu.suggested_stage ? ' · ' + escapeHtml(stageLabel(fu.suggested_stage)) : ''}${fu.action ? ' — ' + escapeHtml(fu.action) : ''}</span>${(fu.callback_at || fu.suggested_stage) ? `<button type="button" data-act="applyFollowup" data-rec="${escapeHtml(key)}" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold">${escapeHtml(t('applySuggestion'))}</button>` : ''}</div>` : ''}
+          ${hasFu ? `<div class="rounded-lg bg-amber-50 border border-amber-200 p-2.5 text-[11px] text-amber-900 flex flex-wrap items-center justify-between gap-2"><span><b>${escapeHtml(t('suggestedFollowup'))}:</b> ${fu.callback_at ? escapeHtml(fmtDateTime(fu.callback_at)) : escapeHtml(fu.when_text || '')}${fu.suggested_stage ? ' · ' + escapeHtml(stageLabel(fu.suggested_stage)) : ''}${fu.action ? ' — ' + escapeHtml(fu.action) : ''}</span>${isCallCenterRole() && (fu.callback_at || fu.suggested_stage) ? `<button type="button" data-act="applyFollowup" data-rec="${escapeHtml(key)}" class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold">${escapeHtml(t('applySuggestion'))}</button>` : ''}</div>` : ''}
           <div class="rounded-lg border border-slate-200 p-2.5 space-y-2">
             <div class="flex flex-wrap items-center gap-2">
               <button type="button" data-audio="play" data-act="audioToggle" data-rec="${escapeHtml(key)}" ${hasAudio ? '' : 'disabled'} class="w-9 h-9 rounded-full bg-blue-700 hover:bg-blue-800 text-white text-sm disabled:opacity-40" aria-label="${escapeHtml(t('audioPlay'))}">▶</button>
@@ -5045,7 +5429,7 @@ ${kb}`;
     async function applySuggestedFollowup(key) {
       const r = findRec(key);
       const a = applicantForRec(r);
-      if (!r || !a) return;
+      if (!r || !a || !isCallCenterRole()) return;
       const fu = recView(r).followup || {};
       const patch = {};
       if (fu.callback_at) patch.callback_date = fu.callback_at;
@@ -5111,8 +5495,8 @@ ${kb}`;
         ${nbaHtml(a, false)}
         ${quickContactHtml(a)}
         ${riskBannerHtml(a)}
-        ${opsHtml(a)}
-        <div class="flex flex-wrap items-center gap-1.5 text-[11px]"><span class="text-slate-500 font-semibold">${escapeHtml(t('callbackLabel'))}:</span><b class="${sla.key === 'sla_callback_overdue' ? 'text-rose-600' : 'text-slate-800'}">${escapeHtml(fmtDateTime(a.callback_date))}</b>${['30m', '1h', '3h', 'tomorrow', '3d'].map(k => `<button type="button" data-act="cbPreset" data-id="${escapeHtml(a.id)}" data-preset="${k}" class="px-2 py-0.5 rounded-full border border-slate-300 hover:bg-slate-50 font-semibold">${escapeHtml(t('cb_' + k))}</button>`).join('')}</div>
+        ${host === 'dialer' ? `<details data-ops ${uc2.opsOpen ? 'open' : ''}><summary class="cursor-pointer text-xs font-bold text-slate-700 py-1">${escapeHtml(t('parentTitle'))} · ${escapeHtml(t('visitTitle'))}</summary>${opsHtml(a)}</details>` : opsHtml(a)}
+        <div class="flex flex-wrap items-center gap-1.5 text-[11px]"><span class="text-slate-500 font-semibold">${escapeHtml(t('callbackLabel'))}:</span><b class="${sla.key === 'sla_callback_overdue' ? 'text-rose-600' : 'text-slate-800'}">${escapeHtml(fmtDateTime(a.callback_date))}</b>${(isCallCenterRole() ? ['30m', '1h', '3h', 'tomorrow', '3d'] : []).map(k => `<button type="button" data-act="cbPreset" data-id="${escapeHtml(a.id)}" data-preset="${k}" class="px-2 py-0.5 rounded-full border border-slate-300 hover:bg-slate-50 font-semibold">${escapeHtml(t('cb_' + k))}</button>`).join('')}</div>
         <section><h4 class="text-xs font-bold text-slate-800 mb-2">${escapeHtml(t('docChecklist'))}</h4>${renderChecklistHtml(a)}</section>
         <section><h4 class="text-xs font-bold text-slate-800 mb-2">🎙 ${escapeHtml(t('callIntel'))}</h4>${renderRecordingsHtml(a)}</section>
         <section><h4 class="text-xs font-bold text-slate-800 mb-2">${escapeHtml(t('activityTimeline'))}</h4>${renderTimelineHtml(a)}</section>
@@ -5125,6 +5509,11 @@ ${kb}`;
       if (!document.getElementById('dossierModal').classList.contains('hidden') && currentDossierId) decorateDossier(getApplicantById(currentDossierId));
       AudioCtl.sync();
     }
+    // True while a text field inside `el` is focused and `el` already shows this applicant.
+    function typingIn(el, id) {
+      const f = document.activeElement;
+      return !!el && el.dataset.applicant === id && el.contains(f) && f.matches('textarea, input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=range])');
+    }
     function decorateDossier(a) {
       if (!a) return;
       let host = document.getElementById('dossierIntel');
@@ -5134,6 +5523,8 @@ ${kb}`;
         host.className = 'border border-blue-200 rounded-xl p-4 bg-blue-50/30';
         document.getElementById('dossierBody').prepend(host);
       }
+      if (typingIn(host, a.id)) return;
+      host.dataset.applicant = a.id;
       host.innerHTML = renderApplicantPaneHtml(a, 'dossier');
       refreshIcons();
     }
@@ -5141,6 +5532,7 @@ ${kb}`;
     // =========================================================================
     // UC2-5. POWER DIALER WORKSPACE (queue + live timer + dispositions + dossier pane)
     // =========================================================================
+    const EARLY_STAGES = ['New Application', 'Contacted', 'Callback Scheduled', 'Documents Missing'];
     const DISPOSITIONS = {
       noanswer: { key: '1', connected: false },
       busy: { key: '2', connected: false },
@@ -5157,7 +5549,7 @@ ${kb}`;
       const qd = q.replace(/\D/g, '');
       const now = Date.now();
       const rows = activeApplicants().filter(a => {
-        if (isClosed(a) || a.phone_status === 'wrong' || !parsePhone(a.phone_number).digits) return false;
+        if (isClosed(a) || (a.phone_status || 'ok') !== 'ok' || !parsePhone(a.phone_number).digits) return false;
         const tasks = (a.workflow_tasks || []).filter(x => x.to_team === 'call_center' && x.status === 'open');
         if (!(a.workflow_owner === 'call_center' || tasks.length)) return false;
         if (d.filter === 'callbacks' && !isCallbackDueTodayOrOverdue(a.callback_date)) return false;
@@ -5276,7 +5668,7 @@ ${kb}`;
 
     function dispositionOutcome(a, code, callbackIso, history) {
       const patch = {};
-      const early = ['New Application', 'Contacted', 'Callback Scheduled', 'Documents Missing'].includes(a.stage);
+      const early = EARLY_STAGES.includes(a.stage);
       const noAnswers = history.filter(h => h.outcome === 'noanswer').length;
       if (code === 'noanswer') {
         if (early) patch.stage = 'Callback Scheduled';
@@ -5300,6 +5692,7 @@ ${kb}`;
       return patch;
     }
     async function dialerDisposition(code) {
+      if (uc2.dispBusy) return;
       const a = dialerCurrent();
       const d = uc2.dialer;
       if (!a) { showToast(t('pickFirst'), 'error'); return; }
@@ -5331,7 +5724,10 @@ ${kb}`;
       const queue = dialerQueue();
       const idx = queue.findIndex(x => x.id === a.id);
       const nextId = (queue[idx + 1] || queue[idx - 1] || {}).id || null;
+      uc2.dispBusy = true;
       const saved = await patchApplicant(a.id, patch, null);
+      // The cooldown swallows a double press: auto-advance would hand it to the next lead.
+      setTimeout(() => { uc2.dispBusy = false; }, 500);
       if (!saved) return;
       showToast(t('dispositionLogged', { d: t('disp_' + code), name: fullName(saved) }), 'success');
       dialerResetCall();
@@ -5348,7 +5744,7 @@ ${kb}`;
 
     function buildDialerShell() {
       return `<div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
-        <aside class="xl:col-span-4 space-y-3 xl:sticky xl:top-20">
+        <aside class="xl:col-span-4 flex flex-col gap-3 xl:sticky xl:top-20">
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div class="bg-[#0F172A] text-white px-4 py-3 flex items-center justify-between gap-2">
               <div><h2 class="text-sm font-bold">☎ ${escapeHtml(t('dialerTitle'))}</h2><p class="text-[10px] text-slate-300">${escapeHtml(t('dialerSubtitle'))}</p></div>
@@ -5363,7 +5759,7 @@ ${kb}`;
             <button type="button" data-act="handover" class="w-full px-3 py-2 text-xs font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border-b border-emerald-200">⬇ ${escapeHtml(t('handoverBtn'))}</button>
             <div id="dialerQueue" class="max-h-[360px] overflow-y-auto divide-y divide-slate-100" role="listbox" aria-label="${escapeHtml(t('dialerTitle'))}"></div>
           </div>
-          <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
+          <div class="order-first bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
             <div class="flex items-center justify-between gap-3">
               <div class="min-w-0"><div id="dialerWho" class="text-sm font-bold text-slate-900 truncate">—</div><div id="dialerWhoSub" class="text-[11px] text-slate-500 truncate"></div></div>
               <div id="dialerTimer" class="text-4xl font-mono font-bold tabular-nums text-slate-800" role="timer" aria-live="off">00:00</div>
@@ -5384,20 +5780,25 @@ ${kb}`;
       if (!wrap || currentWorkspace !== 'dialer') return;
       const d = uc2.dialer;
       const queue = dialerQueue();
-      if (!d.id || !getApplicantById(d.id) || (isClosed(getApplicantById(d.id)))) d.id = queue[0] ? queue[0].id : null;
+      if (!d.id || !getApplicantById(d.id) || (isClosed(getApplicantById(d.id)))) {
+        if (d.id) { dialerResetCall(); AudioCtl.stop(); } // notes and timer belong to the lead that left
+        d.id = queue[0] ? queue[0].id : null;
+      }
       document.getElementById('dialerCount').textContent = queue.length;
       document.getElementById('dialerQueue').innerHTML = queue.slice(0, 60).map(a => {
         const sel = a.id === d.id;
         return `<button type="button" role="option" aria-selected="${sel}" data-act="dialSelect" data-id="${escapeHtml(a.id)}" class="w-full text-left px-3 py-2.5 flex items-center gap-2.5 hover:bg-blue-50 transition ${sel ? 'bg-blue-50 border-l-4 border-blue-600' : 'border-l-4 border-transparent'}">
           <span class="shrink-0 w-8 h-8 rounded-full bg-slate-200 text-slate-700 text-[11px] font-bold grid place-items-center">${escapeHtml(initials(a))}</span>
           <span class="min-w-0 flex-1"><span class="flex items-center gap-1.5"><b class="text-xs text-slate-900 truncate">${escapeHtml(fullName(a))}</b>${scoreChipHtml(a)}</span><span class="block text-[10px] text-slate-500 truncate">${escapeHtml(a.faculty_type || stageLabel(a.stage))} · ${nbaHtml(a, true).replace(/<[^>]+>/g, '')}</span></span>
-          <span class="shrink-0 text-right text-[10px]">${slaBadgeHtml(a)}${a.callback_date ? `<span class="block text-slate-500">${escapeHtml(fmtDateTime(a.callback_date))}</span>` : ''}${slaTimerHtml(a)}</span></button>`;
+          <span class="shrink-0 text-right text-[10px]">${slaTimerHtml(a) || slaBadgeHtml(a)}</span></button>`;
       }).join('') || `<p class="p-6 text-center text-xs text-slate-400">${escapeHtml(t('dialerEmpty'))}</p>`;
       tickSlaTimers();
       const a = dialerCurrent();
       document.getElementById('dialerWho').textContent = a ? fullName(a) : '—';
       document.getElementById('dialerWhoSub').textContent = a ? `${formatPhone(a.phone_number)} · ${a.faculty_type || ''}` : '';
       const pane = document.getElementById('dialerPane');
+      if (a && typingIn(pane, a.id)) { dialerPaintTimer(); renderBattle(); return; }
+      pane.dataset.applicant = a ? a.id : '';
       const aiQ = document.getElementById('dlrAiQ')?.value || '';
       const aiOut = document.getElementById('dlrAiOut')?.innerHTML;
       pane.innerHTML = a ? renderApplicantPaneHtml(a, 'dialer') : `<div class="p-12 text-center text-sm text-slate-500">${escapeHtml(t('dialerEmpty'))}</div>`;
@@ -5729,6 +6130,7 @@ ${kb}`;
     }
     function importSignature(headers) { return headers.map(normHeader).join('|'); }
     function openImportModal() {
+      if (userRole() !== 'admin') return;
       if (!isCallCenterRole()) { showToast(t('importDenied'), 'error'); return; }
       uc2.imp = { step: 'file', file: null, wb: null, sheet: '', headers: [], rows: [], map: {}, dupMode: 'fill', badPhone: 'flag', analysis: null, result: null };
       openUc2Modal('importModal');
@@ -5885,29 +6287,19 @@ ${kb}`;
       const total = inserts.length + updates.length || 1;
       let done = 0;
       const tick = n => { done += n; if (bar) bar.style.width = `${Math.round(done / total * 100)}%`; };
-      if (supabaseClient) {
-        const CHUNK = 200;
-        const prep = r => (uc2.legacySchema ? stripNewColumns(r) : r);
-        for (let i = 0; i < inserts.length; i += CHUNK) {
-          const chunk = inserts.slice(i, i + CHUNK).map(r => { const o = prep({ ...r }); delete o.id; return o; });
-          const { data, error } = await supabaseClient.from('applicants').insert(chunk).select();
-          if (error) result.failed.push(`${t('importRows')} ${i + 1}–${i + chunk.length}: ${error.message}`);
-          else { for (const rec of (data || [])) if (!applicants.some(a => a.id === rec.id)) applicants.unshift(ensureApplicantWorkflow(rec)); result.inserted += chunk.length; }
-          tick(chunk.length);
+      // Every row goes through the single write path; a few in flight keep cloud imports quick.
+      const rows = [...inserts.map(r => ({ rec: { ...r, id: undefined }, kind: 'inserted' })), ...updates.map(rec => ({ rec, kind: 'updated' }))];
+      let next = 0;
+      const worker = async () => {
+        while (next < rows.length) {
+          const i = next++;
+          try { await upsertApplicantRecord(rows[i].rec, { persist: false }); result[rows[i].kind]++; }
+          catch (err) { result.failed.push(`${t('importRows')} ${i + 1}: ${err.message || err}`); }
+          tick(1);
         }
-        for (let i = 0; i < updates.length; i += CHUNK) {
-          const chunk = updates.slice(i, i + CHUNK).map(r => prep({ ...r }));
-          const { data, error } = await supabaseClient.from('applicants').upsert(chunk, { onConflict: 'id' }).select();
-          if (error) result.failed.push(`${t('importRows')} ${i + 1}–${i + chunk.length}: ${error.message}`);
-          else { for (const rec of (data || [])) { const ix = applicants.findIndex(a => a.id === rec.id); if (ix >= 0) applicants[ix] = ensureApplicantWorkflow(rec); } result.updated += chunk.length; }
-          tick(chunk.length);
-        }
-      } else {
-        for (const rec of inserts) { rec.id = 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8); applicants.unshift(rec); result.inserted++; }
-        for (const rec of updates) { const ix = applicants.findIndex(a => a.id === rec.id); if (ix >= 0) applicants[ix] = rec; result.updated++; }
-        persistLocalDemo();
-        tick(total);
-      }
+      };
+      await Promise.all(Array.from({ length: supabaseClient ? 8 : 1 }, worker));
+      if (!supabaseClient && !srv.on) persistLocalDemo();
       imp.running = false;
       imp.result = result;
       imp.step = 'done';
@@ -6021,12 +6413,20 @@ ${kb}`;
       document.documentElement.lang = currentLang;
       document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-ph')); });
       if (!uc2.shellReady) return;
-      UC2_MODALS.forEach(closeUc2Modal);
+      UC2_MODALS.filter(id => id !== 'reviewModal').forEach(closeUc2Modal); // unsaved review edits survive
       if (!uc2.dialer.running) rebuildShells();
       renderBattle();
       const openId = document.getElementById('formCandidateId')?.value;
       const openApplicant = openId && getApplicantById(openId);
-      if (openApplicant) document.getElementById('popOps').innerHTML = riskBannerHtml(openApplicant) + opsHtml(openApplicant);
+      if (openApplicant) {
+        document.getElementById('popOps').innerHTML = riskBannerHtml(openApplicant) + opsHtml(openApplicant);
+        document.getElementById('popWorkflowState').textContent = workflowStateText(openApplicant);
+        document.getElementById('popFaculty').textContent = openApplicant.faculty_type || t('facultyUndecided');
+      }
+      populateDynamicFilters();
+      renderCallCenterQueue();
+      renderTeamInboxForCallCenter();
+      if (currentWorkspace === 'admin') { admRead(); renderAdmin(); }
       renderColumnChooser();
       renderAllViewsV2();
     }
@@ -6053,7 +6453,7 @@ ${kb}`;
       if (userRole() === 'admin') go('analytics', 'wsAnalytics', 'G S');
       if (isCallCenterRole()) {
         cmds.push({ kind: 'cmd', label: t('cmdNewInquiry'), hint: 'N', run: () => { switchWorkspace('call'); resetCallForm(); setTimeout(() => document.getElementById('formName')?.focus(), 50); } });
-        cmds.push({ kind: 'cmd', label: t('cmdImport'), hint: '', run: openImportModal });
+        if (userRole() === 'admin') cmds.push({ kind: 'cmd', label: t('cmdImport'), hint: '', run: openImportModal });
         cmds.push({ kind: 'cmd', label: t('cmdDuplicates'), hint: '', run: () => openMergeModal() });
         cmds.push({ kind: 'cmd', label: t('cmdToggleAuto'), hint: '', run: () => { uc2.dialer.auto = !uc2.dialer.auto; localStorage.setItem('unicall_auto_advance', uc2.dialer.auto ? '1' : '0'); showToast(t(uc2.dialer.auto ? 'autoOn' : 'autoOff'), 'info'); renderDialer(); } });
       }
@@ -6087,10 +6487,12 @@ ${kb}`;
         if (!canAssignStage(s) && !(stageColumn(s).guarded && ['admissions', 'admin'].includes(userRole()))) continue;
         acts.push({ kind: 'act', label: `${t('palMoveTo')} ${stageLabel(s)}`, run: () => setApplicantStage(a.id, s, t('viaPalette')) });
       }
-      acts.push({ kind: 'act', label: t('palCallbackHour'), run: () => scheduleCallback(a.id, callbackPreset('1h')) });
-      acts.push({ kind: 'act', label: t('palCallbackTomorrow'), run: () => scheduleCallback(a.id, callbackPreset('tomorrow')) });
-      acts.push({ kind: 'act', label: t('palPriorityUrgent'), run: () => setApplicantPriority(a.id, 'Urgent') });
-      if (isCallCenterRole()) acts.push({ kind: 'act', label: t('palMerge'), run: () => openMergeModal(a.id) });
+      if (isCallCenterRole()) {
+        acts.push({ kind: 'act', label: t('palCallbackHour'), run: () => scheduleCallback(a.id, callbackPreset('1h')) });
+        acts.push({ kind: 'act', label: t('palCallbackTomorrow'), run: () => scheduleCallback(a.id, callbackPreset('tomorrow')) });
+        acts.push({ kind: 'act', label: t('palPriorityUrgent'), run: () => setApplicantPriority(a.id, 'Urgent') });
+        acts.push({ kind: 'act', label: t('palMerge'), run: () => openMergeModal(a.id) });
+      }
       return acts;
     }
     function buildPaletteItems() {
@@ -6463,6 +6865,9 @@ ${q}`;
       return el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
     }
     function onGlobalKey(e) {
+      // a held key must not repeat a disposition, neither as a hotkey nor on a focused button
+      if (e.repeat && (e.target.closest?.('[data-act=disp]') || (!isTyping(e) && /^[1-6]$/.test(e.key)))) { e.preventDefault(); return; }
+      if (e.key === 'Enter' && e.target?.id === 'screenPopInput') { e.preventDefault(); document.querySelector('#screenPopResults button')?.click(); return; }
       const mod = e.ctrlKey || e.metaKey;
       if (e.target && e.target.id === 'paletteInput' && !mod) {
         const wasActions = uc2.palette.mode === 'actions';
@@ -6500,7 +6905,7 @@ ${q}`;
       document.addEventListener('change', e => { const el = e.target.closest('[data-act]'); if (el && CHANGE[el.dataset.act]) CHANGE[el.dataset.act](el, e); });
       document.addEventListener('input', e => { const el = e.target.closest('[data-act]'); if (el && INPUT[el.dataset.act]) INPUT[el.dataset.act](el, e); });
       document.addEventListener('keydown', onGlobalKey);
-      document.addEventListener('toggle', e => { const key = e.target?.dataset?.recDetails; if (key) { if (e.target.open) { uc2.openRecs.add(key); uc2.closedRecs.delete(key); } else { uc2.openRecs.delete(key); uc2.closedRecs.add(key); } } }, true);
+      document.addEventListener('toggle', e => { if (e.target?.dataset?.ops !== undefined) uc2.opsOpen = e.target.open; const key = e.target?.dataset?.recDetails; if (key) { if (e.target.open) { uc2.openRecs.add(key); uc2.closedRecs.delete(key); } else { uc2.openRecs.delete(key); uc2.closedRecs.add(key); } } }, true);
       // drag & drop between kanban columns
       document.addEventListener('dragstart', e => { const card = e.target.closest?.('[data-card]'); if (card) { e.dataTransfer.setData('text/plain', card.dataset.card); e.dataTransfer.effectAllowed = 'move'; card.classList.add('opacity-50'); } });
       document.addEventListener('dragend', e => { e.target.closest?.('[data-card]')?.classList.remove('opacity-50'); document.querySelectorAll('[data-drop]').forEach(c => c.classList.remove('ring-2', 'ring-blue-500')); });
@@ -6529,13 +6934,14 @@ ${q}`;
     }
 
     // =========================================================================
-    // UC2-9. NAVIGATION (5 role-aware workspaces) + SAFE WRITE PATH
+    // UC2-9. NAVIGATION (role-aware workspaces) + SAFE WRITE PATH
     // =========================================================================
     const WS_DEFS = [
       { key: 'call', tab: 'workspaceTabCall', view: 'callCenterWorkspace', badge: 'callWorkspaceBadge', icon: '☎', label: 'wsCc', textId: 'workspaceTabCallText', roles: ['call_center', 'admin'] },
       { key: 'dialer', tab: 'workspaceTabDialer', view: 'dialerWorkspace', badge: 'dialerWorkspaceBadge', icon: '⚡', label: 'wsDialer', textId: 'workspaceTabDialerText', roles: ['call_center', 'admin'] },
       { key: 'admission', tab: 'workspaceTabAdmission', view: 'admissionWorkspace', badge: 'admissionWorkspaceBadge', icon: '✓', label: 'wsAdm', textId: 'workspaceTabAdmissionText', roles: ['admissions', 'admin'] },
       { key: 'pipeline', tab: 'workspaceTabPipeline', view: 'pipelineWorkspace', badge: 'pipelineWorkspaceBadge', icon: '▥', label: 'wsPipe', textId: 'workspaceTabPipelineText', roles: ['call_center', 'admissions', 'admin'] },
+      { key: 'inbox', tab: 'workspaceTabInbox', view: 'igWorkspace', badge: 'igWorkspaceBadge', icon: '✉', label: 'wsInbox', textId: 'workspaceTabInboxText', roles: ['call_center', 'admissions', 'admin'] },
       { key: 'analytics', tab: 'workspaceTabAnalytics', view: 'analyticsWorkspace', badge: 'analyticsWorkspaceBadge', icon: '◔', label: 'wsAnalytics', textId: 'workspaceTabAnalyticsText', roles: ['admin'] },
       { key: 'admin', tab: 'workspaceTabAdmin', view: 'adminWorkspace', badge: 'adminWorkspaceBadge', icon: '⚙', label: 'wsAdmin', textId: 'workspaceTabAdminText', roles: ['admin'] }
     ];
@@ -6552,6 +6958,7 @@ ${q}`;
         dialer: isCallCenterRole() ? dialerQueue().length : 0,
         admission: act.filter(a => a.workflow_owner === 'admissions' && !isClosed(a)).length,
         pipeline: act.length,
+        inbox: igUnread(),
         analytics: act.filter(a => slaState(a).level === 2).length,
         admin: getCfg().sources.length
       };
@@ -6577,6 +6984,8 @@ ${q}`;
         tab.setAttribute('aria-selected', active ? 'true' : 'false');
         tab.className = `workspace-tab px-3.5 py-2 rounded-lg text-xs font-bold ${visible[w.key] ? '' : 'hidden '}${active ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-100'}`;
       }
+      document.getElementById('kpiStrip').classList.toggle('hidden', currentWorkspace === 'dialer'); // Start call stays above the fold
+      for (const el of document.querySelectorAll('[data-act=openImport], [data-act=excelSync]')) el.classList.toggle('hidden', role !== 'admin');
       // funnel and the system-wide improvement board are admin-only inside the shared Pipeline workspace
       for (const id of ['leadToStudentFunnel', 'systemImprovementPanel']) document.getElementById(id)?.classList.toggle('hidden', role !== 'admin');
     }
@@ -6592,6 +7001,7 @@ ${q}`;
       if (key === 'admission') renderAdmissionWorkspace();
       if (key === 'pipeline') { renderApplicants(); renderSystemInsights(); }
       if (key === 'dialer') renderDialer();
+      if (key === 'inbox') renderInbox();
       if (key === 'analytics') renderAnalytics();
       if (key === 'admin') { adm.draft = null; renderAdmin(); }
       if (!initial) window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -6599,7 +7009,7 @@ ${q}`;
 
     // Single write path: scores the lead, normalises rows coming back from the DB,
     // retries once without the 2026 columns when the database has not been migrated yet.
-    async function upsertApplicantRecord(record) {
+    async function upsertApplicantRecord(record, { persist = true } = {}) {
       record = ensureApplicantWorkflow({ ...record });
       if (currentStaffRole !== 'admissions') {
         const p = parsePhone(record.phone_number);
@@ -6618,10 +7028,10 @@ ${q}`;
       };
       if (!supabaseClient) {
         if (!record.id) record.id = 'local-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
-        record.updated_at = new Date().toISOString();
+        if (!srv.on) record.updated_at = new Date().toISOString(); // the local server stamps its own
         if (srv.on) await srvPut('applicants', record); // also covers archived merge records
         const out = sync(record);
-        persistLocalDemo();
+        if (persist) persistLocalDemo(); // bulk callers persist once at the end
         return out;
       }
       const isNew = !record.id || String(record.id).startsWith('demo-') || String(record.id).startsWith('local-');
@@ -6993,9 +7403,9 @@ ${q}`;
     for (const lang of ['en', 'ru', 'uz']) Object.assign(I18N[lang], REVIEW_I18N[lang]);
 
     const MESSAGE_I18N = {
-      en: {"mSignedIn": "Signed in as {name}", "mSignOutFailed": "Sign out failed:", "mSignedOut": "You have signed out.", "mAdmissionsOnly": "Contract issuance and final admission decisions belong to the Admissions workspace.", "mLogged": "Logged “{what}” for {name}", "mStageLocked": "This stage is controlled by Admissions. Hand the applicant over to Admissions instead.", "mDupPhone": "This phone number already belongs to “{who}”.\n\nOK = update that applicant\nCancel = create a separate record", "mCallSaved": "Applicant and call log saved.", "mScored": "Priority scored: {score}", "mKbShareFailed": "Settings saved here, but the shared Knowledge Base could not be saved:", "settingsSaved": "Settings and Knowledge Base saved.", "mLocalSaved": "Local settings saved. Only a PTU admin can publish the shared Knowledge Base.", "mDemoReset": "Local demo data reset.", "mHandedOver": "{name} handed over to Admissions.", "mNoEvidence": "Cannot verify: no document or result is recorded in the profile. Upload it first, or mark N/A only when the approved policy permits it.", "mWriteAction": "Write the specific action required from the Call Center.", "mRequestSent": "Request sent to the Call Center.", "mReturned": "Applicant returned to the Call Center with an action request.", "mFinalNoReopen": "This application has a final decision and cannot be reopened here.", "mContractBlocked": "Contract blocked. Resolve document checks:", "mConfirmIntent": "Confirm the student’s intent in the profile before issuing a contract.", "mIssueContractQ": "All checklist items are accepted and the student’s intent is confirmed. Issue the contract?", "mContractIssued": "Contract issued. A follow-up task was assigned to the Call Center.", "mFinalAlready": "This application already has a final decision.", "mAdmitBlocked": "Admission blocked. Recheck:", "mNeedSigned": "Check the signed document, record the contract as Signed, then admit.", "mAdmitQ": "Confirm that the signed contract and any required payment evidence were checked against the source records. Admit this person as a PTU student?", "mAdmitted": "🎓 {name} is recorded as a PTU student.", "mRejectReason": "Enter the documented reason for rejection:", "mRejected": "Application rejected and the reason recorded.", "mTaskDone": "Task completed.", "mNotesSaved": "Admissions review notes saved."},
-      ru: {"mSignedIn": "Вы вошли как {name}", "mSignOutFailed": "Не удалось выйти:", "mSignedOut": "Вы вышли из системы.", "mAdmissionsOnly": "Выдача договора и итоговое решение о зачислении — только в разделе приёмной комиссии.", "mLogged": "Записано «{what}»: {name}", "mStageLocked": "Этим этапом управляет приёмная комиссия. Передайте абитуриента туда.", "mDupPhone": "Этот номер уже принадлежит: «{who}».\n\nОК — обновить эту карточку\nОтмена — создать отдельную запись", "mCallSaved": "Карточка и запись о звонке сохранены.", "mScored": "Оценка приоритета: {score}", "mKbShareFailed": "Настройки сохранены здесь, но общую базу знаний сохранить не удалось:", "settingsSaved": "Настройки и база знаний сохранены.", "mLocalSaved": "Локальные настройки сохранены. Общую базу знаний публикует только администратор PTU.", "mDemoReset": "Демо-данные сброшены.", "mHandedOver": "{name}: передано в приёмную комиссию.", "mNoEvidence": "Нельзя подтвердить: в карточке нет документа или результата. Сначала загрузите его; «не требуется» — только если это разрешают правила.", "mWriteAction": "Напишите, что именно нужно сделать колл-центру.", "mRequestSent": "Запрос отправлен в колл-центр.", "mReturned": "Абитуриент возвращён в колл-центр с заданием.", "mFinalNoReopen": "По заявке принято итоговое решение, здесь её нельзя открыть заново.", "mContractBlocked": "Договор заблокирован. Завершите проверку документов:", "mConfirmIntent": "Перед выдачей договора подтвердите в карточке намерение абитуриента.", "mIssueContractQ": "Все пункты проверены, намерение абитуриента подтверждено. Выдать договор?", "mContractIssued": "Договор выдан. Колл-центру поставлена задача.", "mFinalAlready": "По этой заявке уже принято итоговое решение.", "mAdmitBlocked": "Зачисление заблокировано. Проверьте ещё раз:", "mNeedSigned": "Проверьте подписанный договор, отметьте его как «Signed», затем зачисляйте.", "mAdmitQ": "Подтвердите, что подписанный договор и нужные документы об оплате сверены с оригиналами. Зачислить этого человека в студенты PTU?", "mAdmitted": "🎓 {name} — теперь студент PTU.", "mRejectReason": "Укажите задокументированную причину отказа:", "mRejected": "Заявка отклонена, причина записана.", "mTaskDone": "Задача выполнена.", "mNotesSaved": "Заметки приёмной комиссии сохранены."},
-      uz: {"mSignedIn": "{name} sifatida kirdingiz", "mSignOutFailed": "Chiqib bo‘lmadi:", "mSignedOut": "Tizimdan chiqdingiz.", "mAdmissionsOnly": "Shartnoma berish va yakuniy qabul qarori faqat Qabul bo‘limida bajariladi.", "mLogged": "“{what}” yozildi: {name}", "mStageLocked": "Bu bosqichni Qabul bo‘limi boshqaradi. Abituriyentni o‘sha yerga o‘tkazing.", "mDupPhone": "Bu raqam allaqachon “{who}” ga tegishli.\n\nOK — o‘sha abituriyentni yangilash\nBekor qilish — alohida yozuv yaratish", "mCallSaved": "Abituriyent va qo‘ng‘iroq yozuvi saqlandi.", "mScored": "Ustuvorlik bahosi: {score}", "mKbShareFailed": "Sozlamalar shu yerda saqlandi, lekin umumiy bilimlar bazasi saqlanmadi:", "settingsSaved": "Sozlamalar va bilimlar bazasi saqlandi.", "mLocalSaved": "Mahalliy sozlamalar saqlandi. Umumiy bilimlar bazasini faqat PTU administratori e’lon qiladi.", "mDemoReset": "Demo ma’lumotlar qayta tiklandi.", "mHandedOver": "{name} Qabul bo‘limiga o‘tkazildi.", "mNoEvidence": "Tasdiqlab bo‘lmaydi: profilda hujjat yoki natija yo‘q. Avval uni yuklang; “talab qilinmaydi” faqat qoidalar ruxsat bersa belgilanadi.", "mWriteAction": "Call-markazdan aynan nima talab qilinishini yozing.", "mRequestSent": "So‘rov call-markazga yuborildi.", "mReturned": "Abituriyent topshiriq bilan call-markazga qaytarildi.", "mFinalNoReopen": "Bu ariza bo‘yicha yakuniy qaror qabul qilingan, uni bu yerda qayta ochib bo‘lmaydi.", "mContractBlocked": "Shartnoma bloklangan. Hujjatlar tekshiruvini yakunlang:", "mConfirmIntent": "Shartnoma berishdan oldin profilda abituriyentning niyatini tasdiqlang.", "mIssueContractQ": "Barcha bandlar qabul qilingan va abituriyent niyati tasdiqlangan. Shartnoma berilsinmi?", "mContractIssued": "Shartnoma berildi. Call-markazga vazifa biriktirildi.", "mFinalAlready": "Bu ariza bo‘yicha yakuniy qaror allaqachon bor.", "mAdmitBlocked": "Qabul bloklangan. Qayta tekshiring:", "mNeedSigned": "Imzolangan shartnomani tekshiring, uni “Signed” deb belgilang, keyin qabul qiling.", "mAdmitQ": "Imzolangan shartnoma va zarur to‘lov hujjatlari asl nusxalar bilan solishtirilganini tasdiqlang. Bu shaxs PTU talabasi sifatida qabul qilinsinmi?", "mAdmitted": "🎓 {name} PTU talabasi sifatida qayd etildi.", "mRejectReason": "Rad etishning hujjatlashtirilgan sababini kiriting:", "mRejected": "Ariza rad etildi, sababi yozib qo‘yildi.", "mTaskDone": "Vazifa bajarildi.", "mNotesSaved": "Qabul bo‘limi qaydlari saqlandi."}
+      en: {"mSignedIn": "Signed in as {name}", "mSignOutFailed": "Sign out failed:", "mSignedOut": "You have signed out.", "mAdmissionsOnly": "Contract issuance and final admission decisions belong to the Admissions workspace.", "mLogged": "Logged “{what}” for {name}", "mStageLocked": "This stage is controlled by Admissions. Hand the applicant over to Admissions instead.", "mDupPhone": "This phone number already belongs to “{who}”.\n\nOK = update that applicant\nCancel = create a separate record", "mCallSaved": "Applicant and call log saved.", "mScored": "Priority scored: {score}", "mKbShareFailed": "Settings saved here, but the shared Knowledge Base could not be saved:", "settingsSaved": "Settings and Knowledge Base saved.", "mLocalSaved": "Local settings saved. Only a PTU admin can publish the shared Knowledge Base.", "mDemoReset": "Local demo data reset.", "mHandedOver": "{name} handed over to Admissions.", "mNoEvidence": "Cannot verify: no document or result is recorded in the profile. Upload it first, or mark N/A only when the approved policy permits it.", "mWriteAction": "Write the specific action required from the Call Center.", "mRequestSent": "Request sent to the Call Center.", "mReturned": "Applicant returned to the Call Center with an action request.", "mFinalNoReopen": "This application has a final decision and cannot be reopened here.", "mContractBlocked": "Contract blocked. Resolve document checks:", "mConfirmIntent": "Confirm the student’s intent in the profile before issuing a contract.", "mIssueContractQ": "{name}: all checklist items are accepted and the student’s intent is confirmed. Issue the contract?", "mContractIssued": "Contract issued. A follow-up task was assigned to the Call Center.", "mFinalAlready": "This application already has a final decision.", "mAdmitBlocked": "Admission blocked. Recheck:", "mNeedSigned": "Check the signed document, record the contract as Signed, then admit.", "mAdmitQ": "{name}: confirm that the signed contract and any required payment evidence were checked against the source records. Admit this person as a PTU student?", "mAdmitted": "🎓 {name} is recorded as a PTU student.", "mRejectReason": "{name}: enter the documented reason for rejection:", "mRejected": "Application rejected and the reason recorded.", "mTaskDone": "Task completed.", "mNotesSaved": "Admissions review notes saved."},
+      ru: {"mSignedIn": "Вы вошли как {name}", "mSignOutFailed": "Не удалось выйти:", "mSignedOut": "Вы вышли из системы.", "mAdmissionsOnly": "Выдача договора и итоговое решение о зачислении — только в разделе приёмной комиссии.", "mLogged": "Записано «{what}»: {name}", "mStageLocked": "Этим этапом управляет приёмная комиссия. Передайте абитуриента туда.", "mDupPhone": "Этот номер уже принадлежит: «{who}».\n\nОК — обновить эту карточку\nОтмена — создать отдельную запись", "mCallSaved": "Карточка и запись о звонке сохранены.", "mScored": "Оценка приоритета: {score}", "mKbShareFailed": "Настройки сохранены здесь, но общую базу знаний сохранить не удалось:", "settingsSaved": "Настройки и база знаний сохранены.", "mLocalSaved": "Локальные настройки сохранены. Общую базу знаний публикует только администратор PTU.", "mDemoReset": "Демо-данные сброшены.", "mHandedOver": "{name}: передано в приёмную комиссию.", "mNoEvidence": "Нельзя подтвердить: в карточке нет документа или результата. Сначала загрузите его; «не требуется» — только если это разрешают правила.", "mWriteAction": "Напишите, что именно нужно сделать колл-центру.", "mRequestSent": "Запрос отправлен в колл-центр.", "mReturned": "Абитуриент возвращён в колл-центр с заданием.", "mFinalNoReopen": "По заявке принято итоговое решение, здесь её нельзя открыть заново.", "mContractBlocked": "Договор заблокирован. Завершите проверку документов:", "mConfirmIntent": "Перед выдачей договора подтвердите в карточке намерение абитуриента.", "mIssueContractQ": "{name}: все пункты проверены, намерение абитуриента подтверждено. Выдать договор?", "mContractIssued": "Договор выдан. Колл-центру поставлена задача.", "mFinalAlready": "По этой заявке уже принято итоговое решение.", "mAdmitBlocked": "Зачисление заблокировано. Проверьте ещё раз:", "mNeedSigned": "Проверьте подписанный договор, отметьте его как «Signed», затем зачисляйте.", "mAdmitQ": "{name}: подтвердите, что подписанный договор и нужные документы об оплате сверены с оригиналами. Зачислить этого человека в студенты PTU?", "mAdmitted": "🎓 {name} — теперь студент PTU.", "mRejectReason": "{name}: укажите задокументированную причину отказа:", "mRejected": "Заявка отклонена, причина записана.", "mTaskDone": "Задача выполнена.", "mNotesSaved": "Заметки приёмной комиссии сохранены."},
+      uz: {"mSignedIn": "{name} sifatida kirdingiz", "mSignOutFailed": "Chiqib bo‘lmadi:", "mSignedOut": "Tizimdan chiqdingiz.", "mAdmissionsOnly": "Shartnoma berish va yakuniy qabul qarori faqat Qabul bo‘limida bajariladi.", "mLogged": "“{what}” yozildi: {name}", "mStageLocked": "Bu bosqichni Qabul bo‘limi boshqaradi. Abituriyentni o‘sha yerga o‘tkazing.", "mDupPhone": "Bu raqam allaqachon “{who}” ga tegishli.\n\nOK — o‘sha abituriyentni yangilash\nBekor qilish — alohida yozuv yaratish", "mCallSaved": "Abituriyent va qo‘ng‘iroq yozuvi saqlandi.", "mScored": "Ustuvorlik bahosi: {score}", "mKbShareFailed": "Sozlamalar shu yerda saqlandi, lekin umumiy bilimlar bazasi saqlanmadi:", "settingsSaved": "Sozlamalar va bilimlar bazasi saqlandi.", "mLocalSaved": "Mahalliy sozlamalar saqlandi. Umumiy bilimlar bazasini faqat PTU administratori e’lon qiladi.", "mDemoReset": "Demo ma’lumotlar qayta tiklandi.", "mHandedOver": "{name} Qabul bo‘limiga o‘tkazildi.", "mNoEvidence": "Tasdiqlab bo‘lmaydi: profilda hujjat yoki natija yo‘q. Avval uni yuklang; “talab qilinmaydi” faqat qoidalar ruxsat bersa belgilanadi.", "mWriteAction": "Call-markazdan aynan nima talab qilinishini yozing.", "mRequestSent": "So‘rov call-markazga yuborildi.", "mReturned": "Abituriyent topshiriq bilan call-markazga qaytarildi.", "mFinalNoReopen": "Bu ariza bo‘yicha yakuniy qaror qabul qilingan, uni bu yerda qayta ochib bo‘lmaydi.", "mContractBlocked": "Shartnoma bloklangan. Hujjatlar tekshiruvini yakunlang:", "mConfirmIntent": "Shartnoma berishdan oldin profilda abituriyentning niyatini tasdiqlang.", "mIssueContractQ": "{name}: barcha bandlar qabul qilingan va abituriyent niyati tasdiqlangan. Shartnoma berilsinmi?", "mContractIssued": "Shartnoma berildi. Call-markazga vazifa biriktirildi.", "mFinalAlready": "Bu ariza bo‘yicha yakuniy qaror allaqachon bor.", "mAdmitBlocked": "Qabul bloklangan. Qayta tekshiring:", "mNeedSigned": "Imzolangan shartnomani tekshiring, uni “Signed” deb belgilang, keyin qabul qiling.", "mAdmitQ": "{name}: imzolangan shartnoma va zarur to‘lov hujjatlari asl nusxalar bilan solishtirilganini tasdiqlang. Bu shaxs PTU talabasi sifatida qabul qilinsinmi?", "mAdmitted": "🎓 {name} PTU talabasi sifatida qayd etildi.", "mRejectReason": "{name}: rad etishning hujjatlashtirilgan sababini kiriting:", "mRejected": "Ariza rad etildi, sababi yozib qo‘yildi.", "mTaskDone": "Vazifa bajarildi.", "mNotesSaved": "Qabul bo‘limi qaydlari saqlandi."}
     };
     for (const lang of ['en', 'ru', 'uz']) Object.assign(I18N[lang], MESSAGE_I18N[lang]);
 
@@ -7347,16 +7757,227 @@ ${q}`;
     for (const lang of ['en', 'ru', 'uz']) Object.assign(I18N[lang], ADMIN_I18N[lang]);
 
     // =========================================================================
+    // UC2-12. INSTAGRAM STAFF INBOX (only chats the bot handed to staff)
+    // =========================================================================
+    const IG_BRIDGE_URL = 'https://ptu-instagram-agent.khumoyunkhojiev.workers.dev';
+    const IG_WINDOW_MS = 24 * 3600 * 1000;
+    const ig = { threads: [], messages: [], open: '', queue: 'all', qlang: 'uz', drafts: {}, clientIds: {}, busy: false, channel: null, timer: null, error: false };
+
+    function igSeen() { try { return JSON.parse(localStorage.getItem('unicall_ig_seen')) || {}; } catch { return {}; } }
+    function igUnread() { const seen = igSeen(); return ig.threads.filter(c => Date.parse(c.last_message_at) > Date.parse(seen[c.igsid] || 0)).length; }
+    function igVisible() { return ig.threads.filter(c => ig.queue === 'all' || c.queue === ig.queue); }
+    function igCurrent() { return ig.threads.find(c => c.igsid === ig.open); }
+
+    function igDemo() {
+      const at = min => new Date(Date.now() - min * 60000).toISOString();
+      ig.threads = [
+        { igsid: 'demo-ig-1', username: 'aziza.k', full_name: 'Aziza Karimova', phone: '+998909870123', program: 'Pharmacy', queue: 'call_center', last_user_at: at(12), last_message_at: at(12) },
+        { igsid: 'demo-ig-2', username: 'timur_u', full_name: 'Timur Umarov', phone: '+998935550011', program: 'BSc Industrial Pharmacy', queue: 'admissions', last_user_at: at(1560), last_message_at: at(1560) }
+      ];
+      ig.messages = [
+        { igsid: 'demo-ig-1', sender: 'student', body: 'Assalomu alaykum, operator bilan gaplashsam bo‘ladimi?', created_at: at(13) },
+        { igsid: 'demo-ig-1', sender: 'ai', body: 'Albatta, xodimimiz sizga shu yerda yozadi.', created_at: at(12) },
+        { igsid: 'demo-ig-2', sender: 'student', body: 'Не проходит оплата контракта, помогите', created_at: at(1560) }
+      ];
+    }
+
+    async function igLoad() {
+      if (!supabaseClient) return;
+      const list = await supabaseClient.from('ig_conversations').select('*').order('last_message_at', { ascending: false }).limit(200);
+      ig.error = !!list.error;
+      ig.threads = list.data || [];
+      if (ig.open && !igCurrent()) ig.open = '';
+      if (ig.open) {
+        const msgs = await supabaseClient.from('ig_messages').select('*').eq('igsid', ig.open).order('created_at', { ascending: false }).limit(200);
+        ig.messages = (msgs.data || []).reverse();
+      }
+      renderWorkspaceNavigation();
+      if (currentWorkspace === 'inbox') renderInbox();
+    }
+
+    async function igInit() {
+      clearInterval(ig.timer);
+      clearTimeout(ig.debounce);
+      if (ig.channel && supabaseClient) await supabaseClient.removeChannel(ig.channel);
+      Object.assign(ig, { threads: [], messages: [], open: '', channel: null, error: false, drafts: {}, clientIds: {} });
+      if (!supabaseClient) { if (!srv.on) igDemo(); return; }
+      if (!currentStaffProfile) return;
+      const soon = () => { clearTimeout(ig.debounce); ig.debounce = setTimeout(igLoad, 300); };
+      // own channel: a database without migration 002 must not break the applicant feed
+      ig.channel = supabaseClient.channel('public:unicall_ig_inbox')
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'ig_conversations' }, soon)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'ig_messages' }, soon)
+        .subscribe();
+      // RLS hides a resolved thread, so Realtime never reports it leaving: poll as well
+      ig.timer = setInterval(igLoad, 60000);
+      await igLoad();
+    }
+
+    function igWindow(c) {
+      const left = Date.parse(c.last_user_at || 0) + IG_WINDOW_MS - Date.now();
+      if (!(left > 0)) return { open: false, text: t('igClosedWindow') };
+      return { open: true, text: t('igTimeLeft', { h: Math.floor(left / 3600000), m: Math.floor(left % 3600000 / 60000) }) };
+    }
+
+    function igMatch(c) {
+      const digits = c.phone ? parsePhone(c.phone).digits : '';
+      return digits ? activeApplicants().find(a => a.normalized_phone === digits) : null;
+    }
+
+    function igApplicantHtml(c) {
+      const btn = (act, label) => `<button type="button" data-act="${act}" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold">${escapeHtml(label)}</button>`;
+      if (applicants.some(a => a.id === c.applicant_row_id)) return btn('igOpenApp', t('igOpenApplicant'));
+      const match = igMatch(c);
+      if (match) return btn('igLink', t('igLinkTo', { name: fullName(match) }));
+      if (isCallCenterRole()) return btn('igCreate', t('igCreate'));
+      return `<span class="text-[11px] text-slate-500">${escapeHtml(t('igAskCc'))}</span>`;
+    }
+
+    function renderInbox() {
+      const box = document.getElementById('igWorkspace');
+      if (!box) return;
+      const c = igCurrent();
+      if (c) { const seen = igSeen(); seen[c.igsid] = c.last_message_at; localStorage.setItem('unicall_ig_seen', JSON.stringify(seen)); renderWorkspaceNavigation(); }
+      const old = document.getElementById('igReply');
+      const focus = old && document.activeElement === old ? [old.selectionStart, old.selectionEnd] : null;
+      const seen = igSeen();
+      const win = c && igWindow(c);
+      const queueName = q => t(q === 'admissions' ? 'igQueueAdm' : 'igQueueCc');
+      const list = igVisible().map(x => `<button type="button" data-act="igOpen" data-id="${escapeHtml(x.igsid)}" class="w-full text-left p-3 border-b border-slate-100 ${x.igsid === ig.open ? 'bg-blue-50' : 'hover:bg-slate-50'}">
+          <span class="flex justify-between gap-2 text-xs font-bold text-slate-800"><span class="truncate">${escapeHtml(x.full_name || (x.username ? '@' + x.username : x.igsid))}</span>${Date.parse(x.last_message_at) > Date.parse(seen[x.igsid] || 0) ? `<span class="w-2 h-2 mt-1 rounded-full bg-rose-500 shrink-0" role="img" aria-label="${escapeHtml(t('igNew'))}"></span>` : ''}</span>
+          <span class="block text-[11px] text-slate-500">${escapeHtml(queueName(x.queue))} · ${escapeHtml(igWindow(x).text)}</span></button>`).join('');
+      const bubbles = c ? ig.messages.filter(m => m.igsid === c.igsid).map(m => `<div class="flex ${m.sender === 'student' ? 'justify-start' : 'justify-end'}"><div class="max-w-[85%] rounded-xl px-3 py-2 text-xs whitespace-pre-wrap break-words ${m.sender === 'student' ? 'bg-slate-100 text-slate-800' : m.sender === 'staff' ? 'bg-blue-700 text-white' : 'bg-blue-50 text-slate-700'}">${escapeHtml(m.body)}<span class="block mt-1 text-[10px] opacity-70">${escapeHtml(t(m.sender === 'student' ? 'igStudent' : m.sender === 'staff' ? 'igStaff' : 'igBot'))} · ${escapeHtml(fmtDateTime(m.created_at))}</span></div></div>`).join('') : '';
+      const blocked = !win?.open || ig.busy;
+      box.innerHTML = `<div class="grid gap-3 md:grid-cols-[18rem_1fr]">
+        <div class="rounded-xl bg-white border border-slate-200 overflow-hidden">
+          <div class="p-2 border-b border-slate-200 flex items-center justify-between gap-2"><h2 class="text-sm font-bold text-slate-800">${escapeHtml(t('wsInbox'))}</h2>
+            ${userRole() === 'admin' ? `<select data-act="igQueue" aria-label="${escapeHtml(t('igFilter'))}" class="text-xs border border-slate-300 rounded-lg px-2 py-1">${['all', 'call_center', 'admissions'].map(q => `<option value="${q}" ${ig.queue === q ? 'selected' : ''}>${escapeHtml(q === 'all' ? t('igAll') : queueName(q))}</option>`).join('')}</select>` : ''}</div>
+          <div class="max-h-[60vh] overflow-y-auto">${list || `<p class="p-4 text-xs text-slate-500">${escapeHtml(t(ig.error ? 'igLoadError' : 'igEmpty'))}</p>`}</div></div>
+        <div class="rounded-xl bg-white border border-slate-200 p-3 space-y-3 min-w-0">${c ? `
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="min-w-0"><p class="text-sm font-bold text-slate-800 truncate">${escapeHtml(c.full_name || c.igsid)}</p>
+              <p class="text-[11px] text-slate-500 break-words">${escapeHtml([c.username && '@' + c.username, c.phone, c.program].filter(Boolean).join(' · '))}</p>
+              <p class="text-[11px] font-semibold ${win.open ? 'text-emerald-700' : 'text-rose-700'}" role="status">${escapeHtml(win.text)}</p></div>
+            <div class="flex flex-wrap gap-2">${igApplicantHtml(c)}
+              <button type="button" data-act="igResolve" data-status="ai_active" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold">${escapeHtml(t('igReturn'))}</button>
+              <button type="button" data-act="igResolve" data-status="closed" class="px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold">${escapeHtml(t('igClose'))}</button></div></div>
+          <div id="igFeed" class="space-y-2 max-h-[45vh] overflow-y-auto" aria-live="polite">${bubbles}</div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select data-act="igLang" aria-label="${escapeHtml(t('igReplyLang'))}" class="text-xs border border-slate-300 rounded-lg px-2 py-1">${['uz', 'ru', 'en'].map(l => `<option value="${l}" ${ig.qlang === l ? 'selected' : ''}>${l.toUpperCase()}</option>`).join('')}</select>
+            ${[1, 2, 3].map(n => `<button type="button" data-act="igQuick" data-n="${n}" class="px-2 py-1 rounded-full border border-slate-300 hover:bg-slate-50 text-[11px]">${escapeHtml(t('igQName' + n))}</button>`).join('')}</div>
+          <textarea id="igReply" data-act="igDraft" rows="3" maxlength="2000" aria-label="${escapeHtml(t('igReplyLabel'))}" placeholder="${escapeHtml(t('igReplyLabel'))}" class="w-full border border-slate-300 rounded-lg p-2 text-xs">${escapeHtml(ig.drafts[c.igsid] || '')}</textarea>
+          <button type="button" data-act="igSend" ${blocked ? 'disabled' : ''} class="px-4 py-2 rounded-lg bg-blue-700 text-white text-xs font-bold disabled:opacity-50">${escapeHtml(t('igSend'))}</button>`
+          : `<p class="text-xs text-slate-500">${escapeHtml(t('igPick'))}</p>`}</div></div>`;
+      const feed = document.getElementById('igFeed');
+      if (feed) feed.scrollTop = feed.scrollHeight;
+      const ta = document.getElementById('igReply');
+      if (ta && focus) { ta.focus(); ta.setSelectionRange(...focus); }
+    }
+
+    async function igCall(action, body) {
+      const { data } = await supabaseClient.auth.getSession();
+      const res = await fetch(`${IG_BRIDGE_URL}/api/unicall/${action}`, { method: 'POST', headers: { 'content-type': 'application/json', authorization: `Bearer ${data.session?.access_token || ''}` }, body: JSON.stringify(body) });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error({ window_closed: 'igClosedWindow', not_open: 'igNotOpen', wrong_queue: 'igWrongQueue', unauthorized: 'igSignInAgain' }[out.error] || 'igFailed');
+      return out;
+    }
+
+    async function igRun(work) {
+      if (ig.busy) return;
+      ig.busy = true;
+      renderInbox();
+      try { await work(); }
+      catch (err) { console.warn('IG inbox:', err.message); showToast(t(/^ig[A-Z]/.test(err.message) ? err.message : 'igFailed'), 'error'); }
+      ig.busy = false;
+      renderWorkspaceNavigation();
+      renderInbox();
+    }
+
+    function igSend() {
+      const c = igCurrent(), text = txt(ig.drafts[ig.open]).trim();
+      if (!c || !text || !igWindow(c).open) return;
+      return igRun(async () => {
+        const id = c.igsid;
+        if (supabaseClient) {
+          // kept until success, so a retry after a lost response cannot send twice
+          ig.clientIds[id] ||= crypto.randomUUID();
+          await igCall('reply', { igsid: id, text, client_id: ig.clientIds[id] });
+        } else {
+          c.last_message_at = new Date().toISOString();
+          ig.messages.push({ igsid: id, sender: 'staff', body: text, created_at: c.last_message_at });
+        }
+        delete ig.clientIds[id];
+        delete ig.drafts[id];
+        showToast(t('igSent'), 'success');
+        await igLoad();
+      });
+    }
+
+    function igResolve(status) {
+      const c = igCurrent();
+      if (!c) return;
+      return igRun(async () => {
+        if (supabaseClient) await igCall('resolve', { igsid: c.igsid, status });
+        ig.threads = ig.threads.filter(x => x.igsid !== c.igsid);
+        ig.open = '';
+        showToast(t(status === 'closed' ? 'igClosedDone' : 'igReturned'), 'success');
+      });
+    }
+
+    async function igLinkRow(c, rowId) {
+      if (supabaseClient) {
+        const { error } = await supabaseClient.from('ig_conversations').update({ applicant_row_id: rowId }).eq('igsid', c.igsid);
+        if (error) throw error;
+      }
+      c.applicant_row_id = rowId;
+      showToast(t('igLinked'), 'success');
+    }
+
+    Object.assign(CLICK, {
+      igOpen: el => { ig.open = el.dataset.id; if (supabaseClient) igLoad(); else renderInbox(); },
+      igQuick: el => { if (!ig.open) return; ig.drafts[ig.open] = I18N[ig.qlang]['igQ' + el.dataset.n]; delete ig.clientIds[ig.open]; renderInbox(); },
+      igSend: () => igSend(),
+      igResolve: el => igResolve(el.dataset.status),
+      igOpenApp: () => { AudioCtl.stop(); openDossier(igCurrent().applicant_row_id); },
+      igLink: () => { const c = igCurrent(), a = c && igMatch(c); if (a) igRun(() => igLinkRow(c, a.id)); },
+      igCreate: () => {
+        const c = igCurrent();
+        if (c) igRun(async () => {
+          const saved = await upsertApplicantRecord({
+            row_n: String(applicants.length + 1), application_date: new Date().toISOString().slice(0, 10),
+            applicant_id: 'INQ-' + String(Math.floor(100000 + Math.random() * 900000)),
+            name: c.full_name || c.username || 'Instagram', phone_number: c.phone || '', faculty_type: c.program || '',
+            know_us: 'Instagram', comment: c.username ? 'Instagram @' + c.username : 'Instagram', stage: 'New Application', workflow_owner: 'call_center'
+          });
+          await igLinkRow(c, saved.id);
+        });
+      }
+    });
+    Object.assign(CHANGE, {
+      igQueue: el => { ig.queue = el.value; if (!igVisible().some(c => c.igsid === ig.open)) ig.open = ''; renderInbox(); },
+      igLang: el => { ig.qlang = el.value; }
+    });
+    Object.assign(INPUT, { igDraft: el => { ig.drafts[ig.open] = el.value; delete ig.clientIds[ig.open]; } });
+
+    const IG_I18N = {
+      en: { wsInbox: 'IG Staff Inbox', igFilter: 'Filter by team', igAll: 'All teams', igQueueCc: 'Call Center', igQueueAdm: 'Admissions', igEmpty: 'No chats are waiting for staff.', igLoadError: 'The inbox could not be loaded. Ask an administrator to check the database setup.', igPick: 'Choose a chat.', igNew: 'New messages', igTimeLeft: '{h} h {m} min left to reply', igClosedWindow: 'Instagram’s 24-hour reply window has closed.', igStudent: 'Student', igStaff: 'Staff', igBot: 'AI agent', igReturn: 'Return to AI Agent', igClose: 'Close chat', igReturned: 'The AI agent is answering this chat again.', igClosedDone: 'Chat closed.', igReplyLabel: 'Write a reply…', igReplyLang: 'Quick reply language', igSend: 'Send', igSent: 'Reply sent.', igFailed: 'That did not work. Please try again.', igNotOpen: 'This chat is no longer waiting for staff.', igWrongQueue: 'This chat belongs to the other team.', igSignInAgain: 'Please sign in again.', igOpenApplicant: 'Open applicant', igLinkTo: 'Link to {name}', igCreate: 'Create applicant', igAskCc: 'No applicant yet. Call Center creates the record.', igLinked: 'Applicant linked.', igQName1: 'Greeting', igQName2: 'Ask phone', igQName3: 'Checking', igQ1: 'Hello! This is a PTU admissions officer. How can I help you?', igQ2: 'Could you send your name and phone number so we can call you?', igQ3: 'Thank you. I will check and write back to you here.' },
+      ru: { wsInbox: 'Instagram: сотрудникам', igFilter: 'Фильтр по отделу', igAll: 'Все отделы', igQueueCc: 'Колл-центр', igQueueAdm: 'Приёмная комиссия', igEmpty: 'Нет чатов, ожидающих сотрудника.', igLoadError: 'Не удалось загрузить сообщения. Попросите администратора проверить настройку базы данных.', igPick: 'Выберите чат.', igNew: 'Новые сообщения', igTimeLeft: 'Осталось {h} ч {m} мин для ответа', igClosedWindow: '24-часовое окно ответа Instagram закрыто.', igStudent: 'Абитуриент', igStaff: 'Сотрудник', igBot: 'ИИ-агент', igReturn: 'Вернуть ИИ-агенту', igClose: 'Закрыть чат', igReturned: 'ИИ-агент снова отвечает в этом чате.', igClosedDone: 'Чат закрыт.', igReplyLabel: 'Напишите ответ…', igReplyLang: 'Язык быстрых ответов', igSend: 'Отправить', igSent: 'Ответ отправлен.', igFailed: 'Не получилось. Попробуйте ещё раз.', igNotOpen: 'Этот чат больше не ждёт сотрудника.', igWrongQueue: 'Этот чат относится к другому отделу.', igSignInAgain: 'Войдите снова.', igOpenApplicant: 'Открыть абитуриента', igLinkTo: 'Связать с: {name}', igCreate: 'Создать абитуриента', igAskCc: 'Карточки ещё нет. Её создаёт колл-центр.', igLinked: 'Абитуриент связан.', igQName1: 'Приветствие', igQName2: 'Спросить телефон', igQName3: 'Проверяю', igQ1: 'Здравствуйте! Это сотрудник приёмной комиссии PTU. Чем могу помочь?', igQ2: 'Напишите, пожалуйста, ваше имя и номер телефона, и мы вам позвоним.', igQ3: 'Спасибо. Я уточню и напишу вам здесь.' },
+      uz: { wsInbox: 'Instagram: xodimlarga', igFilter: 'Bo‘lim bo‘yicha filtr', igAll: 'Barcha bo‘limlar', igQueueCc: 'Call-markaz', igQueueAdm: 'Qabul komissiyasi', igEmpty: 'Xodimni kutayotgan suhbat yo‘q.', igLoadError: 'Xabarlarni yuklab bo‘lmadi. Administratordan ma’lumotlar bazasi sozlamasini tekshirishni so‘rang.', igPick: 'Suhbatni tanlang.', igNew: 'Yangi xabarlar', igTimeLeft: 'Javob berish uchun {h} soat {m} daqiqa qoldi', igClosedWindow: 'Instagramning 24 soatlik javob oynasi yopildi.', igStudent: 'Abituriyent', igStaff: 'Xodim', igBot: 'AI yordamchi', igReturn: 'AI yordamchiga qaytarish', igClose: 'Suhbatni yopish', igReturned: 'AI yordamchi bu suhbatda yana javob beradi.', igClosedDone: 'Suhbat yopildi.', igReplyLabel: 'Javob yozing…', igReplyLang: 'Tezkor javob tili', igSend: 'Yuborish', igSent: 'Javob yuborildi.', igFailed: 'Amalga oshmadi. Qayta urinib ko‘ring.', igNotOpen: 'Bu suhbat endi xodimni kutmayapti.', igWrongQueue: 'Bu suhbat boshqa bo‘limga tegishli.', igSignInAgain: 'Qaytadan kiring.', igOpenApplicant: 'Abituriyentni ochish', igLinkTo: '{name} bilan bog‘lash', igCreate: 'Abituriyent yaratish', igAskCc: 'Kartochka hali yo‘q. Uni call-markaz yaratadi.', igLinked: 'Abituriyent bog‘landi.', igQName1: 'Salomlashish', igQName2: 'Telefon so‘rash', igQName3: 'Tekshiraman', igQ1: 'Assalomu alaykum! Men PTU qabul komissiyasi xodimiman. Qanday yordam bera olaman?', igQ2: 'Iltimos, ismingiz va telefon raqamingizni yozing, sizga qo‘ng‘iroq qilamiz.', igQ3: 'Rahmat. Aniqlab, shu yerda javob yozaman.' }
+    };
+    for (const lang of ['en', 'ru', 'uz']) Object.assign(I18N[lang], IG_I18N[lang]);
+
+    // =========================================================================
     // 13. BOOTSTRAP APPLICATION
     // =========================================================================
     window.addEventListener('DOMContentLoaded', async () => {
       setLanguage(currentLang);
       setupWorkspaceShell();
       new ResizeObserver(([e]) => document.documentElement.style.setProperty('--hdr', e.target.offsetHeight + 'px')).observe(document.querySelector('body > header'));
-      document.querySelector('main').insertAdjacentHTML('beforeend', '<section id="adminWorkspace" class="workspace-view hidden space-y-4"></section>');
+      document.querySelector('main').insertAdjacentHTML('beforeend', '<section id="adminWorkspace" class="workspace-view hidden space-y-4"></section><section id="igWorkspace" class="workspace-view hidden"></section>');
       uc2Init();
       applyCfg();
       await initDataLayer();
+      await igInit();
       refreshAllViews();
       refreshIcons();
     });

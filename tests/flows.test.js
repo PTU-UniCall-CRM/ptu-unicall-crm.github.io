@@ -134,6 +134,29 @@ const log = (...a) => console.log(...a);
     log('     overflow px', res.join(' '));
     await page.screenshot({ path: ''+require('os').tmpdir()+'/mobile.png' });
   });
+  await T('1.1 guarded stage opens that applicant, not the top of the queue', async () => {
+    const r = await page.evaluate(async () => {
+      const a = await upsertApplicantRecord({ name: 'Fresh', last_name: 'Lead', phone_number: '+998907770011', stage: 'New Application' });
+      switchWorkspace('admission'); document.getElementById('admissionQueueSearch').value = 'zzz';
+      switchWorkspace('pipeline'); await setApplicantStage(a.id, 'Rejected');
+      return { want: a.id, got: selectedAdmissionId, shown: document.getElementById('admissionApplicantName').textContent };
+    });
+    if (r.got !== r.want || !r.shown.includes('Fresh')) throw new Error(JSON.stringify(r));
+  });
+  await T('1.2 quick disposition never demotes an admitted / contract-sent applicant', async () => {
+    const r = await page.evaluate(async () => {
+      const out = [];
+      for (const stage of ['Admitted', 'Contract Sent']) {
+        const a = await upsertApplicantRecord({ name: 'Done', phone_number: '+998907770022' + out.length, stage });
+        switchWorkspace('call'); selectCandidateForCall(a.id);
+        await quickDisposition('Answered - Interested', 'Contacted');
+        const b = getApplicantById(a.id);
+        out.push([b.stage, b.call_history.length]);
+      }
+      return JSON.stringify(out);
+    });
+    if (r !== JSON.stringify([['Admitted', 1], ['Contract Sent', 1]])) throw new Error(r);
+  });
   const missing = await page.evaluate(() => [...__missing]);
   log('MISSING', JSON.stringify(missing));
   log('ERRORS', JSON.stringify(errors, null, 1));

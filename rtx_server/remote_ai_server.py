@@ -3,7 +3,8 @@ import io
 import json
 import os
 import re
-from contextlib import asynccontextmanager
+import threading
+from contextlib import asynccontextmanager, contextmanager
 from typing import Any, Optional
 
 import numpy as np
@@ -22,14 +23,17 @@ HINTS = "PTU, Фармация, Фармацевтика, Biomedical Science, б
 # Kazakh letters (Uzbek speech forced into Russian) and the subtitles Whisper invents on unclear audio
 NOT_RUSSIAN = re.compile("[әғқңөұүһі]|субтитр|dimatorzok|продолжение следует|спасибо за просмотр", re.I)
 
-ollama = requests.Session()
+asr_lock = threading.Lock()
 # Uzbek fine-tune for Uzbek calls; the general model handles Russian and English.
 uzbek_asr = WhisperModel("models/buzzasr_uzbek_ct2", device="cuda", compute_type="int8")
 general_asr = WhisperModel("models/whisper_turbo_ct2", device="cuda", compute_type="int8")
 
 
 def ask_ollama(payload: dict[str, Any]) -> str:
-    r = ollama.post(OLLAMA_URL, json={"model": MODEL_NAME, "think": False, "stream": False, "keep_alive": -1, **payload}, timeout=300)
+    try:
+        r = requests.post(OLLAMA_URL, json={"model": MODEL_NAME, "think": False, "stream": False, "keep_alive": -1, **payload}, timeout=300)
+    except requests.RequestException as exc:  # 502 tells the agent the server is broken, not the recording
+        raise HTTPException(502, f"Ollama unreachable: {exc}") from exc
     if not r.ok:
         raise HTTPException(502, f"Ollama {r.status_code}: {r.text[:300]}")
     return r.json()["message"]["content"].strip()
@@ -88,11 +92,27 @@ def chat(req: ChatRequest):
     return {"reply": ask_ollama(payload)}
 
 
+class Busy(Exception):
+    pass
+
+
+@contextmanager
+def asr(live: bool):
+    """A long audit must not queue up live coaching: live gives up, audits wait."""
+    if not asr_lock.acquire(timeout=2 if live else -1):
+        raise Busy
+    try:
+        yield
+    finally:
+        asr_lock.release()
+
+
 def run(model: WhisperModel, audio: np.ndarray, language: str, live: bool) -> list[dict[str, Any]]:
-    found, _ = model.transcribe(
-        audio, language=language, beam_size=1 if live else 5, temperature=0.0 if live else [0.0, 0.4],  # no slow retries on noise
-        condition_on_previous_text=False, vad_filter=True, hotwords=HINTS if language == "ru" else None)
-    return [{"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip()} for s in found if s.text.strip()]
+    with asr(live):
+        found, _ = model.transcribe(
+            audio, language=language, beam_size=1 if live else 5, temperature=0.0 if live else [0.0, 0.4],  # no slow retries on noise
+            condition_on_previous_text=False, vad_filter=True, hotwords=HINTS if language == "ru" else None)
+        return [{"start": round(s.start, 2), "end": round(s.end, 2), "text": s.text.strip()} for s in found if s.text.strip()]
 
 
 def text_of(segments: list[dict[str, Any]]) -> str:
@@ -120,7 +140,15 @@ def transcribe(file: UploadFile = File(...), mode: str = "live", raw_16k: bool =
     audio = np.frombuffer(data, dtype=np.int16).astype(np.float32) / 32768.0 if raw_16k else wav_to_16k(data)
     if len(audio) < 1600:
         return {"text": "", "language": "uz", "segments": []}
-    scores = dict(general_asr.detect_language(audio, vad_filter=True, language_detection_segments=1 if live else 4)[2] or [])
+    try:
+        return recognise(audio, live)
+    except Busy:
+        return {"text": "", "language": "uz", "segments": []}
+
+
+def recognise(audio: np.ndarray, live: bool) -> dict[str, Any]:
+    with asr(live):
+        scores = dict(general_asr.detect_language(audio, vad_filter=True, language_detection_segments=1 if live else 4)[2] or [])
     if scores.get("en", 0.0) > 0.9:
         language, segments = "en", run(general_asr, audio, "en", live)
     else:

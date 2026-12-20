@@ -12,7 +12,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 _TMP = tempfile.mkdtemp(prefix="ptu_local_test_")
-os.environ.update(LOCAL_SRM="true", LOCAL_SRM_DB=str(Path(_TMP) / "srm.db"), LOCAL_API_TOKEN="test-token-123456789",
+os.environ.update(SUPABASE_URL="", SUPABASE_SERVICE_ROLE_KEY="", LOCAL_SRM="true", LOCAL_SRM_DB=str(Path(_TMP) / "srm.db"), LOCAL_API_TOKEN="test-token-123456789",
                   WEBHOOK_SHARED_SECRET="shared", META_APP_SECRET="appsecret", META_VERIFY_TOKEN="verify", OPERATOR_NAME="")
 for _name in ("INCOMING_DIR", "PROCESSED_DIR", "ARCHIVE_DIR", "FAILED_DIR", "LOG_DIR"):
     os.environ[_name] = str(Path(_TMP) / _name.lower())
@@ -136,6 +136,8 @@ class AgentLocalModeTests(unittest.TestCase):
         t = moment.timestamp()
         bridge.EVENT_LOG.write_text(f"{t - 60}\tstart\t901112233\n{t}\tend\t901112233\n", encoding="utf-8")
         self.assertEqual(bridge.caller_id(Path("20260501_115900.mp3"), moment), "998901112233")
+        self.assertEqual(bridge.caller_id(Path("vbcable_telegram_20260501_115900.wav"), moment), "")
+        self.assertEqual(bridge.caller_id(Path("vbcable_998901112233_20260501_115900.wav"), moment), "")
 
 
 class UpgradeTests(unittest.TestCase):
@@ -261,6 +263,36 @@ class ExcelSyncTests(unittest.TestCase):
             excel_sync.sync()
             self.assertEqual(cells(2)["Izoh"], "while locked")
             self.assertEqual(list(path.parent.glob("*.part")), [])
+
+    def test_cell_values_are_written_raw_and_never_as_formulas(self):
+        import openpyxl
+        text = "=CMD|' /C calc'!A0"
+        self.assertEqual(excel_sync.cell_value("comment", text), text)  # no literal quote leaks into Excel or the DB
+        path = Path(_TMP) / "raw.xlsx"
+        book = openpyxl.Workbook()
+        book.active.append(["Phone number", "Izoh"])
+        book.active.append(["+998905559999"])
+        book.save(path)
+        local_server.put_row("applicants", {"id": "raw-1", "phone_number": "+998905559999", "normalized_phone": "998905559999", "comment": text})
+        with mock.patch.dict(os.environ, ONEDRIVE_EXCEL_PATH=str(path)):
+            self.assertEqual(excel_sync.sync()["error"], "")
+            excel_sync.sync()  # reading our own text back must not change it
+        cells = [c for row in openpyxl.load_workbook(path).active.iter_rows() for c in row if c.value == text]
+        self.assertEqual([c.data_type for c in cells], ["s"])
+        self.assertEqual(next(r for r in local_server.list_rows("applicants") if r["id"] == "raw-1")["comment"], text)
+        local_server.delete_row("applicants", "raw-1")
+
+    def test_stale_save_is_refused_and_shared_phones_are_not_linked(self):
+        first = local_server.put_row("applicants", {"id": "v-1", "normalized_phone": "998907776655"})
+        local_server.put_row("applicants", {"id": "v-1", "comment": "agent", "base_updated_at": first["updated_at"]})
+        with self.assertRaises(local_server.HTTPException):
+            local_server.put_row("applicants", {"id": "v-1", "comment": "stale", "base_updated_at": first["updated_at"]})
+        self.assertTrue(local_server.phone_in_use("+998 90 777-66-55"))
+        local_server.put_row("applicants", {"id": "v-1", "archived": True})
+        row, created = local_server.upsert_lead("998907776655")
+        self.assertTrue(created)  # archived without merged_into does not swallow the new lead
+        for row_id in ("v-1", row["id"]):
+            local_server.delete_row("applicants", row_id)
 
 
 if __name__ == "__main__":

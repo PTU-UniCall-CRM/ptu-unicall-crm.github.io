@@ -50,7 +50,7 @@ Passive: it never answers, rejects or acknowledges a call. It needs the institut
    `TELEGRAM_API_HASH` in `.env`.
 2. `.venv\Scripts\python.exe telegram_caller.py selftest` (offline), then `... telegram_caller.py login` once.
 3. `start_shift.bat` then runs the listener. A ring is linked to a cable recording only when it is the single ring
-   within `TELEGRAM_MATCH_SECONDS` (15) before the audio starts, or the phone number matches. Otherwise the call stays
+   within `TELEGRAM_MATCH_SECONDS` (90) before the audio starts, or the phone number matches. Otherwise the call stays
    unlinked for staff. Calls answered after a long ring may need a larger value.
 4. The session file is in `%LOCALAPPDATA%\PTU_UniCall` (owner-only), never in the project. To end it:
    `... telegram_caller.py logout`. If the PC is lost, also end the session in Telegram → Settings → Devices.

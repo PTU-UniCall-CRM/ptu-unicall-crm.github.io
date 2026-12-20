@@ -58,6 +58,15 @@ create table if not exists public.applicants (
   call_history jsonb not null default '[]'::jsonb
 );
 
+do $$
+declare duplicates text;
+begin
+  select string_agg(applicant_id, ', ') into duplicates
+  from (select applicant_id from public.applicants group by applicant_id having count(*) > 1 limit 20) d;
+  if duplicates is not null then
+    raise exception 'Duplicate applicant_id values, fix them and run this file again: %', duplicates;
+  end if;
+end $$;
 create unique index if not exists applicants_applicant_id_key on public.applicants (applicant_id);
 create index if not exists applicants_normalized_phone_idx on public.applicants (normalized_phone);
 
@@ -86,22 +95,37 @@ alter table public.applicants add column if not exists visit_status text not nul
 do $$
 begin
   if not exists (select 1 from pg_constraint where conname = 'applicants_lead_score_range') then
-    alter table public.applicants add constraint applicants_lead_score_range check (lead_score between 0 and 100);
-  end if;
-  if not exists (select 1 from pg_constraint where conname = 'applicants_priority_values') then
-    alter table public.applicants add constraint applicants_priority_values check (priority in ('Urgent', 'High', 'Normal', 'Low'));
-  end if;
-  if not exists (select 1 from pg_constraint where conname = 'applicants_phone_status_values') then
-    alter table public.applicants add constraint applicants_phone_status_values check (phone_status in ('ok', 'wrong', 'dnc'));
+    alter table public.applicants add constraint applicants_lead_score_range
+      check (lead_score between 0 and 100);
   end if;
 exception when others then
-  raise notice 'Applicant constraint setup skipped: %', sqlerrm;
+  raise notice 'Constraint applicants_lead_score_range skipped: %', sqlerrm;
+end $$;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'applicants_priority_values') then
+    alter table public.applicants add constraint applicants_priority_values
+      check (priority in ('Urgent', 'High', 'Normal', 'Low'));
+  end if;
+exception when others then
+  raise notice 'Constraint applicants_priority_values skipped: %', sqlerrm;
+end $$;
+
+do $$
+begin
+  if not exists (select 1 from pg_constraint where conname = 'applicants_phone_status_values') then
+    alter table public.applicants add constraint applicants_phone_status_values
+      check (phone_status in ('ok', 'wrong', 'dnc'));
+  end if;
+exception when others then
+  raise notice 'Constraint applicants_phone_status_values skipped: %', sqlerrm;
 end $$;
 
 -- Back-fill digits-only phone for rows imported before normalisation existed.
 update public.applicants
 set normalized_phone = regexp_replace(phone_number, '\D', '', 'g')
-where normalized_phone = '' and phone_number <> '';
+where normalized_phone = '' and phone_number ~ '[0-9]';
 
 -- Search / filter performance for 50,000+ applicants.
 create index if not exists applicants_phone_number_idx on public.applicants (phone_number);
@@ -143,8 +167,8 @@ before update on public.applicants
 for each row execute function public.unicall_touch_updated_at();
 
 update public.applicants
-set workflow_owner = case when stage in ('Admitted', 'Rejected') then 'completed' else 'call_center' end
-where workflow_owner is null or workflow_owner = '';
+set workflow_owner = 'completed'
+where stage in ('Admitted', 'Rejected') and workflow_owner = 'call_center';
 
 create table if not exists public.app_settings (
   key text primary key,
@@ -243,6 +267,7 @@ create index if not exists call_recordings_processed_idx on public.call_recordin
 
 -- Gong-style call intelligence (written by recording_agent.py, read by index.html).
 alter table public.call_recordings add column if not exists audio_bucket text not null default 'call-audio';
+alter table public.call_recordings add column if not exists telegram jsonb;
 alter table public.call_recordings add column if not exists audio_path text;
 alter table public.call_recordings add column if not exists audio_size_bytes bigint;
 alter table public.call_recordings add column if not exists duration_seconds numeric(10,2);
@@ -264,16 +289,28 @@ begin
     alter table public.call_recordings add constraint call_recordings_sentiment_values
       check (sentiment is null or sentiment in ('Positive', 'Neutral', 'Hesitant', 'Frustrated'));
   end if;
+exception when others then
+  raise notice 'Constraint call_recordings_sentiment_values skipped: %', sqlerrm;
+end $$;
+
+do $$
+begin
   if not exists (select 1 from pg_constraint where conname = 'call_recordings_language_values') then
     alter table public.call_recordings add constraint call_recordings_language_values
       check (detected_language is null or detected_language in ('UZ', 'RU', 'EN'));
   end if;
+exception when others then
+  raise notice 'Constraint call_recordings_language_values skipped: %', sqlerrm;
+end $$;
+
+do $$
+begin
   if not exists (select 1 from pg_constraint where conname = 'call_recordings_qa_range') then
     alter table public.call_recordings add constraint call_recordings_qa_range
       check (qa_score is null or (qa_score >= 0 and qa_score <= 100));
   end if;
 exception when others then
-  raise notice 'Call recording constraint setup skipped: %', sqlerrm;
+  raise notice 'Constraint call_recordings_qa_range skipped: %', sqlerrm;
 end $$;
 
 create index if not exists call_recordings_operator_idx on public.call_recordings (operator_name, processed_at desc);

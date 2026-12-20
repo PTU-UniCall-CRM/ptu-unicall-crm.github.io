@@ -84,8 +84,8 @@ select pg_temp.expect_error($q$select save_review(id, 0, 't', '{}', 'draft') fro
 -- applicant sync failure rolls the approval back
 select pg_temp.expect_error($q$select save_review(id, 1, 't', '{"callback_at":"not a date"}', 'approve') from call_recordings where source_hash = 'h1'$q$, 'invalid input');
 select pg_temp.ok((select review_status = 'edited' and review_version = 1 from call_recordings where source_hash = 'h1'), 'rolled back');
-select save_review(id, 1, 'human text', '{"program":"Pharmacy","summary":"s","applicant_name":"Ali Valiyev","callback_at":"2027-01-01T10:00:00Z"}', 'approve') from call_recordings where source_hash = 'h1';
-select pg_temp.ok((select name = 'Ali' and last_name = 'Valiyev' and faculty_type = 'Pharmacy' and callback_date is not null and jsonb_array_length(workflow_events) = 1 from applicants), 'applicant synced');
+select save_review(id, 1, 'human text', '{"program":"Pharmacy","summary":"s","applicant_name":"Ali Valiyev","education_background":"School 5","callback_at":"2027-01-01T10:00:00Z"}', 'approve') from call_recordings where source_hash = 'h1';
+select pg_temp.ok((select name = 'Ali' and last_name = 'Valiyev' and faculty_type = 'Pharmacy' and where_study = 'School 5' and callback_date is not null and jsonb_array_length(workflow_events) = 1 from applicants), 'applicant synced');
 select pg_temp.expect_error($q$select save_review(id, 2, 't', '{}', 'draft') from call_recordings where source_hash = 'h1'$q$, 'closed');
 select pg_temp.ok((select count(*) from review_audit_log) = 2, 'two audit rows');
 select pg_temp.ok((select approved = 1 from pipeline_metrics), 'metrics');
@@ -93,5 +93,25 @@ reset role;
 select pg_temp.expect_error($q$delete from public.review_audit_log$q$, 'append-only');
 set role anon;
 select pg_temp.expect_error($q$select * from public.call_recordings$q$, 'permission denied');
+reset role;
+-- Instagram inbox: staff see only open hand-offs of their queue, and may only link an applicant
+reset role;
+insert into ig_conversations (igsid, queue, handoff_status) values ('g1', 'call_center', 'staff_requested'), ('g2', 'admissions', 'staff_requested'), ('g3', 'call_center', 'ai_active');
+insert into ig_messages (igsid, source_id, sender, body) values ('g1', 1, 'student', 'a'), ('g2', 1, 'student', 'b'), ('g3', 1, 'student', 'c');
+set role authenticated;
+set test.uid = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.ok((select array_agg(igsid) = '{g1}' from ig_conversations), 'call center queue only');
+select pg_temp.ok((select array_agg(igsid) = '{g1}' from ig_messages), 'call center messages only');
+update ig_conversations set applicant_row_id = '11111111-1111-1111-1111-111111111111' where igsid = 'g1';
+select pg_temp.expect_error($q$update ig_conversations set handoff_status = 'closed' where igsid = 'g1'$q$, 'permission denied');
+select pg_temp.expect_error($q$insert into ig_messages (igsid, source_id, sender, body) values ('g1', 2, 'staff', 'x')$q$, 'permission denied');
+set test.uid = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.ok((select array_agg(igsid) = '{g2}' from ig_conversations), 'admissions queue only');
+set test.uid = '00000000-0000-0000-0000-00000000000f';
+select pg_temp.ok((select count(*) = 2 from ig_conversations), 'admin sees open hand-offs only');
+set test.uid = '00000000-0000-0000-0000-0000000000ee';
+select pg_temp.ok((select count(*) = 0 from ig_messages), 'pending account sees nothing');
+set role anon;
+select pg_temp.expect_error($q$select * from ig_conversations$q$, 'permission denied');
 reset role;
 \echo ALL DATABASE ASSERTIONS PASSED

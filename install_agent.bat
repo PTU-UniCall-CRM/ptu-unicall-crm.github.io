@@ -15,6 +15,8 @@ if errorlevel 1 goto :error
 if not exist ".env" copy ".env.example" ".env"
 echo.
 echo Installation completed. Edit .env, then run start_watcher.bat.
+where ffmpeg >nul 2>nul
+if errorlevel 1 echo WARNING: ffmpeg is not on PATH. Recordings will wait in Incoming until it is installed.
 echo.
 pause
 exit /b 0

@@ -106,8 +106,6 @@ def canon(field: str, value: Any) -> str:
     if isinstance(value, float) and value.is_integer():
         value = int(value)
     text = str(value).strip()
-    if text.startswith("="):  # formulas are the user's: never read, never overwritten
-        return ""
     if field in PHONES:
         digits = db.normalize_phone(text)
         return "+" + digits if digits else ""
@@ -193,7 +191,8 @@ def _sync(path: Path) -> dict[str, int]:
     new_bases: dict[str, dict[str, str]] = {}
     for number in range(header_row + 1, sheet.max_row + 1):
         cells = {field: sheet.cell(number, column) for field, column in columns.items()}
-        values = {field: canon(field, cell.value) for field, cell in cells.items()}
+        # formulas are the user's: never read, never overwritten (text that merely starts with "=" is data)
+        values = {field: "" if cell.data_type == "f" else canon(field, cell.value) for field, cell in cells.items()}
         digits = db.normalize_phone(values["phone_number"])
         row = by_code.get(values["applicant_id"]) or by_phone.get(digits)
         is_new = row is None
@@ -232,10 +231,12 @@ def _sync(path: Path) -> dict[str, int]:
                     apply(patched, field, excel)
                     current = excel
             raw = cells[field].value
-            formula = isinstance(raw, str) and raw.startswith("=")
+            formula = cells[field].data_type == "f"
             # an unreadable entry (e.g. an unknown status word) is left alone while the database has nothing
             if current != excel and not formula and (current or refused or field in base):
                 cells[field].value = cell_value(field, current)
+                if isinstance(cells[field].value, str):
+                    cells[field].data_type = "s"  # text even when it starts with "=": never a formula
                 if field in DATES and current:
                     cells[field].number_format = "yyyy-mm-dd hh:mm"
                 counts["written"] += 1

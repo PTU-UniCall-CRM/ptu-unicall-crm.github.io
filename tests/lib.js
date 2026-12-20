@@ -1,9 +1,7 @@
 const { chromium } = require('playwright');
 const fs = require('fs');
 const N = require('path').join(__dirname,'..','node_modules')+'/';
-const css = fs.readFileSync(require('path').join(__dirname,'tw.out.css'), 'utf8');
 const files = {
-  'cdn.tailwindcss.com': `(function(){var s=document.createElement('style');s.textContent=${JSON.stringify(css)};document.head.appendChild(s);})();`,
   'unpkg.com/lucide': fs.readFileSync(N + 'lucide/dist/umd/lucide.min.js', 'utf8'),
   'cdn.sheetjs.com': fs.readFileSync(N + 'xlsx/dist/xlsx.full.min.js', 'utf8'),
   'supabase-js': fs.readFileSync(N + '@supabase/supabase-js/dist/umd/supabase.js', 'utf8'),
@@ -19,7 +17,7 @@ async function open(opts = {}) {
   await page.route('**/*', route => {
     const u = route.request().url();
     if (u.startsWith('file:')) return route.continue();
-    for (const [k, body] of Object.entries(files)) if (u.includes(k)) return route.fulfill({ contentType: 'application/javascript', body });
+    for (const [k, body] of Object.entries(files)) if (u.includes(k)) return route.fulfill({ contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body }); // SRI needs CORS
     return route.abort();
   });
   await page.goto('file://'+require('path').join(__dirname,'..','index.html')+'');

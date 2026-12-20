@@ -19,6 +19,7 @@ os.environ["STABLE_SECONDS"] = "0"
 os.environ["RETRY_BASE_SECONDS"] = "1"
 
 import recording_agent as agent  # noqa: E402  (env must be set first)
+agent.STABLE_POLLS, agent.STABLE_SECONDS = 2, 0  # another test module may have imported the agent first
 
 
 class LocalAnalysisTests(unittest.TestCase):
@@ -55,6 +56,118 @@ class LocalAnalysisTests(unittest.TestCase):
 
     def test_silence_is_not_sent_to_the_language_model(self):
         self.assertEqual(self.analyse([]), ({}, []))
+
+    def test_speaker_label_mismatch_and_bad_types_retry_instead_of_crashing(self):
+        heard = {"text": "salom", "language": "uz", "segments": [{"start": 0, "end": 1, "text": "salom"}, {"start": 1, "end": 2, "text": "narxi"}]}
+        speaker_calls = {"n": 0}
+        report_calls = {"n": 0}
+
+        def chat(message, knowledge_base="", json_schema=None, max_tokens=None):
+            if "speakers" in json_schema["properties"]:
+                speaker_calls["n"] += 1
+                if speaker_calls["n"] == 1:
+                    return {"speakers": ["Operator"]}  # truncated reply
+                return {"speakers": ["Operator", "Applicant"]}
+            report_calls["n"] += 1
+            if report_calls["n"] == 1:
+                return {"applicant_reference": "not-a-dict", "qa_score": None}
+            return {"applicant_reference": {"applicant_code": "", "applicant_name": "", "phone_number": ""}, "qa_score": {"trust_events": []}}
+
+        with (
+            mock.patch.object(agent.remote_ai_client, "transcribe", return_value=heard),
+            mock.patch.object(agent.remote_ai_client, "chat", side_effect=chat),
+            mock.patch.object(agent.time, "sleep", return_value=None),
+        ):
+            out = agent.local_analyse(Path("call.wav"), "", self.RECORDED)
+        self.assertEqual((speaker_calls["n"], report_calls["n"]), (2, 2))
+        self.assertEqual([s["speaker"] for s in out["transcript_segments"]], ["Operator", "Applicant"])
+
+        with mock.patch.object(agent.remote_ai_client, "chat", return_value={"speakers": "Operator"}):
+            with self.assertRaises(agent.TransientError):
+                agent.label_speakers([{"text": "hi"}])
+
+        with (
+            mock.patch.object(agent.remote_ai_client, "transcribe", return_value={"text": "x", "language": "uz", "segments": "bad"}),
+            mock.patch.object(agent.time, "sleep", return_value=None),
+        ):
+            with self.assertRaises(agent.TransientError):
+                agent.local_analyse(Path("call.wav"), "", self.RECORDED)
+
+
+class AuditFixTests(unittest.TestCase):
+    def test_cloud_match_applicant_selects_staff_fields(self):
+        selected = []
+
+        class Query:
+            def select(self, columns):
+                selected.append(columns)
+                return self
+
+            def eq(self, *_args):
+                return self
+
+            def in_(self, *_args):
+                return self
+
+            def limit(self, *_args):
+                return self
+
+            def execute(self):
+                return type("R", (), {"data": []})()
+
+        db = mock.Mock()
+        db.table.return_value = Query()
+        agent.match_applicant(db, {"applicant_code": "PTU-1", "phone_number": "998901234567"})
+        cols = set(selected[0].split(","))
+        self.assertTrue({"callback_date", "faculty_type", "where_study", "stage"}.issubset(cols))
+
+    def test_redacts_hyphen_and_separated_phones_and_exceptions(self):
+        import json as _json
+        import logging as _logging
+        import sys as _sys
+
+        self.assertEqual(agent.redact_phones("Saved call-998901234567.wav"), "Saved call-***67.wav")
+        self.assertEqual(agent.redact_phones("vbcable_998901234567_20261218_101500.wav"), "vbcable_***67_20261218_101500.wav")
+        self.assertEqual(agent.redact_phones("Call +998 90 123-45-67 now"), "Call ***67 now")
+        self.assertEqual(agent.redact_phones("Alt 90 123 45 67 / 90-123-45-67"), "Alt ***67 / ***67")
+        self.assertEqual(agent.redact_phones("job 3f2a1b9c-1234-5678-9abc-123456789012"), "job 3f2a1b9c-1234-5678-9abc-123456789012")
+        self.assertEqual(agent.redact_phones("at 2026-12-19 10:30:00"), "at 2026-12-19 10:30:00")
+
+        try:
+            raise ValueError("Failed call-998901234567.wav for +998 90 765-43-21")
+        except ValueError:
+            record = _logging.LogRecord("x", _logging.ERROR, "", 0, "boom", (), _sys.exc_info())
+        agent.RedactPhones().filter(record)
+        payload = _json.loads(agent.JsonLineFormatter().format(record))
+        self.assertNotIn("998901234567", payload["exc"])
+        self.assertNotIn("765-43-21", payload["exc"])
+        self.assertIn("call-***67.wav", payload["exc"])
+        self.assertIn("***21", payload["exc"])
+
+    def test_cli_flags_respect_single_instance_lock(self):
+        import subprocess as _subprocess
+        import sys as _sys
+
+        with agent.single_instance("work.lock"):
+            env = {
+                **os.environ,
+                "INCOMING_DIR": str(agent.INCOMING),
+                "PROCESSED_DIR": str(agent.PROCESSED),
+                "ARCHIVE_DIR": str(agent.ARCHIVE),
+                "FAILED_DIR": str(agent.FAILED),
+                "LOG_DIR": str(agent.LOG_DIR),
+                "LEDGER_DB": str(agent.LEDGER_DB),
+            }
+            for flag in ("--once", "--retry-failed", "--resync"):
+                proc = _subprocess.run(
+                    [_sys.executable, str(Path(__file__).parent / "recording_agent.py"), flag],
+                    capture_output=True,
+                    text=True,
+                    env=env,
+                    timeout=15,
+                )
+                self.assertNotEqual(proc.returncode, 0, flag)
+                self.assertIn("already being processed", proc.stderr + proc.stdout, flag)
 
 
 class NormalizeAnalysisTests(unittest.TestCase):

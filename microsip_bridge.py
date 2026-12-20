@@ -36,6 +36,8 @@ def events() -> list[tuple[float, str, str]]:
 
 
 def caller_id(path: Path, recorded_at: datetime) -> str:
+    if path.name.startswith("vbcable_"):
+        return ""
     named = agent.filename_phone(path)
     if named:
         return named
@@ -118,14 +120,15 @@ class Capture:
     MAX_SECONDS = 3600      # 16 kHz stereo is about 230 MB an hour; the bucket accepts 250 MB per file
     MIN_SECONDS = 3.0       # ignore notification chimes
 
-    def __init__(self, folder: Path, rate: int, channels: int, threshold: float):
+    def __init__(self, folder: Path, rate: int, channels: int, threshold: float, mic_threshold: float = 500.0):
         self.folder, self.rate, self.channels, self.threshold = folder, rate, channels, threshold
+        self.mic_threshold = mic_threshold  # a room microphone is never digital silence, unlike the cable
         self.out = self.file = self.part = None
         self.frames = 0
         self.silent = 0.0
 
     def feed(self, raw: bytes, phone: str = "", mic: bytes = b"") -> None:
-        """raw (the cable) starts and ends a recording; the microphone is only mixed into it."""
+        """raw (the cable) starts a recording; the microphone is mixed in and keeps an open one going."""
         seconds = len(raw) / (2 * self.channels * self.rate)
         loud = rms(raw) > self.threshold
         if self.out is None:
@@ -144,7 +147,8 @@ class Capture:
         self.out.writeframes(mix(raw, mic) if mic else raw)  # also rewrites the header, so the partial file is always playable
         self.file.flush()
         self.frames += len(raw) // (2 * self.channels)
-        self.silent = 0.0 if loud else self.silent + seconds
+        talking = loud or (bool(mic) and rms(mic) > self.mic_threshold)  # the operator may talk while the caller listens
+        self.silent = 0.0 if talking else self.silent + seconds
         if self.silent >= self.SILENCE_SECONDS or self.frames >= self.MAX_SECONDS * self.rate:
             self.close()
 
@@ -204,7 +208,13 @@ def open_mic(sounddevice, name: str, rate: int, channels: int):
     """A missing microphone must not stop the recording: the caller's side is still captured."""
     if name:
         try:
-            return sounddevice.RawInputStream(samplerate=rate, channels=channels, dtype="int16", device=find_device(sounddevice, name))
+            stream = sounddevice.RawInputStream(samplerate=rate, channels=channels, dtype="int16", device=find_device(sounddevice, name))
+            try:
+                stream.start()  # a mic that opens but cannot start must not take the cable down with it
+            except Exception:
+                stream.close()
+                raise
+            return stream
         except Exception as exc:  # noqa: BLE001 - unplugged, renamed or refused by the driver
             agent.log.error("Microphone '%s' unavailable, only the caller is recorded: %s", name, exc)
     return contextlib.nullcontext()
@@ -224,7 +234,7 @@ def record_vbcable(device: str, stop: threading.Event) -> None:
             channels = min(2, int(info["max_input_channels"]))
             rate = capture_rate(sounddevice, index, channels, info["default_samplerate"])
             chunk = rate // 2
-            capture = Capture(agent.INCOMING, rate, channels, threshold)
+            capture = Capture(agent.INCOMING, rate, channels, threshold, agent.to_float(os.getenv("MIC_THRESHOLD"), 500.0))
             live: list[bytes] = []
             skipping = False
             mic_context = open_mic(sounddevice, os.getenv("MIC_DEVICE", "").strip(), rate, channels)
@@ -265,6 +275,9 @@ def main() -> int:
         recovered = recover_partials(agent.INCOMING)
         if recovered:
             agent.log.warning("Recovered %s interrupted recording(s).", recovered)
+        listener = None
+        if "--telegram" in sys.argv and os.getenv("TELEGRAM_API_ID", "").strip():  # start_watcher.bat; shift.py starts its own
+            listener = subprocess.Popen([sys.executable, str(Path(__file__).with_name("telegram_caller.py")), "listen"])
         stop = threading.Event()
         thread = threading.Thread(target=record_vbcable, args=(device, stop), daemon=True) if device else None
         if thread:
@@ -275,6 +288,12 @@ def main() -> int:
             stop.set()
             if thread:
                 thread.join(15)  # lets the open WAV close cleanly
+            if listener:
+                agent.STOP_FILE.write_text("stop", encoding="utf-8")
+                try:
+                    listener.wait(15)
+                except subprocess.TimeoutExpired:
+                    listener.terminate()
     return 0
 
 

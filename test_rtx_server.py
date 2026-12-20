@@ -64,6 +64,22 @@ class RtxServerTests(unittest.TestCase):
     def test_wrong_token_is_refused(self):
         self.assertEqual(self.call("a", "b", token="wrong").status_code, 401)
 
+    def test_live_gives_up_while_an_audit_holds_the_model(self):
+        with self.rtx.asr_lock:
+            self.assertEqual(self.call("salom", "").json()["segments"], [])
+        self.assertEqual(self.call("salom", "").json()["language"], "uz")
+
+    def test_uses_asr_lock_and_per_request_ollama_post(self):
+        import threading
+
+        self.assertIsInstance(self.rtx.asr_lock, type(threading.Lock()))
+        self.assertFalse(hasattr(self.rtx, "ollama"))
+        resp = mock.Mock(ok=True)
+        resp.json.return_value = {"message": {"content": "ok"}}
+        with mock.patch.object(self.rtx.requests, "post", return_value=resp) as post:
+            self.assertEqual(self.rtx.ask_ollama({"messages": []}), "ok")
+        post.assert_called_once()
+
 
 if __name__ == "__main__":
     unittest.main()

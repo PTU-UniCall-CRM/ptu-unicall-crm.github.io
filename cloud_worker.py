@@ -82,7 +82,7 @@ def run_one(db) -> bool:
         # Error text only: it can never include the audio or transcript.
         message = f"{type(exc).__name__}: {str(exc)[:300]}"
         outcome = db.rpc("fail_job", {"p_job": job["id"], "p_worker": WORKER_ID, "p_error": message,
-                                      "p_retryable": agent.is_retryable(exc)}).execute().data
+                                      "p_retryable": agent.is_retryable(exc) or agent.is_infrastructure(exc)}).execute().data
         agent.log.error("Job %s failed (%s): %s", job["id"], outcome, message)
     return True
 
@@ -96,7 +96,15 @@ def main() -> int:
     db = create_client(agent.SUPABASE_URL, agent.SUPABASE_SERVICE_ROLE_KEY)
     once = "--once" in sys.argv
     while True:
-        if not run_one(db):
+        try:
+            busy = run_one(db)
+        except Exception as exc:  # noqa: BLE001 - a network error must not kill the worker
+            agent.log.error("Worker error, retrying: %s: %s", type(exc).__name__, exc)
+            if once:
+                return 1
+            time.sleep(agent.POLL_SECONDS)
+            continue
+        if not busy:
             if once:
                 return 0
             time.sleep(agent.POLL_SECONDS)

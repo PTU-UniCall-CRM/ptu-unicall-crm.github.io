@@ -31,7 +31,7 @@ npm run test:agent                  # python -m unittest test_recording_agent -v
 npm run serve                       # http://localhost:8080 (or just open index.html)
 ```
 Agent: `pip install -r requirements.txt`; copy `.env.example` to `.env`.
-Tests stub the CDNs (Tailwind is compiled by `npm run css`), so they run offline. `tests/lib.js` records any `t()` key that has no translation: suites must report `MISSING []`.
+Tests stub the CDNs, so they run offline. `tests/lib.js` records any `t()` key that has no translation: suites must report `MISSING []`.
 
 ## Definition of done
 `npm test` green; `supabase_setup.sql` run twice with no error on scratch Postgres; agent unit tests pass; UZ/RU/EN parity; no console errors; check a 390px-wide viewport; hostile text (`<img onerror>`) renders inert.
@@ -39,9 +39,23 @@ Tests stub the CDNs (Tailwind is compiled by `npm run css`), so they run offline
 ## Known limits / backlog ideas
 - Older screens (dossier field labels, Admissions desk text, funnel board) still show English.
 - Not yet verified against a live Supabase project, live RTX PC or real recordings: do this first.
-- Tailwind is loaded from the CDN; for production compile it and self-host libraries.
+- Tailwind is compiled into `<style id="tw">` in index.html: run `npm run css` after using a new class (`npm test` does it). Other libraries still load from CDNs.
 - RLS is role-gated, not column-gated (see GUIDE.md, known limits).
 - Ideas: translate remaining English screens; role-based views for confidential notes; telephony/PBX download integration for the agent; SMS gateway for real delivery tracking; Telegram bot instead of link-based outreach.
 
 ## User preference
 Be concise, simplest solution, minimal change, no over-engineering, no greetings or post-answer summaries.
+
+## Token-Saving & Max-Quality Rules (Active Every Session)
+- **Use Serena Symbols First:** Use Serena's symbol lookup/overview tools before reading full files. Never read all of index.html at once—run git grep -n "UC2-" index.html and read only the target UC2- section.
+- **Ponytail Ultra Discipline:** Question whether every line is necessary before writing it. Make the smallest surgical diff that solves the root cause—never rewrite unrelated code.
+- **Verify Before Finishing:** Run 
+pm test (for index.html) or 
+pm run test:agent (for Python) after every edit and fix any failures before reporting done.
+
+## Zero-Quality-Loss Guardrails (Serena + Ponytail Ultra)
+- **Symbol-First Navigation:** Use Serena symbol lookup before reading files; never dump full index.html.
+- **Root-Cause Precision:** State the root cause in 1 sentence before editing; make minimal surgical diffs without skipping edge cases.
+- **Mandatory Proof:** Always run 
+pm test (frontend) or 
+pm run test:agent (backend) and inspect git diff before concluding.

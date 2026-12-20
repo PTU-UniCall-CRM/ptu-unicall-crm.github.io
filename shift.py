@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
 import sqlite3
 import subprocess
 import sys
@@ -47,6 +48,8 @@ def start(timeout: float = 30) -> int:
         print(f"Returned {agent.retry_failed(ledger)} failed recording(s) to the queue.")
     finally:
         ledger.close()
+    if not shutil.which("ffmpeg"):
+        print("WARNING: ffmpeg is not on PATH. Calls are recorded but wait in Incoming until it is installed.")
     began = time.time()
     agent.STOP_FILE.unlink(missing_ok=True)
     state = {"bridge": spawn("microsip_bridge.py")}

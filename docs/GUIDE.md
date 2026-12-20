@@ -41,7 +41,7 @@ How the parts fit: recordings land in a folder → the agent analyses them on th
 ## Part B. Install (in this order)
 
 ### B0. Try it first with no setup (2 minutes)
-1. Open `index.html` in Chrome. You need internet (Tailwind, Chart.js, Lucide, SheetJS load from CDNs).
+1. Open `index.html` in Chrome. You need internet (Chart.js, Lucide, SheetJS and supabase-js load from CDNs; the styles are built in).
 2. The badge says **Local Demo Mode**. You get 14 demo applicants, a duplicate pair, hot leads, overdue callbacks and 3 analysed calls (UZ, RU, EN).
 3. Data is stored in your browser only. **Settings & KB → Reset demo data** restores the original.
 
@@ -70,6 +70,8 @@ update public.profiles set role='admissions', is_active=true, full_name='Admissi
 3. Sign in with an activated staff account. The badge turns green: **PTU Staff · Live**.
 4. The AI copilot needs a server: the `ai-proxy` function in cloud mode (see `CLOUD.md`) or `local_server.py` with `REMOTE_AI_URL` in `.env`. The browser holds no API key.
 5. Admin: paste the official facts into the **Knowledge Base** box and publish. The Copilot answers only from this text.
+
+Local mode (no Supabase): run `python local_server.py` and open http://127.0.0.1:8000, not the file.
 
 If sign-in says "account pending", step B1.4 was not run for that email.
 
@@ -188,6 +190,7 @@ Choose Today / 7 days / 30 days / This intake (1 Sep – 31 Aug) / Custom. Funne
 core (stages, scoring, SLA, next-best-action, phone parsing, duplicate detection) · actions (patching, outreach templates, merge) · views (table, Kanban) · intel (audio, call cards, follow-up, dossier) · dialer · analytics (+ export) · import · shell (modals, palette, shortcuts, events) · nav (workspaces, write path).
 
 ### Common changes
+- **Use a new Tailwind class:** run `npm run css`; it rebuilds the styles inside `index.html`.
 - **Add a stage:** add to `STAGES`, `PIPELINE_COLUMNS` (core) and `getStageBadgeClass`; add `stage_<slug>` and `col_<key>` strings; update the `stage` check constraint and the role rules in `enforce_unicall_team_boundaries` in the SQL.
 - **Add a table column:** add an entry to `TABLE_COLUMNS` (label key, sort function, cell renderer) and a `col…` string.
 - **Add a language string:** every key needs UZ, RU and EN. Add it to the I18N V2 dictionary; `t('key', {var})` replaces `{var}`. A missing key shows the key name: grep your page in all three languages.
@@ -210,3 +213,16 @@ The call-recording record is the contract: `recording_agent.py` (`normalize_anal
 - Tailwind runs from the CDN: for a production-grade build, compile Tailwind and self-host the libraries.
 - Telegram cannot prefill text; WhatsApp/SMS/Email open the user's own app and log "prepared", not "delivered".
 - Not tested against a live Supabase project, the updated RTX server or real recordings.
+
+## Instagram staff inbox and GitHub Pages
+
+The Instagram bot (`ptu-instagram-agent`) keeps routine chats to itself. A chat appears in **IG Staff Inbox** only when the student asks for a person, is upset, or has a payment or document problem. The bot then stays silent there until staff press **Return to AI Agent** or **Close chat**. Documents, contract, payment, grant and exam questions go to Admissions; everything else to Call Center. Admin sees both.
+
+Publish in this order:
+
+1. Back up Supabase. In the SQL editor run `supabase_setup.sql`, `supabase/migrations/001_cloud_pipeline.sql`, then `002_ig_staff_inbox.sql`.
+2. In the Worker folder set `npx wrangler secret put SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (with `--env=""`), then `npx wrangler deploy --env=""`.
+3. Once: `gh api -X PUT repos/PTU-UniCall-SRM/ptu-unicall-srm.github.io/pages -f build_type=workflow`.
+4. Merge to `main`. `.github/workflows/pages.yml` tests and publishes `index.html`.
+
+The service-role key belongs only in the Worker. In the browser, staff enter the Supabase URL and anon key in Settings.

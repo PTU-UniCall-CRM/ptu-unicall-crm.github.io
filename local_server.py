@@ -76,7 +76,7 @@ def normalize_phone(value: str) -> str:
 # Storage: one JSON document per row, same field names as supabase_setup.sql
 # ---------------------------------------------------------------------------
 @contextmanager
-def store():
+def store(write: bool = True):
     """One write-locked transaction, so two deliveries of the same lead cannot both insert."""
     conn = sqlite3.connect(str(db_path()), timeout=30, isolation_level=None)
     try:
@@ -84,7 +84,7 @@ def store():
         for table in TABLES:
             conn.execute(f"create table if not exists {table} (id text primary key, data text not null)")
         conn.execute("create index if not exists applicants_phone on applicants (json_extract(data, '$.normalized_phone'))")
-        conn.execute("begin immediate")
+        conn.execute("begin immediate" if write else "begin")
         try:
             yield conn
         except BaseException:
@@ -115,7 +115,7 @@ def _merge(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
 
 
 def list_rows(table: str) -> list[dict[str, Any]]:
-    with store() as conn:
+    with store(write=False) as conn:
         return _rows(conn, table)
 
 
@@ -135,8 +135,13 @@ def _guard_call(old: dict[str, Any], new: dict[str, Any]) -> dict[str, Any]:
 
 
 def put_row(table: str, row: dict[str, Any]) -> dict[str, Any]:
+    base = row.pop("base_updated_at", None) if table == "applicants" else None
     with store() as conn:
         old = _rows(conn, table, "where id = ?", (row["id"],))
+        if base and old and old[0].get("updated_at") not in (None, base):
+            raise HTTPException(409, "Changed by someone else: reload")
+        if table == "applicants":
+            row["updated_at"] = utc_now()  # the server's clock is the version number
         if old and table == "applicants":
             row = _merge(old[0], row)
         elif old and table == "calls":
@@ -175,6 +180,12 @@ def find_applicant(phone: str = "", codes: list[str] | None = None) -> dict[str,
     return found[0] if len(found) == 1 else None
 
 
+def phone_in_use(phone: str) -> bool:
+    with store(write=False) as conn:
+        return any(not row.get("archived") for row in
+                   _rows(conn, "applicants", "where json_extract(data, '$.normalized_phone') = ?", (normalize_phone(phone),)))
+
+
 def assign_operator(rows: list[dict[str, Any]]) -> str:
     """Round-robin by load: the OPERATORS entry with the fewest open applicants (list order breaks ties)."""
     names = [name.strip() for name in env("OPERATORS").split(",") if name.strip()]
@@ -199,9 +210,10 @@ def upsert_lead(phone: str, *, name: str = "", last_name: str = "", faculty: str
     with store() as conn:
         matches = sorted(_rows(conn, "applicants", "where json_extract(data, '$.normalized_phone') = ?", (digits,)),
                          key=lambda row: (bool(row.get("archived")), str(row.get("created_at") or "")))
-        row = matches[0] if matches else None
-        if row and row.get("archived") and row.get("merged_into"):
-            row = (_rows(conn, "applicants", "where id = ?", (row["merged_into"],)) or [row])[0]
+        row = next((m for m in matches if not m.get("archived")), None)
+        merged = next((m for m in matches if m.get("merged_into")), None)
+        if row is None and merged:  # archived without merged_into is gone for good: the lead starts again
+            row = (_rows(conn, "applicants", "where id = ?", (merged["merged_into"],)) or [None])[0]
         if row is None:
             operator = assign_operator(_rows(conn, "applicants"))
             prefix = "IG-" if source.lower().startswith("instagram") else "TEL-"
@@ -373,7 +385,7 @@ def read(table: Literal["applicants", "calls", "settings"]):
 @app.put("/api/{table}/{row_id}", dependencies=[Depends(staff)])
 async def write(table: Literal["applicants", "calls", "settings"], row_id: str, request: Request):
     _, row = await json_body(request)
-    return put_row(table, {**row, "id": row_id})
+    return await run_in_threadpool(put_row, table, {**row, "id": row_id})
 
 
 @app.delete("/api/{table}/{row_id}", dependencies=[Depends(staff)])
@@ -417,6 +429,25 @@ def fetch_meta_lead(lead_id: str) -> dict[str, Any]:
     return {**answers, "ad_name": data.get("ad_name", ""), "campaign_name": data.get("campaign_name", ""), "lead_id": lead_id}
 
 
+CLOUD_LEAD_FIELDS = ("applicant_id", "application_date", "name", "last_name", "phone_number", "normalized_phone", "email_address",
+                     "faculty_type", "know_us", "comment", "priority", "stage", "operator_name", "workflow_events")
+_cloud_lock = threading.Lock()
+
+
+def push_lead_to_cloud(row: dict[str, Any]) -> None:
+    """Add the lead to Supabase unless a live applicant already has the phone. Existing rows are never changed."""
+    url, key = env("SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY")
+    if not url or not key or "YOUR_PROJECT" in url:
+        return
+    from supabase import create_client
+
+    client = create_client(url, key)
+    with _cloud_lock:  # Meta delivers in parallel; one process, so a lock is enough
+        found = client.table("applicants").select("id").eq("normalized_phone", row["normalized_phone"]).eq("archived", False).limit(1).execute()
+        if not found.data:
+            client.table("applicants").insert({field: row[field] for field in CLOUD_LEAD_FIELDS if field in row}).execute()
+
+
 def save_instagram_lead(lead: dict[str, Any]) -> bool:
     """Returns False for a lead without a usable phone (retrying would never help)."""
     def pick(*names: str) -> str:
@@ -428,7 +459,7 @@ def save_instagram_lead(lead: dict[str, Any]) -> bool:
     note = " | ".join(f"{label}: {lead[key]}" for label, key in (("Ad", "ad_name"), ("Campaign", "campaign_name")) if lead.get(key))
     lead_id = str(lead.get("lead_id") or "")
     try:
-        upsert_lead(
+        row, _ = upsert_lead(
             pick("phone"), name=name, last_name=last_name, faculty=pick("faculty", "program", "yo‘nalish", "направ"),
             email=pick("email"), source="Instagram Ads", note=note, priority="High",
             event_id="ig-" + (lead_id or hashlib.sha256(json.dumps(lead, sort_keys=True).encode()).hexdigest()[:24]),
@@ -436,6 +467,11 @@ def save_instagram_lead(lead: dict[str, Any]) -> bool:
     except ValueError:
         print("Instagram lead skipped: no valid phone number.", file=sys.stderr)
         return False
+    try:
+        push_lead_to_cloud(row)
+    except Exception as exc:  # noqa: BLE001 - saved locally; a 502 makes Meta deliver it again
+        print(f"Cloud copy of an Instagram lead failed: {type(exc).__name__}", file=sys.stderr)
+        raise HTTPException(502, "Cloud sync failed") from None
     return True
 
 
@@ -445,7 +481,7 @@ async def instagram(request: Request):
     if not authentic(raw, request.headers.get("x-hub-signature-256", ""), request.headers.get("x-webhook-secret", "")):
         raise HTTPException(401, "Bad signature")
     if payload.get("object") != "page":
-        return {"saved": int(save_instagram_lead(payload))}
+        return {"saved": int(await run_in_threadpool(save_instagram_lead, payload))}
     saved = 0
     for entry in payload.get("entry") or []:
         for change in entry.get("changes") or []:
@@ -456,7 +492,7 @@ async def instagram(request: Request):
                 except OSError as exc:
                     print(f"Meta lead download failed, Meta will retry: {exc}", file=sys.stderr)
                     raise HTTPException(502, "Lead download failed") from None
-                saved += save_instagram_lead(lead)
+                saved += await run_in_threadpool(save_instagram_lead, lead)
     return {"saved": saved}
 
 

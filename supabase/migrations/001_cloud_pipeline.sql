@@ -356,6 +356,7 @@ begin
       last_name = coalesce(nullif(trim(substr(full_name, length(split_part(full_name, ' ', 1)) + 1)), ''), last_name),
       faculty_type = coalesce(nullif(p_fields ->> 'program', ''), faculty_type),
       callback_date = coalesce(callback, callback_date),
+      where_study = coalesce(nullif(p_fields ->> 'education_background', ''), where_study),
       ai_summary = coalesce(nullif(p_fields ->> 'summary', ''), ai_summary),
       last_contact_at = greatest(last_contact_at, rec.recorded_at),
       workflow_events = jsonb_build_array(jsonb_build_object(
