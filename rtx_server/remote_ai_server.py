@@ -32,10 +32,12 @@ general_asr = WhisperModel("models/whisper_turbo_ct2", device="cuda", compute_ty
 def ask_ollama(payload: dict[str, Any]) -> str:
     try:
         r = requests.post(OLLAMA_URL, json={"model": MODEL_NAME, "think": False, "stream": False, "keep_alive": -1, **payload}, timeout=300)
+    except requests.ReadTimeout as exc:  # this request is too heavy: 500 counts against the recording's attempt limit
+        raise HTTPException(500, f"Ollama timed out: {exc}") from exc
     except requests.RequestException as exc:  # 502 tells the agent the server is broken, not the recording
         raise HTTPException(502, f"Ollama unreachable: {exc}") from exc
     if not r.ok:
-        raise HTTPException(502, f"Ollama {r.status_code}: {r.text[:300]}")
+        raise HTTPException(500 if r.status_code == 400 else 502, f"Ollama {r.status_code}: {r.text[:300]}")
     return r.json()["message"]["content"].strip()
 
 

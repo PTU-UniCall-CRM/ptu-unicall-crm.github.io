@@ -80,6 +80,18 @@ class RtxServerTests(unittest.TestCase):
             self.assertEqual(self.rtx.ask_ollama({"messages": []}), "ok")
         post.assert_called_once()
 
+    def test_a_bad_request_is_not_reported_as_a_broken_server(self):
+        requests = self.rtx.requests
+        for status, expected in ((400, 500), (404, 502), (500, 502)):
+            with mock.patch.object(requests, "post", return_value=mock.Mock(ok=False, status_code=status, text="x")), \
+                    self.assertRaises(self.rtx.HTTPException) as caught:
+                self.rtx.ask_ollama({})
+            self.assertEqual(caught.exception.status_code, expected)
+        for error, expected in ((requests.ReadTimeout, 500), (requests.ConnectTimeout, 502), (requests.ConnectionError, 502)):
+            with mock.patch.object(requests, "post", side_effect=error()), self.assertRaises(self.rtx.HTTPException) as caught:
+                self.rtx.ask_ollama({})
+            self.assertEqual(caught.exception.status_code, expected)
+
 
 if __name__ == "__main__":
     unittest.main()

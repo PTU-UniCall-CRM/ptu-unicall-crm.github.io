@@ -1660,6 +1660,7 @@ function t(key, vars) {
     }
 
     // An unknown number becomes the phone of a new enquiry, unless that would discard typed changes.
+    let prefilledPhone = '';
     function prefillNewEnquiry(typed, digits) {
       if (digits.length < 9) return;
       if (document.getElementById('formCandidateId').value) {
@@ -1672,7 +1673,8 @@ function t(key, vars) {
         document.getElementById('screenPopResults').classList.remove('hidden');
         currentCallCandidateId = null;
       }
-      document.getElementById('formPhone').value = typed;
+      const phone = document.getElementById('formPhone');
+      if (!phone.value || phone.value === prefilledPhone) phone.value = prefilledPhone = typed; // never over a number typed by hand
     }
 
     function selectCandidateForCall(id) {

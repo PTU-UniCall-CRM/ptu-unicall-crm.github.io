@@ -90,6 +90,7 @@ class WorkerTests(unittest.TestCase):
         db, _ = self.run_with([], heard=httpx.ConnectError("off"))
         name, args = db.calls[-1]
         self.assertEqual((name, args["p_retryable"]), ("fail_job", True))
+        self.assertTrue(args["p_error"].startswith("infrastructure: "))
 
 
 if __name__ == "__main__":

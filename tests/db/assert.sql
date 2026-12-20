@@ -30,6 +30,10 @@ select pg_temp.ok(not complete_job((select id from processing_jobs), 'w2', '{}')
 select pg_temp.ok(fail_job((select id from processing_jobs), 'w1', 'rate limit', true) = 'queued', 'retry');
 select pg_temp.ok((select run_after > now() from processing_jobs), 'backoff scheduled');
 update processing_jobs set run_after = now(), max_attempts = 2;
+select pg_temp.ok((select count(*) from claim_job('w1')) = 1, 'claim before outage');
+select pg_temp.ok(fail_job((select id from processing_jobs), 'w1', 'infrastructure: RTX PC off', true) = 'queued', 'outage keeps the job');
+select pg_temp.ok((select max_attempts from processing_jobs) = 3, 'outage does not use up an attempt');
+update processing_jobs set run_after = now();
 select pg_temp.ok((select count(*) from claim_job('w1')) = 1, 'second claim');
 select pg_temp.ok(fail_job((select id from processing_jobs), 'w1', 'still bad', true) = 'dead', 'dead letter');
 select pg_temp.ok((select pipeline_status from call_recordings) = 'failed_terminal', 'terminal status');

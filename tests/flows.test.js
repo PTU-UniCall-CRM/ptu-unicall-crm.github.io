@@ -157,6 +157,18 @@ const log = (...a) => console.log(...a);
     });
     if (r !== JSON.stringify([['Admitted', 1], ['Contract Sent', 1]])) throw new Error(r);
   });
+  await T('a searched number never overwrites a hand-typed phone', async () => {
+    const r = await page.evaluate(() => {
+      switchWorkspace('call'); resetCallForm();
+      const phone = document.getElementById('formPhone');
+      handleScreenPopSearch('998900000001'); handleScreenPopSearch('998900000002');
+      const follows = phone.value;
+      phone.value = '+998 91 111 22 33';
+      handleScreenPopSearch('998900000003');
+      return JSON.stringify([follows, phone.value]);
+    });
+    if (r !== JSON.stringify(['998900000002', '+998 91 111 22 33'])) throw new Error(r);
+  });
   const missing = await page.evaluate(() => [...__missing]);
   log('MISSING', JSON.stringify(missing));
   log('ERRORS', JSON.stringify(errors, null, 1));

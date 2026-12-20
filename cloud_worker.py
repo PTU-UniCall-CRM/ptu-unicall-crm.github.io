@@ -81,8 +81,10 @@ def run_one(db) -> bool:
     except Exception as exc:  # noqa: BLE001 - recorded on the job; the audio is untouched
         # Error text only: it can never include the audio or transcript.
         message = f"{type(exc).__name__}: {str(exc)[:300]}"
-        outcome = db.rpc("fail_job", {"p_job": job["id"], "p_worker": WORKER_ID, "p_error": message,
-                                      "p_retryable": agent.is_retryable(exc) or agent.is_infrastructure(exc)}).execute().data
+        infra = agent.is_infrastructure(exc)  # the prefix tells fail_job not to use up one of the job's attempts
+        outcome = db.rpc("fail_job", {"p_job": job["id"], "p_worker": WORKER_ID,
+                                      "p_error": f"infrastructure: {message}" if infra else message,
+                                      "p_retryable": infra or agent.is_retryable(exc)}).execute().data
         agent.log.error("Job %s failed (%s): %s", job["id"], outcome, message)
     return True
 

@@ -244,14 +244,16 @@ returns text language plpgsql security definer set search_path = public as $$
 declare
   job public.processing_jobs;
   outcome text;
+  infra boolean := p_retryable and coalesce(p_error like 'infrastructure:%', false);
 begin
   select * into job from public.processing_jobs where id = p_job and status = 'leased' and leased_by = p_worker for update;
   if not found then
     return 'stale';
   end if;
-  outcome := case when p_retryable and job.attempts < job.max_attempts then 'queued' else 'dead' end;
+  outcome := case when p_retryable and (infra or job.attempts < job.max_attempts) then 'queued' else 'dead' end;
   update public.processing_jobs set status = outcome, lease_until = null, last_error = left(p_error, 500), updated_at = now(),
-    run_after = now() + make_interval(secs => least(3600, 30 * power(2, job.attempts)) * (1 + random() * 0.25))
+    run_after = now() + make_interval(secs => least(3600, 30 * power(2, least(job.attempts, 12))) * (1 + random() * 0.25)),
+    max_attempts = max_attempts + infra::int  -- an outage does not use up an attempt
   where id = job.id;
   update public.processing_attempts set outcome = 'error', error = left(p_error, 500), finished_at = now()
   where job_id = job.id and attempt = job.attempts;
