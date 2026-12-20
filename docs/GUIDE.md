@@ -111,7 +111,7 @@ How the agent matches a call to an applicant: spoken/filename applicant ID first
 ## Part D. Daily use
 
 ### Navigation
-Tabs: **Call Center · Power Dialer · Admissions · Pipeline · Analytics** (you only see those your role may use). Language switch UZ/RU/EN top right. **Ctrl/Cmd+K** opens the command palette from anywhere.
+Main menu (left side; a top bar on small screens): **Call Desk · Admission Office · Applicants · Instagram Inbox · Call review**. Under **More tools**: Power Dialer · Analytics · Admin (you only see those your role may use). A red number means something is waiting. On the Call Desk, source, operator, parent and visit fields are under **Additional details**. Language switch UZ/RU/EN top right. **Ctrl/Cmd+K** opens the command palette from anywhere.
 
 ### Command palette
 - Type a name, phone, ID or passport. Results rank exact phone/ID first.
@@ -138,8 +138,8 @@ Rules built in: call center cannot set Offer/Contract/Lost; "Not interested" low
 ### Outreach window
 Pick channel, template (intro, missing documents, deadline, offer, callback) and language. Variables are filled automatically (name, programme, deadline, missing docs, your name). Edit the text, then **Open WhatsApp/SMS/Email**. Telegram cannot prefill text, so the message is copied and Telegram opens: paste it. Every send is logged in the timeline.
 
-### Pipeline tab
-- **Table:** click headers to sort, **Columns** to show/hide/reorder, change Stage or Priority inline, page size selector at the bottom. Filters: search, faculty, stage, fee, IELTS, queue (hot, SLA overdue, no contact 7+ days, wrong phone…), operator.
+### Applicants tab
+- **Table:** click headers to sort, **Columns** to show/hide/reorder, change Stage or Priority inline, page size selector at the bottom. Filters: search, faculty, stage, queue (hot, SLA overdue, no contact 7+ days, wrong phone…), operator; source, fee and IELTS are under **More filters**.
 - **Kanban:** drag a card to another column. Each column shows conversion % from the previous stage and overdue count. On a phone use the dropdown on the card. Offer sent, Contract signed and Lost cannot be dragged: they open the Admissions desk.
 - **Lead score (0–100):** readiness to enrol (documents, IELTS, replies, engagement, recency). 70+ is "hot".
 - **SLA badges (red/amber):** overdue callback, no first contact in time, stale lead, contract unanswered.
@@ -154,7 +154,7 @@ Click any row/card. You see: score, next action, quick contact buttons, callback
 Queue of applicants handed over. Verify each document (Verified / Problem / N/A), write notes, request actions from the call center, then issue contract → admit, or reject with a reason. Database rules enforce the order (verified docs and confirmed reply before contract; signed contract before admission).
 
 ### Data quality
-- **Duplicates** button (header): groups records with the same phone or similar name. Choose the primary record, pick which value to keep per field, **Merge**. Duplicates are archived (not deleted); call history and recordings move to the primary.
+- **Duplicates** button (Applicants tab): groups records with the same phone or similar name. Choose the primary record, pick which value to keep per field, **Merge**. Duplicates are archived (not deleted); call history and recordings move to the primary.
 - **Import Excel / CSV:** drop a file → check column mapping (auto-detected, UZ/RU/EN header names understood) → choose what to do with existing phone/ID (fill empty fields, overwrite, skip) and invalid phones → preview → Import. Download rejected rows afterwards. Your mapping is remembered for files with the same headers.
 - **Export .xlsx:** the filtered list. Admin Analytics has **Export workbook** (Applicants, Pipeline, Operators, Call QA, Follow-ups, Duplicates).
 - Phones are normalised to +998 (handles `0`/`8` prefixes, spaces, Excel scientific notation).

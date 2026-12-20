@@ -25,135 +25,133 @@
     #dossierModal { justify-content: flex-end; padding: 0; background: rgb(15 23 42 / .25); backdrop-filter: none; }
     #dossierModal > div { width: 100%; max-width: 46rem; height: 100%; max-height: 100%; border-radius: 0; animation: slideIn .18s ease-out both; }
     @keyframes slideIn { from { transform: translateX(2rem); opacity: 0; } to { transform: none; opacity: 1; } }
-    @media (min-width: 1280px) {
+    /* navigation: a scrolling bar on small screens, a sidebar from 1024px */
+    #workspaceNavigation { background: #fff; border-bottom: 1px solid #e2e8f0; }
+    #workspaceNavigation [role=tablist] { display: flex; gap: .25rem; padding: .5rem; overflow-x: auto; }
+    .workspace-tab { display: flex; align-items: center; gap: .625rem; flex-shrink: 0; padding: .625rem .75rem; border-radius: .5rem; font-size: .8125rem; font-weight: 600; color: #475569; text-align: left; }
+    .workspace-tab:hover { background: #f1f5f9; color: #0f172a; }
+    .workspace-tab[aria-selected=true] { background: #eff6ff; color: #1d4ed8; }
+    .workspace-tab.hidden { display: none; }
+    .workspace-tab svg { width: 1.125rem; height: 1.125rem; flex-shrink: 0; }
+    .nav-badge { margin-left: auto; min-width: 1.5rem; padding: .0625rem .375rem; border-radius: 9999px; background: #e2e8f0; color: #334155; font-size: .6875rem; font-weight: 700; text-align: center; }
+    .nav-badge.alert { background: #e11d48; color: #fff; }
+    .nav-group { display: none; }
+    summary { cursor: pointer; }
+    /* Call Desk: large enough to read and hit during a call (px, so the compact setting does not shrink it) */
+    #callCenterWorkspace :is(input, select, textarea) { font-size: 14px; }
+    #callCenterWorkspace :is(input:not([type=checkbox]), select) { min-height: 40px; }
+    #callCenterWorkspace label { font-size: 12px; }
+    #callDispositions button { min-height: 40px; font-size: 12px; line-height: 1.15; }
+    @media (min-width: 1024px) {
       body { padding-left: 14rem; }
       body > header { margin-left: -14rem; }
-      #workspaceNavigation { position: fixed; left: 0; top: var(--hdr, 4rem); bottom: 0; width: 14rem; margin: 0; padding: 0; z-index: 20; background: #fff; border-right: 1px solid #e2e8f0; overflow-y: auto; }
-      #workspaceNavigation > div { flex-direction: column; align-items: stretch; justify-content: flex-start; border: 0; border-radius: 0; }
-      #workspaceNavigation [role=tablist] { flex-direction: column; }
-      #workspaceNavigation [role=tab] { display: flex; align-items: center; gap: .5rem; text-align: left; }
-      #workspaceNavigation [role=tab].hidden { display: none; }
-      #workspaceNavigation [role=tab] > span:last-child { margin-left: auto; }
+      #workspaceNavigation { position: fixed; left: 0; top: var(--hdr, 4rem); bottom: 0; width: 14rem; z-index: 20; border-bottom: 0; border-right: 1px solid #e2e8f0; overflow-y: auto; }
+      #workspaceNavigation [role=tablist] { flex-direction: column; padding: .75rem; }
+      .nav-group { display: block; margin: .75rem 0 .25rem; padding: .75rem .75rem 0; border-top: 1px solid #e2e8f0; font-size: .6875rem; font-weight: 600; color: #64748b; }
+      .nav-group.hidden { display: none; }
+      /* Call Review keeps its dialog code but fills the content area like any other view */
+      #reviewModal { left: 14rem; top: var(--hdr, 4rem); z-index: 15; padding: 0; background: #f8fafc; }
+      #reviewModal > div { max-width: none; height: 100%; border-radius: 0; }
+      body.reviewing { overflow: hidden; }
+      body.reviewing > :is(main, #kpiStrip) { visibility: hidden; }
     }
   </style>
   <!-- built by `npm run css`; do not edit -->
-  <style id="tw">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.\!visible{visibility:visible!important}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-5{bottom:1.25rem}.left-3{left:.75rem}.right-0{right:0}.right-5{right:1.25rem}.top-2\.5{top:.625rem}.z-20{z-index:20}.z-30{z-index:30}.z-50{z-index:50}.z-\[60\]{z-index:60}.z-\[70\]{z-index:70}.z-\[80\]{z-index:80}.z-\[90\]{z-index:90}.order-first{order:-9999}.col-span-2{grid-column:span 2/span 2}.m-5{margin:1.25rem}.mx-auto{margin-left:auto;margin-right:auto}.mb-0\.5{margin-bottom:.125rem}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.ml-1{margin-left:.25rem}.ml-auto{margin-left:auto}.mr-1{margin-right:.25rem}.mr-auto{margin-right:auto}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\.5{margin-top:.375rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.block{display:block}.inline-block{display:inline-block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.grid{display:grid}.hidden{display:none}.h-1\.5{height:.375rem}.h-1\/3{height:33.333333%}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-2{height:.5rem}.h-3{height:.75rem}.h-3\.5{height:.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-56{height:14rem}.h-64{height:16rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-\[95vh\]{height:95vh}.h-full{height:100%}.max-h-32{max-height:8rem}.max-h-40{max-height:10rem}.max-h-56{max-height:14rem}.max-h-64{max-height:16rem}.max-h-72{max-height:18rem}.max-h-\[330px\]{max-height:330px}.max-h-\[360px\]{max-height:360px}.max-h-\[45vh\]{max-height:45vh}.max-h-\[50vh\]{max-height:50vh}.max-h-\[60vh\]{max-height:60vh}.max-h-\[680px\]{max-height:680px}.max-h-\[70vh\]{max-height:70vh}.max-h-\[720px\]{max-height:720px}.max-h-\[90vh\]{max-height:90vh}.min-h-0{min-height:0}.min-h-\[110px\]{min-height:110px}.min-h-\[14px\]{min-height:14px}.min-h-\[16px\]{min-height:16px}.min-h-\[320px\]{min-height:320px}.min-h-\[60px\]{min-height:60px}.min-h-\[75px\]{min-height:75px}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-2{width:.5rem}.w-28{width:7rem}.w-3\.5{width:.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-52{width:13rem}.w-64{width:16rem}.w-7{width:1.75rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-\[68px\]{width:68px}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[120px\]{min-width:120px}.min-w-\[150px\]{min-width:150px}.min-w-full{min-width:100%}.min-w-max{min-width:-moz-max-content;min-width:max-content}.max-w-2xl{max-width:42rem}.max-w-4xl{max-width:56rem}.max-w-5xl{max-width:64rem}.max-w-6xl{max-width:72rem}.max-w-\[150px\]{max-width:150px}.max-w-\[1680px\]{max-width:1680px}.max-w-\[220px\]{max-width:220px}.max-w-\[85\%\]{max-width:85%}.max-w-md{max-width:28rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.shrink-0{flex-shrink:0}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-grab{cursor:grab}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.list-disc{list-style-type:disc}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.grid-cols-\[1fr_8rem_auto\]{grid-template-columns:1fr 8rem auto}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.place-items-center{place-items:center}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-start{justify-content:flex-start}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-0\.5{gap:.125rem}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-x-2{-moz-column-gap:.5rem;column-gap:.5rem}.gap-x-4{-moz-column-gap:1rem;column-gap:1rem}.gap-y-1{row-gap:.25rem}.gap-y-1\.5{row-gap:.375rem}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.divide-y>:not([hidden])~:not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px*(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px*var(--tw-divide-y-reverse))}.divide-slate-100>:not([hidden])~:not([hidden]){--tw-divide-opacity:1;border-color:rgb(241 245 249/var(--tw-divide-opacity,1))}.divide-slate-200>:not([hidden])~:not([hidden]){--tw-divide-opacity:1;border-color:rgb(226 232 240/var(--tw-divide-opacity,1))}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis}.truncate,.whitespace-nowrap{white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.whitespace-pre-wrap{white-space:pre-wrap}.break-words{overflow-wrap:break-word}.break-all{word-break:break-all}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-md{border-radius:.375rem}.rounded-xl{border-radius:.75rem}.rounded-l-lg{border-top-left-radius:.5rem;border-bottom-left-radius:.5rem}.rounded-r-lg{border-top-right-radius:.5rem;border-bottom-right-radius:.5rem}.border{border-width:1px}.border-2{border-width:2px}.border-y{border-top-width:1px}.border-b,.border-y{border-bottom-width:1px}.border-l-4{border-left-width:4px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138/var(--tw-border-opacity,1))}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77/var(--tw-border-opacity,1))}.border-amber-400\/30{border-color:rgba(251,191,36,.3)}.border-amber-500{--tw-border-opacity:1;border-color:rgb(245 158 11/var(--tw-border-opacity,1))}.border-blue-100{--tw-border-opacity:1;border-color:rgb(219 234 254/var(--tw-border-opacity,1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254/var(--tw-border-opacity,1))}.border-blue-600{--tw-border-opacity:1;border-color:rgb(37 99 235/var(--tw-border-opacity,1))}.border-blue-600\/50{border-color:rgba(37,99,235,.5)}.border-blue-700{--tw-border-opacity:1;border-color:rgb(29 78 216/var(--tw-border-opacity,1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208/var(--tw-border-opacity,1))}.border-emerald-300{--tw-border-opacity:1;border-color:rgb(110 231 183/var(--tw-border-opacity,1))}.border-emerald-400\/30{border-color:rgba(52,211,153,.3)}.border-emerald-600{--tw-border-opacity:1;border-color:rgb(5 150 105/var(--tw-border-opacity,1))}.border-indigo-200{--tw-border-opacity:1;border-color:rgb(199 210 254/var(--tw-border-opacity,1))}.border-orange-200{--tw-border-opacity:1;border-color:rgb(254 215 170/var(--tw-border-opacity,1))}.border-orange-300{--tw-border-opacity:1;border-color:rgb(253 186 116/var(--tw-border-opacity,1))}.border-purple-200{--tw-border-opacity:1;border-color:rgb(233 213 255/var(--tw-border-opacity,1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211/var(--tw-border-opacity,1))}.border-rose-300{--tw-border-opacity:1;border-color:rgb(253 164 175/var(--tw-border-opacity,1))}.border-rose-400\/30{border-color:rgba(251,113,133,.3)}.border-sky-200{--tw-border-opacity:1;border-color:rgb(186 230 253/var(--tw-border-opacity,1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249/var(--tw-border-opacity,1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240/var(--tw-border-opacity,1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225/var(--tw-border-opacity,1))}.border-slate-500\/40{border-color:rgba(100,116,139,.4)}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-slate-800{--tw-border-opacity:1;border-color:rgb(30 41 59/var(--tw-border-opacity,1))}.border-teal-200{--tw-border-opacity:1;border-color:rgb(153 246 228/var(--tw-border-opacity,1))}.border-transparent{border-color:transparent}.border-violet-200{--tw-border-opacity:1;border-color:rgb(221 214 254/var(--tw-border-opacity,1))}.border-violet-700{--tw-border-opacity:1;border-color:rgb(109 40 217/var(--tw-border-opacity,1))}.border-l-blue-600{--tw-border-opacity:1;border-left-color:rgb(37 99 235/var(--tw-border-opacity,1))}.bg-\[\#0F172A\]{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-\[\#123B32\]{--tw-bg-opacity:1;background-color:rgb(18 59 50/var(--tw-bg-opacity,1))}.bg-\[\#1E3A8A\]{--tw-bg-opacity:1;background-color:rgb(30 58 138/var(--tw-bg-opacity,1))}.bg-\[\#263449\]{--tw-bg-opacity:1;background-color:rgb(38 52 73/var(--tw-bg-opacity,1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199/var(--tw-bg-opacity,1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235/var(--tw-bg-opacity,1))}.bg-amber-500\/20{background-color:rgba(245,158,11,.2)}.bg-amber-600{--tw-bg-opacity:1;background-color:rgb(217 119 6/var(--tw-bg-opacity,1))}.bg-blue-100{--tw-bg-opacity:1;background-color:rgb(219 234 254/var(--tw-bg-opacity,1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255/var(--tw-bg-opacity,1))}.bg-blue-50\/30{background-color:rgba(239,246,255,.3)}.bg-blue-50\/70{background-color:rgba(239,246,255,.7)}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235/var(--tw-bg-opacity,1))}.bg-blue-700{--tw-bg-opacity:1;background-color:rgb(29 78 216/var(--tw-bg-opacity,1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229/var(--tw-bg-opacity,1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.bg-emerald-50\/40{background-color:rgba(236,253,245,.4)}.bg-emerald-50\/50{background-color:rgba(236,253,245,.5)}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.bg-emerald-500\/20{background-color:rgba(16,185,129,.2)}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105/var(--tw-bg-opacity,1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87/var(--tw-bg-opacity,1))}.bg-indigo-100{--tw-bg-opacity:1;background-color:rgb(224 231 255/var(--tw-bg-opacity,1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255/var(--tw-bg-opacity,1))}.bg-indigo-50\/40{background-color:rgba(238,242,255,.4)}.bg-indigo-600{--tw-bg-opacity:1;background-color:rgb(79 70 229/var(--tw-bg-opacity,1))}.bg-indigo-700{--tw-bg-opacity:1;background-color:rgb(67 56 202/var(--tw-bg-opacity,1))}.bg-orange-100{--tw-bg-opacity:1;background-color:rgb(255 237 213/var(--tw-bg-opacity,1))}.bg-orange-50{--tw-bg-opacity:1;background-color:rgb(255 247 237/var(--tw-bg-opacity,1))}.bg-purple-100{--tw-bg-opacity:1;background-color:rgb(243 232 255/var(--tw-bg-opacity,1))}.bg-purple-50{--tw-bg-opacity:1;background-color:rgb(250 245 255/var(--tw-bg-opacity,1))}.bg-purple-50\/60{background-color:rgba(250,245,255,.6)}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230/var(--tw-bg-opacity,1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242/var(--tw-bg-opacity,1))}.bg-rose-50\/40{background-color:rgba(255,241,242,.4)}.bg-rose-50\/50{background-color:rgba(255,241,242,.5)}.bg-rose-500{--tw-bg-opacity:1;background-color:rgb(244 63 94/var(--tw-bg-opacity,1))}.bg-rose-500\/20{background-color:rgba(244,63,94,.2)}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72/var(--tw-bg-opacity,1))}.bg-rose-700{--tw-bg-opacity:1;background-color:rgb(190 18 60/var(--tw-bg-opacity,1))}.bg-sky-100{--tw-bg-opacity:1;background-color:rgb(224 242 254/var(--tw-bg-opacity,1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249/var(--tw-bg-opacity,1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.bg-slate-300{--tw-bg-opacity:1;background-color:rgb(203 213 225/var(--tw-bg-opacity,1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-900\/50{background-color:rgba(15,23,42,.5)}.bg-slate-900\/60{background-color:rgba(15,23,42,.6)}.bg-slate-950\/90{background-color:rgba(2,6,23,.9)}.bg-teal-100{--tw-bg-opacity:1;background-color:rgb(204 251 241/var(--tw-bg-opacity,1))}.bg-transparent{background-color:transparent}.bg-violet-100{--tw-bg-opacity:1;background-color:rgb(237 233 254/var(--tw-bg-opacity,1))}.bg-violet-50{--tw-bg-opacity:1;background-color:rgb(245 243 255/var(--tw-bg-opacity,1))}.bg-violet-50\/50{background-color:rgba(245,243,255,.5)}.bg-violet-700{--tw-bg-opacity:1;background-color:rgb(109 40 217/var(--tw-bg-opacity,1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-white\/15{background-color:hsla(0,0%,100%,.15)}.bg-gradient-to-r{background-image:linear-gradient(to right,var(--tw-gradient-stops))}.from-\[\#0F172A\]{--tw-gradient-from:#0f172a var(--tw-gradient-from-position);--tw-gradient-to:rgba(15,23,42,0) var(--tw-gradient-to-position);--tw-gradient-stops:var(--tw-gradient-from),var(--tw-gradient-to)}.to-indigo-900{--tw-gradient-to:#312e81 var(--tw-gradient-to-position)}.p-0\.5{padding:.125rem}.p-1{padding:.25rem}.p-1\.5{padding:.375rem}.p-10{padding:2.5rem}.p-12{padding:3rem}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-3\.5{padding-top:.875rem;padding-bottom:.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-2{padding-bottom:.5rem}.pb-3{padding-bottom:.75rem}.pl-2{padding-left:.5rem}.pl-4{padding-left:1rem}.pl-9{padding-left:2.25rem}.pr-0\.5{padding-right:.125rem}.pr-1{padding-right:.25rem}.pr-2{padding-right:.5rem}.pr-3{padding-right:.75rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.pt-4{padding-top:1rem}.pt-\[12vh\]{padding-top:12vh}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.align-top{vertical-align:top}.align-middle{vertical-align:middle}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-\[9px\]{font-size:9px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)}.leading-relaxed{line-height:1.625}.tracking-tight{letter-spacing:-.025em}.tracking-wide{letter-spacing:.025em}.text-amber-300{--tw-text-opacity:1;color:rgb(252 211 77/var(--tw-text-opacity,1))}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6/var(--tw-text-opacity,1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9/var(--tw-text-opacity,1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14/var(--tw-text-opacity,1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15/var(--tw-text-opacity,1))}.text-blue-400{--tw-text-opacity:1;color:rgb(96 165 250/var(--tw-text-opacity,1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216/var(--tw-text-opacity,1))}.text-blue-800{--tw-text-opacity:1;color:rgb(30 64 175/var(--tw-text-opacity,1))}.text-blue-900{--tw-text-opacity:1;color:rgb(30 58 138/var(--tw-text-opacity,1))}.text-blue-950{--tw-text-opacity:1;color:rgb(23 37 84/var(--tw-text-opacity,1))}.text-emerald-100{--tw-text-opacity:1;color:rgb(209 250 229/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105/var(--tw-text-opacity,1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87/var(--tw-text-opacity,1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70/var(--tw-text-opacity,1))}.text-emerald-900{--tw-text-opacity:1;color:rgb(6 78 59/var(--tw-text-opacity,1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202/var(--tw-text-opacity,1))}.text-indigo-800{--tw-text-opacity:1;color:rgb(55 48 163/var(--tw-text-opacity,1))}.text-indigo-900{--tw-text-opacity:1;color:rgb(49 46 129/var(--tw-text-opacity,1))}.text-orange-700{--tw-text-opacity:1;color:rgb(194 65 12/var(--tw-text-opacity,1))}.text-orange-800{--tw-text-opacity:1;color:rgb(154 52 18/var(--tw-text-opacity,1))}.text-purple-700{--tw-text-opacity:1;color:rgb(126 34 206/var(--tw-text-opacity,1))}.text-purple-900{--tw-text-opacity:1;color:rgb(88 28 135/var(--tw-text-opacity,1))}.text-rose-300{--tw-text-opacity:1;color:rgb(253 164 175/var(--tw-text-opacity,1))}.text-rose-500{--tw-text-opacity:1;color:rgb(244 63 94/var(--tw-text-opacity,1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72/var(--tw-text-opacity,1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60/var(--tw-text-opacity,1))}.text-rose-800{--tw-text-opacity:1;color:rgb(159 18 57/var(--tw-text-opacity,1))}.text-rose-900{--tw-text-opacity:1;color:rgb(136 19 55/var(--tw-text-opacity,1))}.text-sky-700{--tw-text-opacity:1;color:rgb(3 105 161/var(--tw-text-opacity,1))}.text-sky-800{--tw-text-opacity:1;color:rgb(7 89 133/var(--tw-text-opacity,1))}.text-slate-100{--tw-text-opacity:1;color:rgb(241 245 249/var(--tw-text-opacity,1))}.text-slate-200{--tw-text-opacity:1;color:rgb(226 232 240/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105/var(--tw-text-opacity,1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85/var(--tw-text-opacity,1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59/var(--tw-text-opacity,1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.text-teal-800{--tw-text-opacity:1;color:rgb(17 94 89/var(--tw-text-opacity,1))}.text-violet-700{--tw-text-opacity:1;color:rgb(109 40 217/var(--tw-text-opacity,1))}.text-violet-800{--tw-text-opacity:1;color:rgb(91 33 182/var(--tw-text-opacity,1))}.text-violet-900{--tw-text-opacity:1;color:rgb(76 29 149/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-40{opacity:.4}.opacity-50{opacity:.5}.opacity-60{opacity:.6}.opacity-70{opacity:.7}.opacity-75{opacity:.75}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-2xl,.shadow-lg{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-md{--tw-shadow:0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);--tw-shadow-colored:0 4px 6px -1px var(--tw-shadow-color),0 2px 4px -2px var(--tw-shadow-color)}.shadow-md,.shadow-sm{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color)}.outline-none{outline:2px solid transparent;outline-offset:2px}.outline{outline-style:solid}.ring{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.ring,.ring-1{box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.ring-1{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.ring-amber-300{--tw-ring-opacity:1;--tw-ring-color:rgb(252 211 77/var(--tw-ring-opacity,1))}.ring-blue-500{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246/var(--tw-ring-opacity,1))}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-blur-sm,.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.hover\:border-blue-400:hover{--tw-border-opacity:1;border-color:rgb(96 165 250/var(--tw-border-opacity,1))}.hover\:border-blue-500:hover{--tw-border-opacity:1;border-color:rgb(59 130 246/var(--tw-border-opacity,1))}.hover\:bg-\[\#1E3A8A\]:hover{--tw-bg-opacity:1;background-color:rgb(30 58 138/var(--tw-bg-opacity,1))}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199/var(--tw-bg-opacity,1))}.hover\:bg-amber-700:hover{--tw-bg-opacity:1;background-color:rgb(180 83 9/var(--tw-bg-opacity,1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254/var(--tw-bg-opacity,1))}.hover\:bg-blue-50:hover{--tw-bg-opacity:1;background-color:rgb(239 246 255/var(--tw-bg-opacity,1))}.hover\:bg-blue-50\/40:hover{background-color:rgba(239,246,255,.4)}.hover\:bg-blue-500:hover{--tw-bg-opacity:1;background-color:rgb(59 130 246/var(--tw-bg-opacity,1))}.hover\:bg-blue-700:hover{--tw-bg-opacity:1;background-color:rgb(29 78 216/var(--tw-bg-opacity,1))}.hover\:bg-blue-800:hover{--tw-bg-opacity:1;background-color:rgb(30 64 175/var(--tw-bg-opacity,1))}.hover\:bg-emerald-100:hover{--tw-bg-opacity:1;background-color:rgb(209 250 229/var(--tw-bg-opacity,1))}.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.hover\:bg-emerald-500:hover{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87/var(--tw-bg-opacity,1))}.hover\:bg-emerald-800:hover{--tw-bg-opacity:1;background-color:rgb(6 95 70/var(--tw-bg-opacity,1))}.hover\:bg-indigo-100:hover{--tw-bg-opacity:1;background-color:rgb(224 231 255/var(--tw-bg-opacity,1))}.hover\:bg-indigo-500:hover{--tw-bg-opacity:1;background-color:rgb(99 102 241/var(--tw-bg-opacity,1))}.hover\:bg-indigo-600:hover{--tw-bg-opacity:1;background-color:rgb(79 70 229/var(--tw-bg-opacity,1))}.hover\:bg-indigo-800:hover{--tw-bg-opacity:1;background-color:rgb(55 48 163/var(--tw-bg-opacity,1))}.hover\:bg-orange-100:hover{--tw-bg-opacity:1;background-color:rgb(255 237 213/var(--tw-bg-opacity,1))}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230/var(--tw-bg-opacity,1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242/var(--tw-bg-opacity,1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60/var(--tw-bg-opacity,1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249/var(--tw-bg-opacity,1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.hover\:bg-slate-700:hover{--tw-bg-opacity:1;background-color:rgb(51 65 85/var(--tw-bg-opacity,1))}.hover\:bg-slate-900:hover{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.hover\:bg-white\/10:hover{background-color:hsla(0,0%,100%,.1)}.hover\:bg-white\/25:hover{background-color:hsla(0,0%,100%,.25)}.hover\:text-blue-700:hover{--tw-text-opacity:1;color:rgb(29 78 216/var(--tw-text-opacity,1))}.hover\:text-purple-900:hover{--tw-text-opacity:1;color:rgb(88 28 135/var(--tw-text-opacity,1))}.hover\:text-slate-900:hover{--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.hover\:text-white:hover{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.hover\:underline:hover{text-decoration-line:underline}.focus\:border-blue-500:focus{--tw-border-opacity:1;border-color:rgb(59 130 246/var(--tw-border-opacity,1))}.focus\:ring-1:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.focus\:ring-1:focus,.focus\:ring-2:focus{box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.focus\:ring-blue-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246/var(--tw-ring-opacity,1))}.focus\:ring-emerald-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(16 185 129/var(--tw-ring-opacity,1))}.focus\:ring-indigo-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(99 102 241/var(--tw-ring-opacity,1))}.active\:cursor-grabbing:active{cursor:grabbing}.disabled\:opacity-40:disabled{opacity:.4}.disabled\:opacity-50:disabled{opacity:.5}@media (min-width:640px){.sm\:sticky{position:sticky}.sm\:top-0{top:0}.sm\:col-span-1{grid-column:span 1/span 1}.sm\:w-64{width:16rem}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\:p-4{padding:1rem}}@media (min-width:768px){.md\:h-auto{height:auto}.md\:max-h-none{max-height:none}.md\:w-60{width:15rem}.md\:w-72{width:18rem}.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.md\:grid-cols-\[18rem_1fr\]{grid-template-columns:18rem 1fr}.md\:flex-row{flex-direction:row}.md\:border-b-0{border-bottom-width:0}.md\:border-r{border-right-width:1px}}@media (min-width:1024px){.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.lg\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}.lg\:grid-cols-7{grid-template-columns:repeat(7,minmax(0,1fr))}}@media (min-width:1280px){.xl\:sticky{position:sticky}.xl\:top-20{top:5rem}.xl\:col-span-3{grid-column:span 3/span 3}.xl\:col-span-4{grid-column:span 4/span 4}.xl\:col-span-5{grid-column:span 5/span 5}.xl\:col-span-6{grid-column:span 6/span 6}.xl\:col-span-7{grid-column:span 7/span 7}.xl\:col-span-8{grid-column:span 8/span 8}.xl\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.xl\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.xl\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}}</style>
+  <style id="tw">*,:after,:before{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }::backdrop{--tw-border-spacing-x:0;--tw-border-spacing-y:0;--tw-translate-x:0;--tw-translate-y:0;--tw-rotate:0;--tw-skew-x:0;--tw-skew-y:0;--tw-scale-x:1;--tw-scale-y:1;--tw-pan-x: ;--tw-pan-y: ;--tw-pinch-zoom: ;--tw-scroll-snap-strictness:proximity;--tw-gradient-from-position: ;--tw-gradient-via-position: ;--tw-gradient-to-position: ;--tw-ordinal: ;--tw-slashed-zero: ;--tw-numeric-figure: ;--tw-numeric-spacing: ;--tw-numeric-fraction: ;--tw-ring-inset: ;--tw-ring-offset-width:0px;--tw-ring-offset-color:#fff;--tw-ring-color:rgba(59,130,246,.5);--tw-ring-offset-shadow:0 0 #0000;--tw-ring-shadow:0 0 #0000;--tw-shadow:0 0 #0000;--tw-shadow-colored:0 0 #0000;--tw-blur: ;--tw-brightness: ;--tw-contrast: ;--tw-grayscale: ;--tw-hue-rotate: ;--tw-invert: ;--tw-saturate: ;--tw-sepia: ;--tw-drop-shadow: ;--tw-backdrop-blur: ;--tw-backdrop-brightness: ;--tw-backdrop-contrast: ;--tw-backdrop-grayscale: ;--tw-backdrop-hue-rotate: ;--tw-backdrop-invert: ;--tw-backdrop-opacity: ;--tw-backdrop-saturate: ;--tw-backdrop-sepia: ;--tw-contain-size: ;--tw-contain-layout: ;--tw-contain-paint: ;--tw-contain-style: }/*! tailwindcss v3.4.19 | MIT License | https://tailwindcss.com*/*,:after,:before{box-sizing:border-box;border:0 solid #e5e7eb}:after,:before{--tw-content:""}:host,html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;-o-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,sans-serif,Apple Color Emoji,Segoe UI Emoji,Segoe UI Symbol,Noto Color Emoji;font-feature-settings:normal;font-variation-settings:normal;-webkit-tap-highlight-color:transparent}body{margin:0;line-height:inherit}hr{height:0;color:inherit;border-top-width:1px}abbr:where([title]){-webkit-text-decoration:underline dotted;text-decoration:underline dotted}h1,h2,h3,h4,h5,h6{font-size:inherit;font-weight:inherit}a{color:inherit;text-decoration:inherit}b,strong{font-weight:bolder}code,kbd,pre,samp{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace;font-feature-settings:normal;font-variation-settings:normal;font-size:1em}small{font-size:80%}sub,sup{font-size:75%;line-height:0;position:relative;vertical-align:baseline}sub{bottom:-.25em}sup{top:-.5em}table{text-indent:0;border-color:inherit;border-collapse:collapse}button,input,optgroup,select,textarea{font-family:inherit;font-feature-settings:inherit;font-variation-settings:inherit;font-size:100%;font-weight:inherit;line-height:inherit;letter-spacing:inherit;color:inherit;margin:0;padding:0}button,select{text-transform:none}button,input:where([type=button]),input:where([type=reset]),input:where([type=submit]){-webkit-appearance:button;background-color:transparent;background-image:none}:-moz-focusring{outline:auto}:-moz-ui-invalid{box-shadow:none}progress{vertical-align:baseline}::-webkit-inner-spin-button,::-webkit-outer-spin-button{height:auto}[type=search]{-webkit-appearance:textfield;outline-offset:-2px}::-webkit-search-decoration{-webkit-appearance:none}::-webkit-file-upload-button{-webkit-appearance:button;font:inherit}summary{display:list-item}blockquote,dd,dl,figure,h1,h2,h3,h4,h5,h6,hr,p,pre{margin:0}fieldset{margin:0}fieldset,legend{padding:0}menu,ol,ul{list-style:none;margin:0;padding:0}dialog{padding:0}textarea{resize:vertical}input::-moz-placeholder,textarea::-moz-placeholder{opacity:1;color:#9ca3af}input::placeholder,textarea::placeholder{opacity:1;color:#9ca3af}[role=button],button{cursor:pointer}:disabled{cursor:default}audio,canvas,embed,iframe,img,object,svg,video{display:block;vertical-align:middle}img,video{max-width:100%;height:auto}[hidden]:where(:not([hidden=until-found])){display:none}.\!visible{visibility:visible!important}.visible{visibility:visible}.fixed{position:fixed}.absolute{position:absolute}.relative{position:relative}.sticky{position:sticky}.inset-0{inset:0}.bottom-0{bottom:0}.bottom-5{bottom:1.25rem}.left-3{left:.75rem}.right-0{right:0}.right-5{right:1.25rem}.top-2\.5{top:.625rem}.z-20{z-index:20}.z-30{z-index:30}.z-50{z-index:50}.z-\[60\]{z-index:60}.z-\[70\]{z-index:70}.z-\[80\]{z-index:80}.z-\[90\]{z-index:90}.order-first{order:-9999}.col-span-2{grid-column:span 2/span 2}.m-5{margin:1.25rem}.mx-auto{margin-left:auto;margin-right:auto}.mb-0\.5{margin-bottom:.125rem}.mb-1{margin-bottom:.25rem}.mb-1\.5{margin-bottom:.375rem}.mb-2{margin-bottom:.5rem}.mb-3{margin-bottom:.75rem}.mb-4{margin-bottom:1rem}.ml-1{margin-left:.25rem}.ml-auto{margin-left:auto}.mr-1{margin-right:.25rem}.mr-auto{margin-right:auto}.mt-0\.5{margin-top:.125rem}.mt-1{margin-top:.25rem}.mt-1\.5{margin-top:.375rem}.mt-2{margin-top:.5rem}.mt-3{margin-top:.75rem}.mt-4{margin-top:1rem}.block{display:block}.inline-block{display:inline-block}.inline{display:inline}.flex{display:flex}.inline-flex{display:inline-flex}.table{display:table}.grid{display:grid}.hidden{display:none}.h-1\.5{height:.375rem}.h-1\/3{height:33.333333%}.h-10{height:2.5rem}.h-11{height:2.75rem}.h-2{height:.5rem}.h-3{height:.75rem}.h-3\.5{height:.875rem}.h-4{height:1rem}.h-5{height:1.25rem}.h-56{height:14rem}.h-64{height:16rem}.h-7{height:1.75rem}.h-8{height:2rem}.h-9{height:2.25rem}.h-\[95vh\]{height:95vh}.h-full{height:100%}.max-h-32{max-height:8rem}.max-h-40{max-height:10rem}.max-h-56{max-height:14rem}.max-h-64{max-height:16rem}.max-h-72{max-height:18rem}.max-h-\[330px\]{max-height:330px}.max-h-\[360px\]{max-height:360px}.max-h-\[45vh\]{max-height:45vh}.max-h-\[50vh\]{max-height:50vh}.max-h-\[60vh\]{max-height:60vh}.max-h-\[680px\]{max-height:680px}.max-h-\[70vh\]{max-height:70vh}.max-h-\[720px\]{max-height:720px}.max-h-\[90vh\]{max-height:90vh}.min-h-0{min-height:0}.min-h-\[110px\]{min-height:110px}.min-h-\[14px\]{min-height:14px}.min-h-\[16px\]{min-height:16px}.min-h-\[320px\]{min-height:320px}.min-h-\[60px\]{min-height:60px}.min-h-\[75px\]{min-height:75px}.min-h-screen{min-height:100vh}.w-10{width:2.5rem}.w-11{width:2.75rem}.w-2{width:.5rem}.w-28{width:7rem}.w-3\.5{width:.875rem}.w-4{width:1rem}.w-5{width:1.25rem}.w-52{width:13rem}.w-64{width:16rem}.w-7{width:1.75rem}.w-8{width:2rem}.w-9{width:2.25rem}.w-\[68px\]{width:68px}.w-full{width:100%}.min-w-0{min-width:0}.min-w-\[120px\]{min-width:120px}.min-w-\[150px\]{min-width:150px}.min-w-full{min-width:100%}.min-w-max{min-width:-moz-max-content;min-width:max-content}.max-w-2xl{max-width:42rem}.max-w-4xl{max-width:56rem}.max-w-5xl{max-width:64rem}.max-w-6xl{max-width:72rem}.max-w-\[150px\]{max-width:150px}.max-w-\[1680px\]{max-width:1680px}.max-w-\[220px\]{max-width:220px}.max-w-\[85\%\]{max-width:85%}.max-w-md{max-width:28rem}.max-w-xl{max-width:36rem}.flex-1{flex:1 1 0%}.flex-shrink,.shrink{flex-shrink:1}.shrink-0{flex-shrink:0}.transform{transform:translate(var(--tw-translate-x),var(--tw-translate-y)) rotate(var(--tw-rotate)) skewX(var(--tw-skew-x)) skewY(var(--tw-skew-y)) scaleX(var(--tw-scale-x)) scaleY(var(--tw-scale-y))}.cursor-grab{cursor:grab}.cursor-not-allowed{cursor:not-allowed}.cursor-pointer{cursor:pointer}.list-disc{list-style-type:disc}.grid-cols-1{grid-template-columns:repeat(1,minmax(0,1fr))}.grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.grid-cols-\[1fr_8rem_auto\]{grid-template-columns:1fr 8rem auto}.flex-col{flex-direction:column}.flex-wrap{flex-wrap:wrap}.place-items-center{place-items:center}.items-start{align-items:flex-start}.items-end{align-items:flex-end}.items-center{align-items:center}.items-baseline{align-items:baseline}.justify-start{justify-content:flex-start}.justify-end{justify-content:flex-end}.justify-center{justify-content:center}.justify-between{justify-content:space-between}.gap-0\.5{gap:.125rem}.gap-1{gap:.25rem}.gap-1\.5{gap:.375rem}.gap-2{gap:.5rem}.gap-2\.5{gap:.625rem}.gap-3{gap:.75rem}.gap-4{gap:1rem}.gap-x-2{-moz-column-gap:.5rem;column-gap:.5rem}.gap-x-3{-moz-column-gap:.75rem;column-gap:.75rem}.gap-x-4{-moz-column-gap:1rem;column-gap:1rem}.gap-y-0\.5{row-gap:.125rem}.gap-y-1{row-gap:.25rem}.gap-y-1\.5{row-gap:.375rem}.space-y-0\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.125rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.125rem*var(--tw-space-y-reverse))}.space-y-1>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.25rem*var(--tw-space-y-reverse))}.space-y-1\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.375rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.375rem*var(--tw-space-y-reverse))}.space-y-2>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.5rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.5rem*var(--tw-space-y-reverse))}.space-y-2\.5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.625rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.625rem*var(--tw-space-y-reverse))}.space-y-3>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(.75rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(.75rem*var(--tw-space-y-reverse))}.space-y-4>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1rem*var(--tw-space-y-reverse))}.space-y-5>:not([hidden])~:not([hidden]){--tw-space-y-reverse:0;margin-top:calc(1.25rem*(1 - var(--tw-space-y-reverse)));margin-bottom:calc(1.25rem*var(--tw-space-y-reverse))}.divide-y>:not([hidden])~:not([hidden]){--tw-divide-y-reverse:0;border-top-width:calc(1px*(1 - var(--tw-divide-y-reverse)));border-bottom-width:calc(1px*var(--tw-divide-y-reverse))}.divide-slate-100>:not([hidden])~:not([hidden]){--tw-divide-opacity:1;border-color:rgb(241 245 249/var(--tw-divide-opacity,1))}.divide-slate-200>:not([hidden])~:not([hidden]){--tw-divide-opacity:1;border-color:rgb(226 232 240/var(--tw-divide-opacity,1))}.overflow-auto{overflow:auto}.overflow-hidden{overflow:hidden}.overflow-x-auto{overflow-x:auto}.overflow-y-auto{overflow-y:auto}.truncate{overflow:hidden;text-overflow:ellipsis}.truncate,.whitespace-nowrap{white-space:nowrap}.whitespace-pre-line{white-space:pre-line}.whitespace-pre-wrap{white-space:pre-wrap}.break-words{overflow-wrap:break-word}.break-all{word-break:break-all}.rounded{border-radius:.25rem}.rounded-2xl{border-radius:1rem}.rounded-full{border-radius:9999px}.rounded-lg{border-radius:.5rem}.rounded-md{border-radius:.375rem}.rounded-xl{border-radius:.75rem}.rounded-l-lg{border-top-left-radius:.5rem;border-bottom-left-radius:.5rem}.rounded-r-lg{border-top-right-radius:.5rem;border-bottom-right-radius:.5rem}.border{border-width:1px}.border-2{border-width:2px}.border-y{border-top-width:1px}.border-b,.border-y{border-bottom-width:1px}.border-l-4{border-left-width:4px}.border-r{border-right-width:1px}.border-t{border-top-width:1px}.border-dashed{border-style:dashed}.border-amber-200{--tw-border-opacity:1;border-color:rgb(253 230 138/var(--tw-border-opacity,1))}.border-amber-300{--tw-border-opacity:1;border-color:rgb(252 211 77/var(--tw-border-opacity,1))}.border-amber-500{--tw-border-opacity:1;border-color:rgb(245 158 11/var(--tw-border-opacity,1))}.border-blue-200{--tw-border-opacity:1;border-color:rgb(191 219 254/var(--tw-border-opacity,1))}.border-blue-300{--tw-border-opacity:1;border-color:rgb(147 197 253/var(--tw-border-opacity,1))}.border-blue-600{--tw-border-opacity:1;border-color:rgb(37 99 235/var(--tw-border-opacity,1))}.border-blue-700{--tw-border-opacity:1;border-color:rgb(29 78 216/var(--tw-border-opacity,1))}.border-emerald-200{--tw-border-opacity:1;border-color:rgb(167 243 208/var(--tw-border-opacity,1))}.border-emerald-300{--tw-border-opacity:1;border-color:rgb(110 231 183/var(--tw-border-opacity,1))}.border-emerald-600{--tw-border-opacity:1;border-color:rgb(5 150 105/var(--tw-border-opacity,1))}.border-indigo-200{--tw-border-opacity:1;border-color:rgb(199 210 254/var(--tw-border-opacity,1))}.border-orange-200{--tw-border-opacity:1;border-color:rgb(254 215 170/var(--tw-border-opacity,1))}.border-orange-300{--tw-border-opacity:1;border-color:rgb(253 186 116/var(--tw-border-opacity,1))}.border-purple-200{--tw-border-opacity:1;border-color:rgb(233 213 255/var(--tw-border-opacity,1))}.border-rose-200{--tw-border-opacity:1;border-color:rgb(254 205 211/var(--tw-border-opacity,1))}.border-rose-300{--tw-border-opacity:1;border-color:rgb(253 164 175/var(--tw-border-opacity,1))}.border-sky-200{--tw-border-opacity:1;border-color:rgb(186 230 253/var(--tw-border-opacity,1))}.border-slate-100{--tw-border-opacity:1;border-color:rgb(241 245 249/var(--tw-border-opacity,1))}.border-slate-200{--tw-border-opacity:1;border-color:rgb(226 232 240/var(--tw-border-opacity,1))}.border-slate-300{--tw-border-opacity:1;border-color:rgb(203 213 225/var(--tw-border-opacity,1))}.border-slate-700{--tw-border-opacity:1;border-color:rgb(51 65 85/var(--tw-border-opacity,1))}.border-teal-200{--tw-border-opacity:1;border-color:rgb(153 246 228/var(--tw-border-opacity,1))}.border-transparent{border-color:transparent}.border-violet-200{--tw-border-opacity:1;border-color:rgb(221 214 254/var(--tw-border-opacity,1))}.border-violet-700{--tw-border-opacity:1;border-color:rgb(109 40 217/var(--tw-border-opacity,1))}.border-l-blue-600{--tw-border-opacity:1;border-left-color:rgb(37 99 235/var(--tw-border-opacity,1))}.bg-amber-100{--tw-bg-opacity:1;background-color:rgb(254 243 199/var(--tw-bg-opacity,1))}.bg-amber-400{--tw-bg-opacity:1;background-color:rgb(251 191 36/var(--tw-bg-opacity,1))}.bg-amber-50{--tw-bg-opacity:1;background-color:rgb(255 251 235/var(--tw-bg-opacity,1))}.bg-amber-600{--tw-bg-opacity:1;background-color:rgb(217 119 6/var(--tw-bg-opacity,1))}.bg-blue-100{--tw-bg-opacity:1;background-color:rgb(219 234 254/var(--tw-bg-opacity,1))}.bg-blue-50{--tw-bg-opacity:1;background-color:rgb(239 246 255/var(--tw-bg-opacity,1))}.bg-blue-50\/30{background-color:rgba(239,246,255,.3)}.bg-blue-50\/70{background-color:rgba(239,246,255,.7)}.bg-blue-600{--tw-bg-opacity:1;background-color:rgb(37 99 235/var(--tw-bg-opacity,1))}.bg-blue-700{--tw-bg-opacity:1;background-color:rgb(29 78 216/var(--tw-bg-opacity,1))}.bg-emerald-100{--tw-bg-opacity:1;background-color:rgb(209 250 229/var(--tw-bg-opacity,1))}.bg-emerald-50{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.bg-emerald-50\/40{background-color:rgba(236,253,245,.4)}.bg-emerald-50\/50{background-color:rgba(236,253,245,.5)}.bg-emerald-500{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.bg-emerald-600{--tw-bg-opacity:1;background-color:rgb(5 150 105/var(--tw-bg-opacity,1))}.bg-emerald-700{--tw-bg-opacity:1;background-color:rgb(4 120 87/var(--tw-bg-opacity,1))}.bg-indigo-100{--tw-bg-opacity:1;background-color:rgb(224 231 255/var(--tw-bg-opacity,1))}.bg-indigo-50{--tw-bg-opacity:1;background-color:rgb(238 242 255/var(--tw-bg-opacity,1))}.bg-indigo-50\/40{background-color:rgba(238,242,255,.4)}.bg-indigo-700{--tw-bg-opacity:1;background-color:rgb(67 56 202/var(--tw-bg-opacity,1))}.bg-orange-100{--tw-bg-opacity:1;background-color:rgb(255 237 213/var(--tw-bg-opacity,1))}.bg-orange-50{--tw-bg-opacity:1;background-color:rgb(255 247 237/var(--tw-bg-opacity,1))}.bg-purple-100{--tw-bg-opacity:1;background-color:rgb(243 232 255/var(--tw-bg-opacity,1))}.bg-purple-50{--tw-bg-opacity:1;background-color:rgb(250 245 255/var(--tw-bg-opacity,1))}.bg-purple-50\/60{background-color:rgba(250,245,255,.6)}.bg-rose-100{--tw-bg-opacity:1;background-color:rgb(255 228 230/var(--tw-bg-opacity,1))}.bg-rose-50{--tw-bg-opacity:1;background-color:rgb(255 241 242/var(--tw-bg-opacity,1))}.bg-rose-50\/40{background-color:rgba(255,241,242,.4)}.bg-rose-50\/50{background-color:rgba(255,241,242,.5)}.bg-rose-500{--tw-bg-opacity:1;background-color:rgb(244 63 94/var(--tw-bg-opacity,1))}.bg-rose-600{--tw-bg-opacity:1;background-color:rgb(225 29 72/var(--tw-bg-opacity,1))}.bg-rose-700{--tw-bg-opacity:1;background-color:rgb(190 18 60/var(--tw-bg-opacity,1))}.bg-sky-100{--tw-bg-opacity:1;background-color:rgb(224 242 254/var(--tw-bg-opacity,1))}.bg-slate-100{--tw-bg-opacity:1;background-color:rgb(241 245 249/var(--tw-bg-opacity,1))}.bg-slate-200{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.bg-slate-300{--tw-bg-opacity:1;background-color:rgb(203 213 225/var(--tw-bg-opacity,1))}.bg-slate-50{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.bg-slate-800{--tw-bg-opacity:1;background-color:rgb(30 41 59/var(--tw-bg-opacity,1))}.bg-slate-900{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.bg-slate-900\/50{background-color:rgba(15,23,42,.5)}.bg-slate-900\/60{background-color:rgba(15,23,42,.6)}.bg-slate-950\/90{background-color:rgba(2,6,23,.9)}.bg-teal-100{--tw-bg-opacity:1;background-color:rgb(204 251 241/var(--tw-bg-opacity,1))}.bg-transparent{background-color:transparent}.bg-violet-100{--tw-bg-opacity:1;background-color:rgb(237 233 254/var(--tw-bg-opacity,1))}.bg-violet-50{--tw-bg-opacity:1;background-color:rgb(245 243 255/var(--tw-bg-opacity,1))}.bg-violet-50\/50{background-color:rgba(245,243,255,.5)}.bg-violet-700{--tw-bg-opacity:1;background-color:rgb(109 40 217/var(--tw-bg-opacity,1))}.bg-white{--tw-bg-opacity:1;background-color:rgb(255 255 255/var(--tw-bg-opacity,1))}.bg-white\/15{background-color:hsla(0,0%,100%,.15)}.p-0\.5{padding:.125rem}.p-1{padding:.25rem}.p-1\.5{padding:.375rem}.p-10{padding:2.5rem}.p-12{padding:3rem}.p-2{padding:.5rem}.p-2\.5{padding:.625rem}.p-3{padding:.75rem}.p-3\.5{padding:.875rem}.p-4{padding:1rem}.p-5{padding:1.25rem}.p-6{padding:1.5rem}.px-1{padding-left:.25rem;padding-right:.25rem}.px-1\.5{padding-left:.375rem;padding-right:.375rem}.px-2{padding-left:.5rem;padding-right:.5rem}.px-2\.5{padding-left:.625rem;padding-right:.625rem}.px-3{padding-left:.75rem;padding-right:.75rem}.px-3\.5{padding-left:.875rem;padding-right:.875rem}.px-4{padding-left:1rem;padding-right:1rem}.px-5{padding-left:1.25rem;padding-right:1.25rem}.py-0\.5{padding-top:.125rem;padding-bottom:.125rem}.py-1{padding-top:.25rem;padding-bottom:.25rem}.py-1\.5{padding-top:.375rem;padding-bottom:.375rem}.py-10{padding-top:2.5rem;padding-bottom:2.5rem}.py-2{padding-top:.5rem;padding-bottom:.5rem}.py-2\.5{padding-top:.625rem;padding-bottom:.625rem}.py-3{padding-top:.75rem;padding-bottom:.75rem}.py-3\.5{padding-top:.875rem;padding-bottom:.875rem}.py-4{padding-top:1rem;padding-bottom:1rem}.py-6{padding-top:1.5rem;padding-bottom:1.5rem}.pb-2{padding-bottom:.5rem}.pb-3{padding-bottom:.75rem}.pl-2{padding-left:.5rem}.pl-4{padding-left:1rem}.pl-9{padding-left:2.25rem}.pr-0\.5{padding-right:.125rem}.pr-1{padding-right:.25rem}.pr-2{padding-right:.5rem}.pr-3{padding-right:.75rem}.pt-1{padding-top:.25rem}.pt-2{padding-top:.5rem}.pt-3{padding-top:.75rem}.pt-4{padding-top:1rem}.pt-\[12vh\]{padding-top:12vh}.text-left{text-align:left}.text-center{text-align:center}.text-right{text-align:right}.align-top{vertical-align:top}.align-middle{vertical-align:middle}.font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,Liberation Mono,Courier New,monospace}.text-2xl{font-size:1.5rem;line-height:2rem}.text-3xl{font-size:1.875rem;line-height:2.25rem}.text-4xl{font-size:2.25rem;line-height:2.5rem}.text-\[10px\]{font-size:10px}.text-\[11px\]{font-size:11px}.text-base{font-size:1rem;line-height:1.5rem}.text-lg{font-size:1.125rem;line-height:1.75rem}.text-sm{font-size:.875rem;line-height:1.25rem}.text-xl{font-size:1.25rem;line-height:1.75rem}.text-xs{font-size:.75rem;line-height:1rem}.font-black{font-weight:900}.font-bold{font-weight:700}.font-extrabold{font-weight:800}.font-medium{font-weight:500}.font-normal{font-weight:400}.font-semibold{font-weight:600}.uppercase{text-transform:uppercase}.tabular-nums{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal) var(--tw-slashed-zero) var(--tw-numeric-figure) var(--tw-numeric-spacing) var(--tw-numeric-fraction)}.leading-relaxed{line-height:1.625}.tracking-tight{letter-spacing:-.025em}.tracking-wide{letter-spacing:.025em}.text-amber-600{--tw-text-opacity:1;color:rgb(217 119 6/var(--tw-text-opacity,1))}.text-amber-700{--tw-text-opacity:1;color:rgb(180 83 9/var(--tw-text-opacity,1))}.text-amber-800{--tw-text-opacity:1;color:rgb(146 64 14/var(--tw-text-opacity,1))}.text-amber-900{--tw-text-opacity:1;color:rgb(120 53 15/var(--tw-text-opacity,1))}.text-blue-700{--tw-text-opacity:1;color:rgb(29 78 216/var(--tw-text-opacity,1))}.text-blue-800{--tw-text-opacity:1;color:rgb(30 64 175/var(--tw-text-opacity,1))}.text-blue-900{--tw-text-opacity:1;color:rgb(30 58 138/var(--tw-text-opacity,1))}.text-emerald-300{--tw-text-opacity:1;color:rgb(110 231 183/var(--tw-text-opacity,1))}.text-emerald-600{--tw-text-opacity:1;color:rgb(5 150 105/var(--tw-text-opacity,1))}.text-emerald-700{--tw-text-opacity:1;color:rgb(4 120 87/var(--tw-text-opacity,1))}.text-emerald-800{--tw-text-opacity:1;color:rgb(6 95 70/var(--tw-text-opacity,1))}.text-emerald-900{--tw-text-opacity:1;color:rgb(6 78 59/var(--tw-text-opacity,1))}.text-indigo-700{--tw-text-opacity:1;color:rgb(67 56 202/var(--tw-text-opacity,1))}.text-indigo-800{--tw-text-opacity:1;color:rgb(55 48 163/var(--tw-text-opacity,1))}.text-indigo-900{--tw-text-opacity:1;color:rgb(49 46 129/var(--tw-text-opacity,1))}.text-orange-700{--tw-text-opacity:1;color:rgb(194 65 12/var(--tw-text-opacity,1))}.text-orange-800{--tw-text-opacity:1;color:rgb(154 52 18/var(--tw-text-opacity,1))}.text-purple-700{--tw-text-opacity:1;color:rgb(126 34 206/var(--tw-text-opacity,1))}.text-purple-900{--tw-text-opacity:1;color:rgb(88 28 135/var(--tw-text-opacity,1))}.text-rose-500{--tw-text-opacity:1;color:rgb(244 63 94/var(--tw-text-opacity,1))}.text-rose-600{--tw-text-opacity:1;color:rgb(225 29 72/var(--tw-text-opacity,1))}.text-rose-700{--tw-text-opacity:1;color:rgb(190 18 60/var(--tw-text-opacity,1))}.text-rose-800{--tw-text-opacity:1;color:rgb(159 18 57/var(--tw-text-opacity,1))}.text-rose-900{--tw-text-opacity:1;color:rgb(136 19 55/var(--tw-text-opacity,1))}.text-sky-700{--tw-text-opacity:1;color:rgb(3 105 161/var(--tw-text-opacity,1))}.text-sky-800{--tw-text-opacity:1;color:rgb(7 89 133/var(--tw-text-opacity,1))}.text-slate-300{--tw-text-opacity:1;color:rgb(203 213 225/var(--tw-text-opacity,1))}.text-slate-400{--tw-text-opacity:1;color:rgb(148 163 184/var(--tw-text-opacity,1))}.text-slate-500{--tw-text-opacity:1;color:rgb(100 116 139/var(--tw-text-opacity,1))}.text-slate-600{--tw-text-opacity:1;color:rgb(71 85 105/var(--tw-text-opacity,1))}.text-slate-700{--tw-text-opacity:1;color:rgb(51 65 85/var(--tw-text-opacity,1))}.text-slate-800{--tw-text-opacity:1;color:rgb(30 41 59/var(--tw-text-opacity,1))}.text-slate-900{--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.text-teal-800{--tw-text-opacity:1;color:rgb(17 94 89/var(--tw-text-opacity,1))}.text-violet-700{--tw-text-opacity:1;color:rgb(109 40 217/var(--tw-text-opacity,1))}.text-violet-800{--tw-text-opacity:1;color:rgb(91 33 182/var(--tw-text-opacity,1))}.text-violet-900{--tw-text-opacity:1;color:rgb(76 29 149/var(--tw-text-opacity,1))}.text-white{--tw-text-opacity:1;color:rgb(255 255 255/var(--tw-text-opacity,1))}.underline{text-decoration-line:underline}.antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}.opacity-40{opacity:.4}.opacity-50{opacity:.5}.opacity-60{opacity:.6}.opacity-70{opacity:.7}.opacity-75{opacity:.75}.shadow-2xl{--tw-shadow:0 25px 50px -12px rgba(0,0,0,.25);--tw-shadow-colored:0 25px 50px -12px var(--tw-shadow-color)}.shadow-2xl,.shadow-lg{box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.shadow-lg{--tw-shadow:0 10px 15px -3px rgba(0,0,0,.1),0 4px 6px -4px rgba(0,0,0,.1);--tw-shadow-colored:0 10px 15px -3px var(--tw-shadow-color),0 4px 6px -4px var(--tw-shadow-color)}.shadow-sm{--tw-shadow:0 1px 2px 0 rgba(0,0,0,.05);--tw-shadow-colored:0 1px 2px 0 var(--tw-shadow-color);box-shadow:var(--tw-ring-offset-shadow,0 0 #0000),var(--tw-ring-shadow,0 0 #0000),var(--tw-shadow)}.outline-none{outline:2px solid transparent;outline-offset:2px}.outline{outline-style:solid}.ring{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(3px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.ring,.ring-1{box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.ring-1{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.ring-2{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color);box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.ring-amber-300{--tw-ring-opacity:1;--tw-ring-color:rgb(252 211 77/var(--tw-ring-opacity,1))}.ring-blue-500{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246/var(--tw-ring-opacity,1))}.filter{filter:var(--tw-blur) var(--tw-brightness) var(--tw-contrast) var(--tw-grayscale) var(--tw-hue-rotate) var(--tw-invert) var(--tw-saturate) var(--tw-sepia) var(--tw-drop-shadow)}.backdrop-blur-sm{--tw-backdrop-blur:blur(4px)}.backdrop-blur-sm,.backdrop-filter{-webkit-backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia);backdrop-filter:var(--tw-backdrop-blur) var(--tw-backdrop-brightness) var(--tw-backdrop-contrast) var(--tw-backdrop-grayscale) var(--tw-backdrop-hue-rotate) var(--tw-backdrop-invert) var(--tw-backdrop-opacity) var(--tw-backdrop-saturate) var(--tw-backdrop-sepia)}.transition{transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,-webkit-backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter;transition-property:color,background-color,border-color,text-decoration-color,fill,stroke,opacity,box-shadow,transform,filter,backdrop-filter,-webkit-backdrop-filter;transition-timing-function:cubic-bezier(.4,0,.2,1);transition-duration:.15s}.ease-out{transition-timing-function:cubic-bezier(0,0,.2,1)}.hover\:border-blue-400:hover{--tw-border-opacity:1;border-color:rgb(96 165 250/var(--tw-border-opacity,1))}.hover\:border-blue-500:hover{--tw-border-opacity:1;border-color:rgb(59 130 246/var(--tw-border-opacity,1))}.hover\:bg-amber-100:hover{--tw-bg-opacity:1;background-color:rgb(254 243 199/var(--tw-bg-opacity,1))}.hover\:bg-amber-700:hover{--tw-bg-opacity:1;background-color:rgb(180 83 9/var(--tw-bg-opacity,1))}.hover\:bg-blue-100:hover{--tw-bg-opacity:1;background-color:rgb(219 234 254/var(--tw-bg-opacity,1))}.hover\:bg-blue-50:hover{--tw-bg-opacity:1;background-color:rgb(239 246 255/var(--tw-bg-opacity,1))}.hover\:bg-blue-50\/40:hover{background-color:rgba(239,246,255,.4)}.hover\:bg-blue-500:hover{--tw-bg-opacity:1;background-color:rgb(59 130 246/var(--tw-bg-opacity,1))}.hover\:bg-blue-800:hover{--tw-bg-opacity:1;background-color:rgb(30 64 175/var(--tw-bg-opacity,1))}.hover\:bg-emerald-100:hover{--tw-bg-opacity:1;background-color:rgb(209 250 229/var(--tw-bg-opacity,1))}.hover\:bg-emerald-50:hover{--tw-bg-opacity:1;background-color:rgb(236 253 245/var(--tw-bg-opacity,1))}.hover\:bg-emerald-500:hover{--tw-bg-opacity:1;background-color:rgb(16 185 129/var(--tw-bg-opacity,1))}.hover\:bg-emerald-700:hover{--tw-bg-opacity:1;background-color:rgb(4 120 87/var(--tw-bg-opacity,1))}.hover\:bg-emerald-800:hover{--tw-bg-opacity:1;background-color:rgb(6 95 70/var(--tw-bg-opacity,1))}.hover\:bg-indigo-100:hover{--tw-bg-opacity:1;background-color:rgb(224 231 255/var(--tw-bg-opacity,1))}.hover\:bg-indigo-600:hover{--tw-bg-opacity:1;background-color:rgb(79 70 229/var(--tw-bg-opacity,1))}.hover\:bg-indigo-800:hover{--tw-bg-opacity:1;background-color:rgb(55 48 163/var(--tw-bg-opacity,1))}.hover\:bg-orange-100:hover{--tw-bg-opacity:1;background-color:rgb(255 237 213/var(--tw-bg-opacity,1))}.hover\:bg-rose-100:hover{--tw-bg-opacity:1;background-color:rgb(255 228 230/var(--tw-bg-opacity,1))}.hover\:bg-rose-50:hover{--tw-bg-opacity:1;background-color:rgb(255 241 242/var(--tw-bg-opacity,1))}.hover\:bg-rose-700:hover{--tw-bg-opacity:1;background-color:rgb(190 18 60/var(--tw-bg-opacity,1))}.hover\:bg-slate-100:hover{--tw-bg-opacity:1;background-color:rgb(241 245 249/var(--tw-bg-opacity,1))}.hover\:bg-slate-200:hover{--tw-bg-opacity:1;background-color:rgb(226 232 240/var(--tw-bg-opacity,1))}.hover\:bg-slate-50:hover{--tw-bg-opacity:1;background-color:rgb(248 250 252/var(--tw-bg-opacity,1))}.hover\:bg-slate-900:hover{--tw-bg-opacity:1;background-color:rgb(15 23 42/var(--tw-bg-opacity,1))}.hover\:text-blue-700:hover{--tw-text-opacity:1;color:rgb(29 78 216/var(--tw-text-opacity,1))}.hover\:text-purple-900:hover{--tw-text-opacity:1;color:rgb(88 28 135/var(--tw-text-opacity,1))}.hover\:text-slate-900:hover{--tw-text-opacity:1;color:rgb(15 23 42/var(--tw-text-opacity,1))}.hover\:underline:hover{text-decoration-line:underline}.focus\:border-blue-500:focus{--tw-border-opacity:1;border-color:rgb(59 130 246/var(--tw-border-opacity,1))}.focus\:ring-1:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(1px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.focus\:ring-1:focus,.focus\:ring-2:focus{box-shadow:var(--tw-ring-offset-shadow),var(--tw-ring-shadow),var(--tw-shadow,0 0 #0000)}.focus\:ring-2:focus{--tw-ring-offset-shadow:var(--tw-ring-inset) 0 0 0 var(--tw-ring-offset-width) var(--tw-ring-offset-color);--tw-ring-shadow:var(--tw-ring-inset) 0 0 0 calc(2px + var(--tw-ring-offset-width)) var(--tw-ring-color)}.focus\:ring-blue-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(59 130 246/var(--tw-ring-opacity,1))}.focus\:ring-emerald-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(16 185 129/var(--tw-ring-opacity,1))}.focus\:ring-indigo-500:focus{--tw-ring-opacity:1;--tw-ring-color:rgb(99 102 241/var(--tw-ring-opacity,1))}.active\:cursor-grabbing:active{cursor:grabbing}.disabled\:opacity-40:disabled{opacity:.4}.disabled\:opacity-50:disabled{opacity:.5}@media (min-width:640px){.sm\:sticky{position:sticky}.sm\:top-0{top:0}.sm\:col-span-1{grid-column:span 1/span 1}.sm\:block{display:block}.sm\:inline{display:inline}.sm\:w-64{width:16rem}.sm\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.sm\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.sm\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.sm\:p-4{padding:1rem}}@media (min-width:768px){.md\:h-auto{height:auto}.md\:max-h-none{max-height:none}.md\:w-60{width:15rem}.md\:w-72{width:18rem}.md\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.md\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.md\:grid-cols-4{grid-template-columns:repeat(4,minmax(0,1fr))}.md\:grid-cols-\[18rem_1fr\]{grid-template-columns:18rem 1fr}.md\:flex-row{flex-direction:row}.md\:border-b-0{border-bottom-width:0}.md\:border-r{border-right-width:1px}}@media (min-width:1024px){.lg\:col-span-12{grid-column:span 12/span 12}.lg\:col-span-5{grid-column:span 5/span 5}.lg\:col-span-7{grid-column:span 7/span 7}.lg\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.lg\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.lg\:grid-cols-3{grid-template-columns:repeat(3,minmax(0,1fr))}.lg\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.lg\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}}@media (min-width:1280px){.xl\:sticky{position:sticky}.xl\:top-20{top:5rem}.xl\:col-span-3{grid-column:span 3/span 3}.xl\:col-span-4{grid-column:span 4/span 4}.xl\:col-span-6{grid-column:span 6/span 6}.xl\:col-span-8{grid-column:span 8/span 8}.xl\:grid-cols-12{grid-template-columns:repeat(12,minmax(0,1fr))}.xl\:grid-cols-2{grid-template-columns:repeat(2,minmax(0,1fr))}.xl\:grid-cols-5{grid-template-columns:repeat(5,minmax(0,1fr))}.xl\:grid-cols-6{grid-template-columns:repeat(6,minmax(0,1fr))}}</style>
 </head>
-<body class="bg-slate-100 text-slate-800 antialiased min-h-screen flex flex-col">
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
 
   <!-- HEADER -->
-  <header class="bg-[#0F172A] text-white border-b border-slate-800 sm:sticky sm:top-0 z-30 shadow-md">
-    <div class="max-w-[1680px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+  <header class="bg-white text-slate-900 border-b border-slate-200 sm:sticky sm:top-0 z-30">
+    <div class="max-w-[1680px] mx-auto px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
-        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center font-bold text-lg">U</div>
+        <div class="w-10 h-10 rounded-xl bg-blue-700 text-white flex items-center justify-center font-bold text-lg">U</div>
         <div>
           <div class="flex items-center gap-2">
             <h1 class="text-lg font-bold tracking-tight" data-i18n="appTitle">UniCall SRM</h1>
             <span id="excelBar" class="hidden items-center flex-wrap gap-2">
-          <span id="excelStatus" role="status" class="px-2.5 py-0.5 rounded-full text-xs font-medium border border-slate-500/40 text-slate-300 break-all"></span>
+          <span id="excelStatus" role="status" class="px-2.5 py-0.5 rounded-full text-xs font-medium border border-slate-300 text-slate-600 break-all"></span>
           <button type="button" data-act="excelSync" data-i18n="excelSyncNow" class="px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Sync Excel Now</button>
         </span>
-        <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-400/30">
+        <span id="connectionBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200">
               <span id="connectionText">Local Demo Mode</span>
             </span>
           </div>
-          <p class="text-xs text-slate-400" data-i18n="appSubtitle">24/7 University Admission & Call Center Command</p>
+          <p class="hidden sm:block text-xs text-slate-500" data-i18n="appSubtitle">24/7 University Admission & Call Center Command</p>
         </div>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <button type="button" data-act="openPalette" class="inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs">
+          <i data-lucide="search" class="w-4 h-4"></i><span data-i18n="navSearch">Search</span><kbd class="hidden sm:inline border border-slate-300 rounded px-1 text-[10px] text-slate-500">Ctrl K</kbd>
+        </button>
         <!-- Language Switcher -->
-        <div class="inline-flex rounded-lg bg-slate-800 p-0.5 border border-slate-700" role="group">
+        <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group">
           <button onclick="setLanguage('uz')" id="lang-uz" class="px-2.5 py-1 text-xs font-semibold rounded-md transition">UZ</button>
           <button onclick="setLanguage('ru')" id="lang-ru" class="px-2.5 py-1 text-xs font-semibold rounded-md transition">RU</button>
           <button onclick="setLanguage('en')" id="lang-en" class="px-2.5 py-1 text-xs font-semibold rounded-md transition">EN</button>
         </div>
 
-        <button type="button" data-act="openReview" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-sm">
-          <i data-lucide="headphones" class="w-4 h-4"></i><span data-i18n="rvOpenBtn">Call review</span>
-        </button>
-
-        <!-- Import (Excel / CSV with column mapping) -->
-        <button type="button" data-act="openImport" class="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold shadow-sm transition">
-          <i data-lucide="file-spreadsheet" class="w-4 h-4"></i>
-          <span data-i18n="btnImport">Import Excel / CSV</span>
-        </button>
-        <button type="button" data-act="openMerge" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium border border-slate-700 transition">
-          <i data-lucide="git-merge" class="w-3.5 h-3.5"></i>
-          <span data-i18n="btnDuplicates">Duplicates</span>
-        </button>
-
-        <!-- Export Filtered -->
-        <div class="relative inline-flex">
-          <button onclick="exportRecords('xlsx')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-l-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-xs font-medium border border-slate-700 transition">
-            <i data-lucide="download" class="w-3.5 h-3.5"></i>
-            <span data-i18n="exportXlsx">Export .xlsx</span>
-          </button>
-          <button onclick="exportRecords('csv')" class="inline-flex items-center px-2.5 py-2 rounded-r-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-medium border-y border-r border-slate-700 transition">
-            .csv
-          </button>
-        </div>
-
         <!-- Settings & Knowledge Base -->
-        <button onclick="openSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#1E3A8A] hover:bg-blue-700 text-white text-xs font-semibold transition border border-blue-600/50">
+        <button onclick="openSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition border border-slate-300">
           <i data-lucide="settings" class="w-4 h-4"></i>
           <span data-i18n="settingsBtn">Settings & KB</span>
         </button>
-        <span id="staffSessionLabel" class="hidden px-2.5 py-2 rounded-lg border border-slate-700 text-[11px] text-slate-300"></span>
-        <button id="signOutBtn" onclick="signOutStaff()" class="hidden px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white text-xs font-semibold">Sign out</button>
+        <span id="staffSessionLabel" class="hidden px-2.5 py-2 rounded-lg border border-slate-200 text-[11px] text-slate-600"></span>
+        <button id="signOutBtn" onclick="signOutStaff()" class="hidden px-3 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-semibold" data-i18n="navSignOut">Sign out</button>
       </div>
     </div>
   </header>
 
   <!-- EXECUTIVE & CALL CENTER KPI HEADER -->
-  <section id="kpiStrip" class="max-w-[1680px] w-full mx-auto px-4 pt-4">
+  <section id="kpiStrip" class="hidden max-w-[1680px] w-full mx-auto px-4 pt-4">
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between">
+      <div class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 shadow-sm flex items-center justify-between">
         <div>
           <p class="text-xs font-medium text-slate-500" data-i18n="kpiTotal">Total Applicants</p>
-          <p id="kpiTotal" class="text-2xl font-bold text-slate-900 mt-0.5">0</p>
+          <p id="kpiTotal" class="text-xl font-bold text-slate-900 mt-0.5">0</p>
         </div>
-        <div class="w-10 h-10 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+        <div class="w-9 h-9 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
           <i data-lucide="users" class="w-5 h-5"></i>
         </div>
       </div>
 
-      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between">
+      <div class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 shadow-sm flex items-center justify-between">
         <div>
           <p class="text-xs font-medium text-slate-500" data-i18n="kpiNew">New / Uncalled</p>
-          <p id="kpiNew" class="text-2xl font-bold text-amber-600 mt-0.5">0</p>
+          <p id="kpiNew" class="text-xl font-bold text-amber-600 mt-0.5">0</p>
         </div>
-        <div class="w-10 h-10 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+        <div class="w-9 h-9 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
           <i data-lucide="phone-incoming" class="w-5 h-5"></i>
         </div>
       </div>
 
-      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between">
+      <div class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 shadow-sm flex items-center justify-between">
         <div>
           <p class="text-xs font-medium text-slate-500" data-i18n="kpiCallbacks">Callbacks Due Today</p>
-          <p id="kpiCallbacks" class="text-2xl font-bold text-rose-600 mt-0.5">0</p>
+          <p id="kpiCallbacks" class="text-xl font-bold text-rose-600 mt-0.5">0</p>
         </div>
-        <div class="w-10 h-10 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
+        <div class="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center">
           <i data-lucide="clock" class="w-5 h-5"></i>
         </div>
       </div>
 
-      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between">
+      <div class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 shadow-sm flex items-center justify-between">
         <div>
           <p class="text-xs font-medium text-slate-500" data-i18n="kpiDocs">Docs & IELTS Verified</p>
-          <p id="kpiDocs" class="text-2xl font-bold text-indigo-700 mt-0.5">0</p>
+          <p id="kpiDocs" class="text-xl font-bold text-indigo-700 mt-0.5">0</p>
         </div>
-        <div class="w-10 h-10 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center">
+        <div class="w-9 h-9 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center">
           <i data-lucide="file-check-2" class="w-5 h-5"></i>
         </div>
       </div>
 
-      <div class="bg-white rounded-xl border border-slate-200 p-3.5 shadow-sm flex items-center justify-between col-span-2 sm:col-span-1">
+      <div class="bg-white rounded-xl border border-slate-200 px-3.5 py-2.5 shadow-sm flex items-center justify-between col-span-2 sm:col-span-1">
         <div>
           <p class="text-xs font-medium text-slate-500" data-i18n="kpiContract">Contract Issued / Admitted</p>
-          <p id="kpiContract" class="text-2xl font-bold text-emerald-600 mt-0.5">0</p>
+          <p id="kpiContract" class="text-xl font-bold text-emerald-600 mt-0.5">0</p>
         </div>
-        <div class="w-10 h-10 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+        <div class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
           <i data-lucide="award" class="w-5 h-5"></i>
         </div>
       </div>
@@ -165,16 +163,16 @@
 
     <!-- LEFT PANEL: CALL CENTER SCREEN-POP & RAPID CALL LOGGER -->
     <aside class="xl:col-span-3 space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="bg-[#1E3A8A] text-white px-4 py-3 flex items-center justify-between">
+      <div class="bg-white rounded-xl border border-slate-200 shadow-sm">
+        <div class="border-b border-slate-200 px-4 py-3 flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <i data-lucide="headset" class="w-4 h-4"></i>
+            <i data-lucide="headset" class="w-4 h-4 text-blue-700"></i>
             <h2 class="text-sm font-bold" data-i18n="screenPopTitle">Call Center Screen-Pop</h2>
           </div>
-          <button onclick="resetCallForm()" class="text-xs bg-white/15 hover:bg-white/25 px-2 py-1 rounded text-white transition" data-i18n="newInquiryBtn">+ New Inquiry</button>
+          <button onclick="resetCallForm()" class="text-xs font-semibold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 px-3 py-1.5 rounded-lg transition" data-i18n="newInquiryBtn">+ New Inquiry</button>
         </div>
 
-        <div class="p-4 space-y-3">
+        <div class="px-4 pt-3 space-y-2.5">
           <!-- Instant Phone / ID Lookup -->
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1" data-i18n="lookupLabel">Instant Lookup (Phone +998... or ID)</label>
@@ -187,44 +185,31 @@
           </div>
 
           <!-- Active Candidate Banner -->
-          <div id="activeCandidateBanner" class="hidden rounded-lg border border-blue-200 bg-blue-50/70 p-3 space-y-2 fade-in">
+          <div id="activeCandidateBanner" class="hidden rounded-lg border border-blue-200 bg-blue-50/70 px-3 py-2 space-y-1.5 fade-in">
             <div class="flex items-start justify-between gap-2">
               <div>
                 <span id="popApplicantId" class="text-[11px] font-mono font-bold text-blue-700 bg-blue-100 px-1.5 py-0.5 rounded"></span>
-                <h3 id="popFullName" class="text-sm font-bold text-slate-900 mt-1"></h3>
+                <h3 id="popFullName" class="inline text-base font-bold text-slate-900 ml-1"></h3>
                 <p id="popFaculty" class="text-xs text-slate-600"></p>
               </div>
               <button onclick="openDossier(currentCallCandidateId)" class="text-xs font-semibold text-blue-700 hover:underline shrink-0" data-i18n="fullProfile">Dossier →</button>
             </div>
-            <div class="grid grid-cols-2 gap-1.5 text-[11px] text-slate-700">
+            <div class="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs text-slate-700">
               <div><span class="font-semibold">IELTS:</span> <span id="popIelts">-</span></div>
               <div><span class="font-semibold" data-i18n="lblFee">Fee:</span> <span id="popFee">-</span></div>
-              <div class="col-span-2"><span class="font-semibold" data-i18n="whereStudy">Where Study:</span> <span id="popWhereStudy">-</span></div>
-              <div class="col-span-2"><span class="font-semibold" data-i18n="knowUs">Know us:</span> <span id="popKnowUs">-</span></div>
+              <div><span class="font-semibold" data-i18n="whereStudy">Where Study:</span> <span id="popWhereStudy">-</span></div>
+              <div><span class="font-semibold" data-i18n="knowUs">Know us:</span> <span id="popKnowUs">-</span></div>
             </div>
-            <div id="popDocBadges" class="flex flex-wrap gap-1 pt-1"></div>
-            <div class="pt-2 border-t border-blue-200 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div id="popDocBadges" class="flex flex-wrap gap-1"></div>
               <span id="popWorkflowState" class="text-[10px] font-semibold text-blue-800">Owner: Call Center</span>
-              <button type="button" data-i18n="popToAdmissions" onclick="handoffCurrentCandidateToAdmissions()" class="px-2.5 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-[10px] font-bold">Send to Admissions →</button>
-            </div>
-          </div>
-
-          <!-- 1-Click Call Disposition Buttons -->
-          <div>
-            <p class="text-xs font-semibold text-slate-600 mb-1.5" data-i18n="quickDisposition">1-Click Call Disposition</p>
-            <div class="grid grid-cols-2 gap-1.5">
-              <button onclick="quickDisposition('Answered - Interested', 'Contacted')" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition text-left" data-i18n="dispInterested">✓ Answered - Interested</button>
-              <button onclick="quickDisposition('Callback Scheduled', 'Callback Scheduled')" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition text-left" data-i18n="dispCallback">◷ Callback Scheduled</button>
-              <button onclick="quickDisposition('Documents Missing', 'Documents Missing')" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition text-left" data-i18n="dispDocs">! Docs Missing</button>
-              <button onclick="quickDisposition('No Answer (Retry)', 'Callback Scheduled')" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition text-left" data-i18n="dispNoAnswer">✕ No Answer (Retry)</button>
-              <button id="dispContractButton" onclick="quickDisposition('Contract Sent', 'Contract Sent')" class="col-span-2 px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition text-center" data-i18n="dispContract">★ Contract Sent</button>
+              <button type="button" data-i18n="popToAdmissions" onclick="handoffCurrentCandidateToAdmissions()" class="px-2.5 py-1.5 rounded-lg border border-blue-300 bg-white hover:bg-blue-50 text-blue-800 text-[11px] font-bold">Send to Admissions →</button>
             </div>
           </div>
 
           <!-- Full Candidate & Call Edit Form -->
-          <div id="popOps" class="space-y-2"></div>
-          <div data-battle></div>
-          <form id="callLogForm" onsubmit="saveCallForm(event)" class="space-y-2.5 pt-2 border-t border-slate-200">
+          <div id="popRisk"></div>
+          <form id="callLogForm" onsubmit="saveCallForm(event)" class="space-y-2">
             <input type="hidden" id="formCandidateId" />
 
             <div class="grid grid-cols-2 gap-2">
@@ -256,11 +241,6 @@
               </div>
             </div>
 
-            <div>
-              <label for="formSource" class="block text-[11px] font-semibold text-slate-600" data-i18n="leadSource">Lead source</label>
-              <select id="formSource" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"></select>
-            </div>
-
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-[11px] font-semibold text-slate-600" data-i18n="fieldStage">Stage</label>
@@ -280,30 +260,17 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-3 gap-2">
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-600" data-i18n="fieldOperator">Operator</label>
-                <input id="formOperator" type="text" placeholder="Dilnoza" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-blue-500 outline-none" />
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-600" data-i18n="fieldReply">Reply</label>
-                <select id="formReply" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none">
-                  <option value="">—</option>
-                  <option value="Confirmed">Confirmed</option>
-                  <option value="Pending">Pending</option>
-                  <option value="Declined">Declined</option>
-                </select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-semibold text-slate-600" data-i18n="fieldContract">Contract</label>
-                <select id="formContract" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none">
-                  <option value="">—</option>
-                  <option value="Issued">Issued</option>
-                  <option value="Signed">Signed</option>
-                  <option value="Pending">Pending</option>
-                </select>
-              </div>
+          <!-- 1-Click Call Disposition Buttons -->
+          <div>
+            <p class="text-xs font-semibold text-slate-600 mb-1.5" data-i18n="quickDisposition">1-Click Call Disposition</p>
+            <div id="callDispositions" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-1.5">
+              <button type="button" onclick="quickDisposition('Answered - Interested', 'Contacted')" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 transition text-left" data-i18n="dispInterested">✓ Answered - Interested</button>
+              <button type="button" onclick="quickDisposition('Callback Scheduled', 'Callback Scheduled')" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition text-left" data-i18n="dispCallback">◷ Callback Scheduled</button>
+              <button type="button" onclick="quickDisposition('Documents Missing', 'Documents Missing')" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition text-left" data-i18n="dispDocs">! Docs Missing</button>
+              <button type="button" onclick="quickDisposition('No Answer (Retry)', 'Callback Scheduled')" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition text-left" data-i18n="dispNoAnswer">✕ No Answer (Retry)</button>
+              <button type="button" id="dispContractButton" onclick="quickDisposition('Contract Sent', 'Contract Sent')" class="px-2 py-1.5 text-[11px] font-semibold rounded-lg bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition text-left" data-i18n="dispContract">★ Contract Sent</button>
             </div>
+          </div>
 
             <div>
               <div class="flex items-center justify-between mb-1">
@@ -312,15 +279,55 @@
                   <span>✨</span><span data-i18n="aiSummarizeBtn">Summarize & Score</span>
                 </button>
               </div>
-              <textarea id="formNotes" rows="3" placeholder="Caller asked about IELTS 6.0 scholarship & tuition..."
+              <textarea id="formNotes" rows="2" data-i18n-ph="cdNotesPh" placeholder="Caller asked about IELTS 6.0 scholarship & tuition..."
                 class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-blue-500 outline-none"></textarea>
             </div>
 
-            <button type="submit" class="w-full py-2 px-3 rounded-lg bg-[#0F172A] hover:bg-[#1E3A8A] text-white text-xs font-semibold shadow-sm transition flex items-center justify-center gap-2">
+          </form>
+
+          <!-- Outside the form: these inputs join it through form="callLogForm"; parent and visit fields save on their own -->
+          <details id="callMore" class="rounded-lg border border-slate-200">
+            <summary class="px-3 py-2.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 rounded-lg" data-i18n="cdMore">Additional details</summary>
+            <div class="p-3 pt-1 space-y-2.5">
+            <div>
+              <label for="formSource" class="block text-[11px] font-semibold text-slate-600" data-i18n="leadSource">Lead source</label>
+              <select id="formSource" form="callLogForm" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white"></select>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600" data-i18n="fieldOperator">Operator</label>
+                <input id="formOperator" form="callLogForm" type="text" placeholder="Dilnoza" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-blue-500 outline-none" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600" data-i18n="fieldReply">Reply</label>
+                <select id="formReply" form="callLogForm" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none">
+                  <option value="">—</option>
+                  <option value="Confirmed">Confirmed</option>
+                  <option value="Pending">Pending</option>
+                  <option value="Declined">Declined</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[11px] font-semibold text-slate-600" data-i18n="fieldContract">Contract</label>
+                <select id="formContract" form="callLogForm" class="w-full px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none">
+                  <option value="">—</option>
+                  <option value="Issued">Issued</option>
+                  <option value="Signed">Signed</option>
+                  <option value="Pending">Pending</option>
+                </select>
+              </div>
+            </div>
+
+              <div id="popOps" class="space-y-2"></div>
+            </div>
+          </details>
+          <div class="sticky bottom-0 bg-white pt-2 pb-3">
+            <button type="submit" form="callLogForm" class="w-full py-3 px-3 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold shadow-sm transition flex items-center justify-center gap-2">
               <i data-lucide="save" class="w-3.5 h-3.5"></i>
               <span data-i18n="saveCallBtn">Save Candidate & Log Call</span>
             </button>
-          </form>
+          </div>
         </div>
       </div>
     </aside>
@@ -335,9 +342,29 @@
             <span id="filteredCountBadge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-slate-100 text-slate-700">0</span>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+        <!-- Import (Excel / CSV with column mapping) -->
+        <button type="button" data-act="openImport" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition">
+          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
+          <span data-i18n="btnImport">Import Excel / CSV</span>
+        </button>
+        <button type="button" data-act="openMerge" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-300 transition">
+          <i data-lucide="git-merge" class="w-3.5 h-3.5"></i>
+          <span data-i18n="btnDuplicates">Duplicates</span>
+        </button>
+
+        <!-- Export Filtered -->
+        <div class="relative inline-flex">
+          <button onclick="exportRecords('xlsx')" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-l-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border border-slate-300 transition">
+            <i data-lucide="download" class="w-3.5 h-3.5"></i>
+            <span data-i18n="exportXlsx">Export .xlsx</span>
+          </button>
+          <button onclick="exportRecords('csv')" class="inline-flex items-center px-2.5 py-2 rounded-r-lg bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold border-y border-r border-slate-300 transition">
+            .csv
+          </button>
+        </div>
           <div id="colChooserWrap" class="relative">
-            <button type="button" data-act="colToggle" class="px-3 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700" aria-haspopup="true"><span data-i18n="colColumns">Columns</span> ▾</button>
+            <button type="button" data-act="colToggle" class="px-3 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-semibold text-slate-700" aria-haspopup="true"><span data-i18n="colColumns">Columns</span> ▾</button>
             <div id="colChooserList" class="hidden absolute right-0 z-20 mt-1 w-52 bg-white border border-slate-200 rounded-lg shadow-lg p-1 max-h-72 overflow-auto"></div>
           </div>
           <div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200">
@@ -354,30 +381,17 @@
         </div>
 
         <!-- Smart Filters -->
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-2">
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
           <input id="filterSearch" type="text" oninput="onFilterChange()" data-i18n-ph="searchPh" placeholder="Search name, phone, ID, passport…" aria-label="Search"
-            class="col-span-2 sm:col-span-1 px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-blue-500 outline-none" />
+            class="col-span-2 sm:col-span-1 px-2.5 py-2 text-xs border border-slate-300 rounded-lg focus:ring-1 focus:ring-blue-500 outline-none" />
 
-          <select id="filterFaculty" onchange="onFilterChange()" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none">
+          <select id="filterFaculty" onchange="onFilterChange()" class="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white outline-none">
             <option value="">All Faculties</option>
           </select>
 
-          <select id="filterStage" onchange="onFilterChange()" aria-label="Stage" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none"></select>
+          <select id="filterStage" onchange="onFilterChange()" aria-label="Stage" class="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white outline-none"></select>
 
-          <select id="filterSource" onchange="onFilterChange()" aria-label="Lead source" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none"></select>
-
-          <select id="filterFee" onchange="onFilterChange()" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none">
-            <option value="">All Fee Types</option>
-          </select>
-
-          <select id="filterIelts" onchange="onFilterChange()" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none">
-            <option value="">IELTS: All</option>
-            <option value="has_ielts">Has IELTS</option>
-            <option value="high_ielts">IELTS ≥ 6.0</option>
-            <option value="no_ielts">No IELTS</option>
-          </select>
-
-          <select id="filterQueue" onchange="onFilterChange()" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none">
+          <select id="filterQueue" onchange="onFilterChange()" class="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white outline-none">
             <option value="" data-i18n="fqAll">All queues</option>
             <option value="callbacks_due" data-i18n="fqCallbacks">Due / Overdue Callbacks</option>
             <option value="reply_confirmed" data-i18n="fqReply">Reply: Confirmed</option>
@@ -389,8 +403,25 @@
             <option value="wrong_phone" data-i18n="qWrongPhone">Wrong / invalid phone</option>
           </select>
 
-          <select id="filterOperator" onchange="onFilterChange()" aria-label="Operator" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white outline-none"></select>
+          <select id="filterOperator" onchange="onFilterChange()" aria-label="Operator" class="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white outline-none"></select>
         </div>
+        <details id="moreFilters">
+          <summary class="text-xs font-semibold text-blue-700 py-1"><span data-i18n="apMoreFilters">More filters</span> <span id="moreFiltersCount" class="hidden px-1.5 py-0.5 rounded-full bg-blue-700 text-white text-[10px]"></span></summary>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 pt-2">
+          <select id="filterSource" onchange="onFilterChange()" aria-label="Lead source" class="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white outline-none"></select>
+
+          <select id="filterFee" onchange="onFilterChange()" class="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white outline-none">
+            <option value="">All Fee Types</option>
+          </select>
+
+          <select id="filterIelts" onchange="onFilterChange()" class="px-2.5 py-2 text-xs border border-slate-300 rounded-lg bg-white outline-none">
+            <option value="">IELTS: All</option>
+            <option value="has_ielts">Has IELTS</option>
+            <option value="high_ielts">IELTS ≥ 6.0</option>
+            <option value="no_ielts">No IELTS</option>
+          </select>
+          </div>
+        </details>
 
         <!-- TABLE VIEW -->
         <div id="tableViewContainer">
@@ -413,21 +444,21 @@
     <!-- RIGHT PANEL: AI CALL COPILOT (LOCAL AI) -->
     <aside class="xl:col-span-3 space-y-4">
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="bg-gradient-to-r from-[#0F172A] to-indigo-900 text-white px-4 py-3 flex items-center justify-between">
+        <div class="border-b border-slate-200 px-4 py-3 flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <i data-lucide="sparkles" class="w-4 h-4 text-amber-300"></i>
+            <i data-lucide="sparkles" class="w-4 h-4 text-blue-700"></i>
             <h2 class="text-sm font-bold" data-i18n="aiTitle">AI Call Copilot</h2>
           </div>
-          <span id="aiModeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-white/15 text-slate-200">KB Grounded</span>
+          <span id="aiModeBadge" class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-600" data-i18n="cdKb">Official facts only</span>
         </div>
 
         <div class="p-4 space-y-4">
           <!-- Live Caller Q&A -->
           <div class="space-y-2">
             <label class="block text-xs font-semibold text-slate-700" data-i18n="aiQuestionLabel">Live Caller Question (Strict KB Mode)</label>
-            <textarea id="aiQuestionInput" rows="2" placeholder="e.g., Does IELTS 6.5 qualify for a tuition discount in MSci Pharmacy?"
+            <textarea id="aiQuestionInput" rows="2" data-i18n-ph="cdAskPh" placeholder="e.g., Does IELTS 6.5 qualify for a tuition discount in MSci Pharmacy?"
               class="w-full px-3 py-2 text-xs border border-slate-300 rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none"></textarea>
-            <button onclick="askCopilot()" id="aiAskBtn" class="w-full py-2 px-3 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white text-xs font-semibold transition flex items-center justify-center gap-2">
+            <button onclick="askCopilot()" id="aiAskBtn" class="w-full py-2 px-3 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition flex items-center justify-center gap-2">
               <i data-lucide="bot" class="w-4 h-4"></i>
               <span data-i18n="aiAskBtn">Get 3-Bullet Operator Answer</span>
             </button>
@@ -437,6 +468,8 @@
           <div id="aiAnswerBox" class="rounded-lg bg-slate-50 border border-slate-200 p-3 text-xs text-slate-700 min-h-[110px] whitespace-pre-line leading-relaxed">
             <span class="text-slate-400" data-i18n="aiPlaceholder">AI answers strictly from your Official University Knowledge Base in the active UI language (UZ/RU/EN).</span>
           </div>
+
+          <div data-battle></div>
 
           <!-- AI Summary & Priority Score Card -->
           <div class="pt-3 border-t border-slate-200 space-y-2">
@@ -457,17 +490,17 @@
   <!-- CANDIDATE FULL DOSSIER MODAL (ALL 32 ONEDRIVE FIELDS + TIMELINE) -->
   <div id="dossierModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden fade-in">
-      <div class="bg-[#0F172A] text-white px-5 py-4 flex items-center justify-between">
+      <div class="bg-white text-slate-900 border-b border-slate-200 px-5 py-4 flex items-center justify-between">
         <div>
           <div class="flex items-center gap-2">
-            <span id="dossierIdBadge" class="px-2 py-0.5 text-xs font-mono font-bold bg-blue-600 rounded"></span>
+            <span id="dossierIdBadge" class="px-2 py-0.5 text-xs font-mono font-bold bg-blue-50 text-blue-700 rounded"></span>
             <h3 id="dossierTitle" class="text-base font-bold"></h3>
           </div>
-          <p id="dossierSubtitle" class="text-xs text-slate-300 mt-0.5"></p>
+          <p id="dossierSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
         <div class="flex items-center gap-2">
-          <button id="dossierToLogger" onclick="loadDossierIntoLogger()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold transition" data-i18n="loadToLogger">Load in Call Logger</button>
-          <button onclick="closeModal('dossierModal')" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white">
+          <button id="dossierToLogger" onclick="loadDossierIntoLogger()" class="px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-semibold transition" data-i18n="loadToLogger">Load in Call Logger</button>
+          <button onclick="closeModal('dossierModal')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900">
             <i data-lucide="x" class="w-5 h-5"></i>
           </button>
         </div>
@@ -496,12 +529,12 @@
 
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden fade-in">
-      <div class="bg-[#0F172A] text-white px-5 py-4 flex items-center justify-between">
+      <div class="bg-white text-slate-900 border-b border-slate-200 px-5 py-4 flex items-center justify-between">
         <div class="flex items-center gap-2">
-          <i data-lucide="sliders" class="w-5 h-5 text-blue-400"></i>
+          <i data-lucide="sliders" class="w-5 h-5 text-blue-700"></i>
           <h3 class="text-base font-bold" data-i18n="settingsModalTitle">Cloud Database, AI Keys & Knowledge Base</h3>
         </div>
-        <button onclick="closeModal('settingsModal')" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white">
+        <button onclick="closeModal('settingsModal')" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
@@ -557,7 +590,7 @@
           <button type="button" onclick="resetDemoData()" class="px-3 py-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 font-semibold transition" data-i18n="resetDemoBtn">Reset Local Demo Data</button>
           <div class="flex items-center gap-2">
             <button type="button" onclick="closeModal('settingsModal')" class="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 font-semibold" data-i18n="cancelBtn">Cancel</button>
-            <button type="submit" class="px-4 py-2 rounded-lg bg-[#1E3A8A] hover:bg-blue-700 text-white font-semibold" data-i18n="saveSettingsBtn">Save & Connect</button>
+            <button type="submit" class="px-4 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white font-semibold" data-i18n="saveSettingsBtn">Save & Connect</button>
           </div>
         </div>
       </form>
@@ -648,7 +681,7 @@
         kpiCallbacks: 'Callbacks Due Today',
         kpiDocs: 'Docs & IELTS Verified',
         kpiContract: 'Contract Issued / Admitted',
-        screenPopTitle: 'Call Center Screen-Pop',
+        screenPopTitle: 'Caller details',
         newInquiryBtn: '+ New Inquiry',
         lookupLabel: 'Instant Lookup (Phone +998... or ID)',
         fullProfile: 'Dossier →',
@@ -672,7 +705,7 @@
         fieldNotes: 'Call Notes',
         aiSummarizeBtn: 'Summarize & Score',
         saveCallBtn: 'Save Candidate & Log Call',
-        pipelineTitle: 'Applicant Pipeline & Audit Queue',
+        pipelineTitle: 'All applicants',
         viewTable: 'Table',
         viewKanban: 'Kanban',
         colApplicant: 'Applicant & ID',
@@ -709,7 +742,7 @@
         kpiCallbacks: 'Bugungi Qayta Qo‘ng‘iroqlar',
         kpiDocs: 'Hujjat va IELTS Tasdiqlangan',
         kpiContract: 'Shartnoma / Qabul Qilingan',
-        screenPopTitle: 'Call-Markaz Tezkor Oyna',
+        screenPopTitle: 'Qo‘ng‘iroq qiluvchi',
         newInquiryBtn: '+ Yangi Murojaat',
         lookupLabel: 'Tezkor Qidiruv (Telefon +998... yoki ID)',
         fullProfile: 'To‘liq Anketa →',
@@ -733,7 +766,7 @@
         fieldNotes: 'Qo‘ng‘iroq izohi',
         aiSummarizeBtn: 'Xulosa va Reyting',
         saveCallBtn: 'Saqlash va Qo‘ng‘iroqni Qayd Etish',
-        pipelineTitle: 'Abituriyentlar Oqimi va Hujjat Nazorati',
+        pipelineTitle: 'Barcha abituriyentlar',
         viewTable: 'Jadval',
         viewKanban: 'Kanban',
         colApplicant: 'Abituriyent va ID',
@@ -770,7 +803,7 @@
         kpiCallbacks: 'Перезвоны на сегодня',
         kpiDocs: 'Документы и IELTS проверены',
         kpiContract: 'Договор выдан / Зачислен',
-        screenPopTitle: 'Карточка звонка (Screen-Pop)',
+        screenPopTitle: 'Карточка звонящего',
         newInquiryBtn: '+ Новая заявка',
         lookupLabel: 'Быстрый поиск (Телефон +998... или ID)',
         fullProfile: 'Досье →',
@@ -794,7 +827,7 @@
         fieldNotes: 'Заметки звонка',
         aiSummarizeBtn: 'Резюме и Оценка',
         saveCallBtn: 'Сохранить и записать звонок',
-        pipelineTitle: 'Воронка абитуриентов и аудит документов',
+        pipelineTitle: 'Все абитуриенты',
         viewTable: 'Таблица',
         viewKanban: 'Канбан',
         colApplicant: 'Абитуриент и ID',
@@ -1411,7 +1444,7 @@ function t(key, vars) {
             currentStaffRole = '';
             applicants = [];
             callRecordings = [];
-            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-400/30';
+            badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200';
             badgeText.textContent = 'Sign-in required';
             updateStaffSessionUI();
             setLoginOverlay(true);
@@ -1449,14 +1482,14 @@ function t(key, vars) {
             .on('postgres_changes', { event: '*', schema: 'public', table: 'call_recordings' }, payload => handleRealtimeRecordingChange(payload))
             .subscribe();
 
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/20 text-emerald-300 border border-emerald-400/30';
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-800 border border-emerald-200';
           badgeText.textContent = 'PTU Staff · Live';
           updateStaffSessionUI();
           refreshAllViews();
           return;
         } catch (err) {
           console.error('Supabase/auth init error:', err);
-          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-400/30';
+          badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-rose-50 text-rose-800 border border-rose-200';
           badgeText.textContent = 'Cloud connection error';
           setLoginOverlay(true, 'Secure cloud connection failed: ' + (err.message || err));
           return; // Do not silently fall back to local data when a cloud project is configured.
@@ -1472,7 +1505,7 @@ function t(key, vars) {
       if (!Array.isArray(cached)) localStorage.setItem('unicall_demo_applicants', JSON.stringify(applicants));
       try { callRecordings = JSON.parse(localStorage.getItem('unicall_demo_call_recordings') || '[]'); } catch (e) { callRecordings = []; }
       callRecordings = uc2SeedDemoRecordings(callRecordings);
-      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-400/30';
+      badge.className = 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-50 text-amber-800 border border-amber-200';
       badgeText.textContent = 'Local Demo Mode';
       setLoginOverlay(false);
       updateStaffSessionUI();
@@ -1558,7 +1591,7 @@ function t(key, vars) {
         let ok = true;
         try { await srvPull(); }
         catch (err) { ok = false; console.warn('Local server:', err.message); }
-        badge.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${ok ? 'bg-emerald-500/20 text-emerald-300 border-emerald-400/30' : 'bg-rose-500/20 text-rose-300 border-rose-400/30'}`;
+        badge.className = `inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium border ${ok ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'}`;
         badgeText.textContent = t(ok ? 'localLive' : 'localOffline');
       };
       await poll();
@@ -1653,7 +1686,7 @@ function t(key, vars) {
             <div class="text-xs font-bold text-slate-900">${escapeHtml(m.name)} ${escapeHtml(m.last_name)}</div>
             <div class="text-[11px] text-slate-500">${escapeHtml(m.applicant_id || 'No ID')} • ${escapeHtml(m.phone_number)}</div>
           </div>
-          <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-200 text-slate-700">${escapeHtml(m.stage)}</span>
+          <span class="shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full border ${getStageBadgeClass(m.stage)}">${escapeHtml(stageLabel(m.stage))}</span>
         </button>
       `).join('');
       box.classList.remove('hidden');
@@ -1678,7 +1711,7 @@ function t(key, vars) {
     }
 
     function selectCandidateForCall(id) {
-      if (isCallCenterRole() && currentWorkspace !== 'call') switchWorkspace('call', true);
+      if (isCallCenterRole() && (currentWorkspace !== 'call' || isReviewOpen())) switchWorkspace('call', true);
       const c = applicants.find(a => a.id === id);
       if (!c) return;
       if (currentCallCandidateId !== c.id) AudioCtl.stop();
@@ -1713,13 +1746,13 @@ function t(key, vars) {
       updateAiSummaryDisplay(c);
       const workflow = document.getElementById('popWorkflowState');
       if (workflow) workflow.textContent = workflowStateText(c);
-      document.getElementById('popOps').innerHTML = riskBannerHtml(c) + opsHtml(c);
+      renderPopOps(c);
       renderRecordingReports();
     }
 
     function resetCallForm() {
       currentCallCandidateId = null;
-      document.getElementById('popOps').innerHTML = '';
+      renderPopOps(null);
       document.getElementById('activeCandidateBanner').classList.add('hidden');
       document.getElementById('screenPopInput').value = '';
       document.getElementById('screenPopResults').classList.add('hidden');
@@ -2326,8 +2359,8 @@ ${combinedNotes}`;
       ['uz', 'ru', 'en'].forEach(code => {
         const btn = document.getElementById('lang-' + code);
         btn.className = code === lang
-          ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition bg-blue-600 text-white'
-          : 'px-2.5 py-1 text-xs font-semibold rounded-md transition text-slate-300 hover:text-white';
+          ? 'px-2.5 py-1 text-xs font-semibold rounded-md transition bg-blue-700 text-white'
+          : 'px-2.5 py-1 text-xs font-semibold rounded-md transition text-slate-600 hover:text-slate-900';
       });
 
       const dict = I18N[lang];
@@ -2398,15 +2431,11 @@ ${combinedNotes}`;
     function applyWorkspaceTranslations() {
       if (typeof t !== 'function') return;
       const set = (id, key) => { const el = document.getElementById(id); if (el) el.textContent = t(key); };
-      for (const root of ['admissionWorkspace', 'callCenterLeadQueuePanel']) {
+      for (const root of ['workspaceNavigation', 'admissionWorkspace', 'callCenterWorkspace', 'pipelineWorkspace']) {
         document.querySelectorAll(`#${root} [data-i18n]`).forEach(el => { el.textContent = t(el.dataset.i18n); });
         document.querySelectorAll(`#${root} [data-i18n-ph]`).forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
       }
-      set('workspaceTabCallText', 'wsCc');
-      set('workspaceTabAdmissionText', 'wsAdm');
-      set('workspaceTabPipelineText', 'wsPipe');
-      set('workspaceTabDialerText', 'wsDialer');
-      set('workspaceTabAnalyticsText', 'wsAnalytics');
+      for (const w of WS_DEFS) set(w.textId, w.label);
       set('admQueueTitleTxt', 'admQueueTitle');
       set('deskTitleTxt', 'deskTitle');
       set('deskEmptyTxt', 'deskEmpty');
@@ -2414,9 +2443,9 @@ ${combinedNotes}`;
       set('admissionNotesTitleTxt', 'admNotesLabel');
       set('admissionRequestTitleTxt', 'requestBtn');
       set('admissionDecisionTitleTxt', 'nextStep');
-      set('recordingPanelTitleTxt', 'insightTitle');
-      set('ccRequestsTitleTxt', 'inboxTitle');
-      set('systemImprovementTitleTxt', 'funnelTitle');
+      set('recordingPanelTitleTxt', 'cdRecTitle');
+      set('ccRequestsTitleTxt', 'cdRequests');
+      set('systemImprovementTitleTxt', 'apIdeas');
       const request = document.getElementById('admissionCallRequest');
       if (request) request.placeholder = t('requestBtn');
     }
@@ -2431,17 +2460,16 @@ ${combinedNotes}`;
 
       const nav = document.createElement('nav');
       nav.id = 'workspaceNavigation';
-      nav.className = 'max-w-[1680px] w-full mx-auto px-4 pt-4';
       nav.innerHTML = buildWorkspaceNavHtml();
-      main.parentNode.insertBefore(nav, main);
+      main.parentNode.insertBefore(nav, document.getElementById('kpiStrip'));
 
       main.className = 'max-w-[1680px] w-full mx-auto px-4 py-4 flex-1';
       main.innerHTML = '';
       const callWorkspace = document.createElement('section');
       callWorkspace.id = 'callCenterWorkspace';
-      callWorkspace.className = 'workspace-view grid grid-cols-1 xl:grid-cols-12 gap-4 items-start';
-      callPanel.className = 'xl:col-span-5 space-y-4';
-      aiPanel.className = 'xl:col-span-7 space-y-4';
+      callWorkspace.className = 'workspace-view grid grid-cols-1 lg:grid-cols-12 gap-4 items-start';
+      callPanel.className = 'lg:col-span-7 space-y-4 min-w-0';
+      aiPanel.className = 'lg:col-span-5 space-y-4 min-w-0';
       callWorkspace.append(callPanel, aiPanel);
 
       const admissionWorkspace = document.createElement('section');
@@ -2450,7 +2478,7 @@ ${combinedNotes}`;
       admissionWorkspace.innerHTML = `
         <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
           <aside class="xl:col-span-4 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="bg-[#123B32] text-white px-4 py-3 flex items-center justify-between"><div><h2 id="admQueueTitleTxt" class="text-sm font-bold">Admissions work queue</h2><p class="text-[10px] text-emerald-100" data-i18n="admQueueSub">Only records handed over by Call Center</p></div><span id="admissionQueueCount" class="text-xs rounded-full bg-white/15 px-2 py-1">0</span></div>
+            <div class="bg-white text-slate-900 border-b border-slate-200 px-4 py-3 flex items-center justify-between"><div><h2 id="admQueueTitleTxt" class="text-sm font-bold">Admissions work queue</h2><p class="text-[11px] text-slate-500" data-i18n="admQueueSub">Only records handed over by Call Center</p></div><span id="admissionQueueCount" class="text-xs rounded-full bg-white/15 px-2 py-1">0</span></div>
             <div class="p-3 space-y-2"><input id="admissionQueueSearch" oninput="renderAdmissionWorkspace()" data-i18n-ph="admSearchPh" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500"/><select id="admissionQueueFilter" onchange="renderAdmissionWorkspace()" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-xs"><option value="open" data-i18n="admFOpen">Open reviews</option><option value="all" data-i18n="admFAll">All handed-over applicants</option><option value="contract" data-i18n="admFContract">Contract stage</option><option value="admitted" data-i18n="admFAdmitted">Admitted students</option><option value="rejected" data-i18n="admFRejected">Rejected</option></select></div>
             <div id="admissionQueueList" class="max-h-[720px] overflow-y-auto divide-y divide-slate-100"><div class="p-6 text-center text-xs text-slate-400">Loading queue…</div></div>
           </aside>
@@ -2476,44 +2504,42 @@ ${combinedNotes}`;
       pipelineWorkspace.className = 'workspace-view hidden space-y-4';
       const funnel = document.createElement('section');
       funnel.id = 'leadToStudentFunnel';
-      funnel.className = 'bg-white rounded-xl border border-slate-200 shadow-sm p-4';
-      funnel.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2 mb-3"><div><h2 class="text-sm font-bold">Lead → PTU student conversion funnel</h2><p class="text-[10px] text-slate-500">Track movement from first enquiry to verified PTU enrolment; counts use the shared applicant records.</p></div><span id="funnelConversion" class="px-3 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 text-sm font-black">0% conversion</span></div><div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2"><div class="rounded-lg bg-slate-50 p-3"><div class="text-[10px] text-slate-500">Leads</div><div id="funnelLeads" class="text-2xl font-bold">0</div></div><div class="rounded-lg bg-blue-50 p-3"><div class="text-[10px] text-blue-700">Contacted</div><div id="funnelContacted" class="text-2xl font-bold text-blue-900">0</div></div><div class="rounded-lg bg-amber-50 p-3"><div class="text-[10px] text-amber-700">Evidence complete</div><div id="funnelDocs" class="text-2xl font-bold text-amber-900">0</div></div><div class="rounded-lg bg-indigo-50 p-3"><div class="text-[10px] text-indigo-700">Documents verified</div><div id="funnelVerified" class="text-2xl font-bold text-indigo-900">0</div></div><div class="rounded-lg bg-violet-50 p-3"><div class="text-[10px] text-violet-700">Contract issued</div><div id="funnelContract" class="text-2xl font-bold text-violet-900">0</div></div><div class="rounded-lg bg-emerald-50 p-3"><div class="text-[10px] text-emerald-700">PTU students</div><div id="funnelStudents" class="text-2xl font-bold text-emerald-900">0</div></div></div><div class="grid grid-cols-1 md:grid-cols-2 gap-2 mt-3"><div class="rounded-lg border border-slate-200 p-3"><div class="flex justify-between text-[10px] mb-1"><span>Lead → student progress</span><b id="funnelProgressLabel">0 / 0</b></div><div class="h-2 rounded-full bg-slate-100 overflow-hidden"><div id="funnelProgressBar" class="h-full bg-emerald-600 rounded-full" style="width:0%"></div></div></div><div class="rounded-lg border border-slate-200 p-3 text-[10px] text-slate-500"><b class="text-slate-700">Ownership workload:</b> <span id="funnelWorkloadText">Call Center 0 open · Admissions 0 open</span></div></div>`;
-      pipelineWorkspace.appendChild(funnel);
-      pipelineWorkspace.appendChild(pipelinePanel);
+      funnel.className = 'bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden';
+      funnel.innerHTML = `<details><summary class="px-4 py-3 text-slate-900 hover:bg-slate-50"><h2 class="inline text-sm font-bold" data-i18n="funnelTitle">Lead → PTU student funnel</h2> <span id="funnelConversion" class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold">0%</span></summary><div class="p-4 border-t border-slate-200"><div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-6 gap-2"><div class="rounded-lg bg-slate-50 p-3"><div class="text-[11px] text-slate-500" data-i18n="fLeads">Leads</div><div id="funnelLeads" class="text-2xl font-bold">0</div></div><div class="rounded-lg bg-blue-50 p-3"><div class="text-[11px] text-blue-700" data-i18n="fContacted">Contacted</div><div id="funnelContacted" class="text-2xl font-bold text-blue-900">0</div></div><div class="rounded-lg bg-amber-50 p-3"><div class="text-[11px] text-amber-700" data-i18n="fDocs">Evidence complete</div><div id="funnelDocs" class="text-2xl font-bold text-amber-900">0</div></div><div class="rounded-lg bg-indigo-50 p-3"><div class="text-[11px] text-indigo-700" data-i18n="fVerified">Documents verified</div><div id="funnelVerified" class="text-2xl font-bold text-indigo-900">0</div></div><div class="rounded-lg bg-violet-50 p-3"><div class="text-[11px] text-violet-700" data-i18n="fContract">Contract issued</div><div id="funnelContract" class="text-2xl font-bold text-violet-900">0</div></div><div class="rounded-lg bg-emerald-50 p-3"><div class="text-[11px] text-emerald-700" data-i18n="fStudents">PTU students</div><div id="funnelStudents" class="text-2xl font-bold text-emerald-900">0</div></div></div><div class="grid grid-cols-1 md:grid-cols-2 gap-2 mt-3"><div class="rounded-lg border border-slate-200 p-3"><div class="flex justify-between text-[10px] mb-1"><span data-i18n="convLabel">Lead → student conversion</span><b id="funnelProgressLabel">0 / 0</b></div><div class="h-2 rounded-full bg-slate-100 overflow-hidden"><div id="funnelProgressBar" class="h-full bg-emerald-600 rounded-full" style="width:0%"></div></div></div><div class="rounded-lg border border-slate-200 p-3 text-[10px] text-slate-500"><b class="text-slate-700" data-i18n="apWorkload">Open tasks:</b> <span id="funnelWorkloadText"></span></div></div></div></details>`;
+      pipelineWorkspace.append(pipelinePanel, funnel);
       const insights = document.createElement('section');
       insights.id = 'systemImprovementPanel';
       insights.className = 'bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden';
-      insights.innerHTML = `<div class="bg-[#0F172A] text-white px-4 py-3 flex items-center justify-between"><div><h2 id="systemImprovementTitleTxt" class="text-sm font-bold">System-wide improvement desk</h2><p class="text-[10px] text-slate-300">Evidence-led recommendations extracted from recorded student and parent calls</p></div><span id="systemInsightCount" class="text-xs rounded-full bg-white/15 px-2 py-1">0</span></div><div class="p-4"><div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4"><div class="rounded-lg bg-blue-50 p-3"><div class="text-[10px] text-blue-700">Calls processed</div><div id="insightCallCount" class="text-xl font-bold text-blue-900">0</div></div><div class="rounded-lg bg-amber-50 p-3"><div class="text-[10px] text-amber-700">Improvement items</div><div id="insightRecommendationCount" class="text-xl font-bold text-amber-900">0</div></div><div class="rounded-lg bg-rose-50 p-3"><div class="text-[10px] text-rose-700">High-priority items</div><div id="insightHighCount" class="text-xl font-bold text-rose-900">0</div></div><div class="rounded-lg bg-emerald-50 p-3"><div class="text-[10px] text-emerald-700">Average call quality</div><div id="insightQualityAvg" class="text-xl font-bold text-emerald-900">—</div></div></div><div id="systemInsightList" class="space-y-3"><p class="text-xs text-slate-400">No processed call reports yet. Start the Call Center recording watcher to populate this board.</p></div></div>`;
+      insights.innerHTML = `<details><summary class="px-4 py-3 text-slate-900 hover:bg-slate-50"><h2 id="systemImprovementTitleTxt" class="inline text-sm font-bold">Improvement ideas from calls</h2> <span id="systemInsightCount" class="text-xs rounded-full bg-slate-100 text-slate-600 px-2 py-0.5">0</span></summary><div class="p-4 border-t border-slate-200"><div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4"><div class="rounded-lg bg-blue-50 p-3"><div class="text-[11px] text-blue-700" data-i18n="apCalls">Calls processed</div><div id="insightCallCount" class="text-xl font-bold text-blue-900">0</div></div><div class="rounded-lg bg-amber-50 p-3"><div class="text-[11px] text-amber-700" data-i18n="apItems">Improvement items</div><div id="insightRecommendationCount" class="text-xl font-bold text-amber-900">0</div></div><div class="rounded-lg bg-rose-50 p-3"><div class="text-[11px] text-rose-700" data-i18n="apHigh">High-priority items</div><div id="insightHighCount" class="text-xl font-bold text-rose-900">0</div></div><div class="rounded-lg bg-emerald-50 p-3"><div class="text-[11px] text-emerald-700" data-i18n="apQuality">Average call quality</div><div id="insightQualityAvg" class="text-xl font-bold text-emerald-900">—</div></div></div><div id="systemInsightList" class="space-y-3"><p class="text-xs text-slate-400">No processed call reports yet. Start the Call Center recording watcher to populate this board.</p></div></div></details>`;
       pipelineWorkspace.appendChild(insights);
 
       main.append(callWorkspace, admissionWorkspace, pipelineWorkspace);
-      addCallCenterRecordingTools(callPanel);
+      addCallCenterRecordingTools(callWorkspace);
       workspaceShellReady = true;
       applyWorkspaceTranslations();
       switchWorkspace('call', true);
     }
 
-    function addCallCenterRecordingTools(callPanel) {
+    function addCallCenterRecordingTools(callWorkspace) {
       if (document.getElementById('recordingToolsPanel')) return;
       const queuePanel = document.createElement('section');
       queuePanel.id = 'callCenterLeadQueuePanel';
-      queuePanel.className = 'bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden';
-      queuePanel.innerHTML = `<div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between"><div><h2 class="text-sm font-bold text-slate-900" data-i18n="ccqTitle">My active lead queue</h2><p class="text-[10px] text-slate-500" data-i18n="ccqSub">New leads, due callbacks and admissions follow-up requests</p></div><span id="ccLeadQueueCount" class="px-2 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">0</span></div><div class="p-3 space-y-2"><select id="callQueueFilter" onchange="renderCallCenterQueue()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white text-xs"><option value="all" data-i18n="ccqAll">All my active leads</option><option value="callbacks" data-i18n="ccqCallbacks">Callbacks due / overdue</option><option value="new" data-i18n="ccqNew">New / uncalled leads</option><option value="hot" data-i18n="ccqHot">AI Hot leads</option><option value="requests" data-i18n="ccqRequests">Admissions requests</option></select><div id="callCenterLeadQueue" class="max-h-[330px] overflow-y-auto space-y-2"><p class="text-xs text-slate-400">No active leads.</p></div></div>`;
-      callPanel.appendChild(queuePanel);
+      queuePanel.className = 'lg:col-span-7 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden';
+      queuePanel.innerHTML = `<div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between"><div><h2 class="text-sm font-bold text-slate-900" data-i18n="ccqTitle">My active lead queue</h2><p class="text-[11px] text-slate-500" data-i18n="ccqSub">New leads, due callbacks and admissions follow-up requests</p></div><span id="ccLeadQueueCount" class="px-2 py-1 rounded-full bg-blue-50 text-blue-700 text-xs font-bold">0</span></div><div class="p-3 space-y-2"><select id="callQueueFilter" onchange="renderCallCenterQueue()" class="w-full px-2.5 py-2 border border-slate-300 rounded-lg bg-white text-xs"><option value="all" data-i18n="ccqAll">All my active leads</option><option value="callbacks" data-i18n="ccqCallbacks">Callbacks due / overdue</option><option value="new" data-i18n="ccqNew">New / uncalled leads</option><option value="hot" data-i18n="ccqHot">AI Hot leads</option><option value="requests" data-i18n="ccqRequests">Admissions requests</option></select><div id="callCenterLeadQueue" class="max-h-[330px] overflow-y-auto space-y-2"><p class="text-xs text-slate-400">No active leads.</p></div></div>`;
+      callWorkspace.appendChild(queuePanel);
       const panel = document.createElement('section');
       panel.id = 'recordingToolsPanel';
-      panel.className = 'bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden';
+      panel.className = 'lg:col-span-12 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden';
       panel.innerHTML = `
-        <div class="bg-[#263449] text-white px-4 py-3 flex items-center justify-between"><div><h2 id="recordingPanelTitleTxt" class="text-sm font-bold">Recorded-call AI analysis</h2><p class="text-[10px] text-slate-300">Automatic folder processing · searchable reports · coaching feedback</p></div><span id="recordingAgentBadge" class="text-[10px] rounded-full bg-white/15 px-2 py-1">Folder watcher</span></div>
-        <div class="p-4 space-y-3"><div class="rounded-lg bg-blue-50 border border-blue-200 p-3 text-[11px] text-blue-900"><b>Windows intake folder:</b><br/><code class="font-mono">C:\\PTU_Call_Center\\Recordings\\Incoming</code><br/><span class="text-blue-800">The companion agent monitors this folder and writes reports to the Processed folder. Configure the phone system/export tool to save recordings here.</span></div>
-        <div class="flex flex-wrap items-center gap-2"><label class="px-3 py-2 rounded-lg bg-slate-800 text-white text-xs font-bold cursor-pointer">Import report JSON<input id="recordingReportFiles" type="file" accept=".json,application/json" multiple class="hidden" onchange="importCallRecordingReports(event)"/></label><button type="button" onclick="refreshCallRecordingData()" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold">Refresh reports</button><span id="recordingReportStatus" class="text-[10px] text-slate-500">Cloud sync is enabled after the Supabase recording table is installed.</span></div>
-        <div id="recordingReportsList" class="space-y-2"><p class="text-xs text-slate-400">No call recordings analysed yet.</p></div></div>`;
-      callPanel.appendChild(panel);
+        <details><summary class="px-4 py-3 text-slate-900 hover:bg-slate-50"><h2 id="recordingPanelTitleTxt" class="inline text-sm font-bold">Recorded calls and AI reports</h2> <span id="recordingAgentBadge" class="text-[11px] rounded-full bg-slate-100 text-slate-600 px-2 py-1" data-i18n="cdRecBadge">Automatic</span></summary>
+        <div class="p-4 space-y-3 border-t border-slate-200"><div class="rounded-lg bg-blue-50 border border-blue-200 p-3 text-[11px] text-blue-900"><b data-i18n="cdRecFolder">Recordings folder:</b><br/><code class="font-mono">C:\\PTU_Call_Center\\Recordings\\Incoming</code><br/><span class="text-blue-800" data-i18n="cdRecHint">Recordings saved here are analysed automatically.</span></div>
+        <div class="flex flex-wrap items-center gap-2"><label class="px-3 py-2 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold cursor-pointer"><span data-i18n="cdRecImport">Import report (JSON)</span><input id="recordingReportFiles" type="file" accept=".json,application/json" multiple class="hidden" onchange="importCallRecordingReports(event)"/></label><button type="button" onclick="refreshCallRecordingData()" class="px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold" data-i18n="cdRecRefresh">Refresh reports</button><span id="recordingReportStatus" class="text-[11px] text-slate-500"></span></div>
+        <div id="recordingReportsList" class="space-y-2"><p class="text-xs text-slate-400">No call recordings analysed yet.</p></div></div></details>`;
       const inbox = document.createElement('section');
       inbox.id = 'callCenterTaskInbox';
-      inbox.className = 'bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden';
-      inbox.innerHTML = `<div class="px-4 py-3 bg-blue-50 border-b border-blue-100"><h2 id="ccRequestsTitleTxt" class="text-sm font-bold text-blue-950">Admissions → Call Center requests</h2><p class="text-[10px] text-blue-700">Requests created by Admissions appear here for follow-up.</p></div><div id="callCenterTaskList" class="p-3 space-y-2"><p class="text-xs text-slate-400">No open requests.</p></div>`;
-      callPanel.appendChild(inbox);
+      inbox.className = 'lg:col-span-5 bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden';
+      inbox.innerHTML = `<div class="px-4 py-3 border-b border-slate-200"><h2 id="ccRequestsTitleTxt" class="text-sm font-bold text-slate-900">Admissions → Call Center requests</h2><p class="text-[11px] text-slate-500" data-i18n="cdRequestsSub">Admissions asks you to contact these students.</p></div><div id="callCenterTaskList" class="p-3 space-y-2"><p class="text-xs text-slate-400">No open requests.</p></div>`;
+      callWorkspace.append(inbox, panel);
     }
 
     
@@ -2579,7 +2605,7 @@ ${combinedNotes}`;
       document.getElementById('admissionQueueCount').textContent = queue.length;
       document.getElementById('admissionQueueList').innerHTML = queue.map(a => `
         <button type="button" onclick="selectAdmissionApplicant(${jsArg(a.id)})" class="w-full text-left p-3 hover:bg-emerald-50 transition ${selectedAdmissionId === a.id ? 'bg-emerald-50 border-l-4 border-emerald-600' : ''}">
-          <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-slate-900">${escapeHtml(a.name)} ${escapeHtml(a.last_name)}</span><span class="text-[9px] rounded-full px-2 py-0.5 bg-slate-100 text-slate-700">${escapeHtml(admStatusLabel(a.admission_status || 'In review'))}</span></div>
+          <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-slate-900">${escapeHtml(a.name)} ${escapeHtml(a.last_name)}</span><span class="text-[11px] rounded-full px-2 py-0.5 bg-slate-100 text-slate-700">${escapeHtml(admStatusLabel(a.admission_status || 'In review'))}</span></div>
           <div class="text-[10px] text-slate-500 mt-1">${escapeHtml(a.applicant_id || t('noId'))} · ${escapeHtml(a.faculty_type || t('facultyUndecided'))}</div>
           <div class="flex items-center justify-between mt-2"><span class="text-[10px] text-slate-500">${escapeHtml(a.phone_number || '')}</span><span class="text-[10px] font-bold text-emerald-700">${escapeHtml(t('admOpenTasks', { n: (a.workflow_tasks || []).filter(x => x.to_team === 'admissions' && x.status === 'open').length }))}</span></div>
         </button>`).join('') || `<p class="p-6 text-center text-xs text-slate-400">${escapeHtml(t('admEmptyQueue'))}</p>`;
@@ -2624,7 +2650,7 @@ ${combinedNotes}`;
         const status = selected.admission_checklist?.[d.key] || (d.present ? 'pending' : 'missing');
         if (['verified', 'not_required'].includes(status)) complete++;
         const statusStyle = status === 'verified' ? 'text-emerald-700 bg-emerald-50 border-emerald-200' : status === 'problem' ? 'text-rose-700 bg-rose-50 border-rose-200' : status === 'not_required' ? 'text-slate-600 bg-slate-100 border-slate-200' : 'text-amber-800 bg-amber-50 border-amber-200';
-        return `<div class="rounded-lg border border-slate-200 p-3"><div class="flex items-start justify-between gap-2"><div><div class="text-xs font-bold text-slate-800">${escapeHtml(d.label)}</div><div class="text-[10px] text-slate-500 mt-1">${escapeHtml(t(d.present ? 'docEvidence' : 'docNoEvidence'))}</div>${d.present && isHttpUrl(d.url) ? `<a href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 text-[10px] text-blue-700 underline">${escapeHtml(t('docOpenSource'))}</a>` : ''}</div><span class="text-[9px] rounded-full border px-2 py-1 ${statusStyle}">${escapeHtml(t('chk_' + status))}</span></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-1 mt-2"><button type="button" onclick="setAdmissionDocStatus('${d.key}','uploaded')" class="rounded px-2 py-1 text-[10px] font-bold bg-amber-50 text-amber-800 hover:bg-amber-100">${escapeHtml(t('docUploaded'))}</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','verified')" class="rounded px-2 py-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">${escapeHtml(t('docBtnVerified'))}</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','problem')" class="rounded px-2 py-1 text-[10px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100">${escapeHtml(t('docBtnProblem'))}</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','not_required')" class="rounded px-2 py-1 text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">${escapeHtml(t('docBtnNa'))}</button></div></div>`;
+        return `<div class="rounded-lg border border-slate-200 p-3"><div class="flex items-start justify-between gap-2"><div><div class="text-xs font-bold text-slate-800">${escapeHtml(d.label)}</div><div class="text-[10px] text-slate-500 mt-1">${escapeHtml(t(d.present ? 'docEvidence' : 'docNoEvidence'))}</div>${d.present && isHttpUrl(d.url) ? `<a href="${escapeHtml(d.url)}" target="_blank" rel="noopener noreferrer" class="inline-block mt-1 text-[10px] text-blue-700 underline">${escapeHtml(t('docOpenSource'))}</a>` : ''}</div><span class="text-[11px] rounded-full border px-2 py-1 ${statusStyle}">${escapeHtml(t('chk_' + status))}</span></div><div class="grid grid-cols-2 sm:grid-cols-4 gap-1 mt-2"><button type="button" onclick="setAdmissionDocStatus('${d.key}','uploaded')" class="rounded px-2 py-1 text-[10px] font-bold bg-amber-50 text-amber-800 hover:bg-amber-100">${escapeHtml(t('docUploaded'))}</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','verified')" class="rounded px-2 py-1 text-[10px] font-bold bg-emerald-50 text-emerald-700 hover:bg-emerald-100">${escapeHtml(t('docBtnVerified'))}</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','problem')" class="rounded px-2 py-1 text-[10px] font-bold bg-rose-50 text-rose-700 hover:bg-rose-100">${escapeHtml(t('docBtnProblem'))}</button><button type="button" onclick="setAdmissionDocStatus('${d.key}','not_required')" class="rounded px-2 py-1 text-[10px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">${escapeHtml(t('docBtnNa'))}</button></div></div>`;
       }).join('');
       document.getElementById('admissionDocProgress').textContent = t('docAccepted', { n: complete });
 
@@ -2634,7 +2660,7 @@ ${combinedNotes}`;
       document.getElementById('admissionEligibilityNote').textContent = t('eligWrap', { e: eligibility });
 
       const timeline = (selected.workflow_events || []).slice(0, 8).map(e => `<div class="flex gap-2"><span class="text-slate-400">${escapeHtml(fmtDateTime(e.timestamp))}</span><b>${escapeHtml(e.action)}</b><span>${escapeHtml(e.note || '')}</span></div>`).join('') || `<p class="text-slate-400">${escapeHtml(t('admNoEvents'))}</p>`;
-      const tasks = (selected.workflow_tasks || []).filter(x => x.status === 'open').map(x => `<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-2"><div><b>${escapeHtml(x.title)}</b><div>${escapeHtml(x.message || '')}</div><div class="text-[9px] text-slate-400">${escapeHtml(teamLabel(x.from_team))} → ${escapeHtml(teamLabel(x.to_team))} · ${escapeHtml(t('prio_' + (x.priority || 'Normal')))}</div></div>${x.to_team === 'admissions' ? `<button onclick="completeWorkflowTask(${jsArg(selected.id)},${jsArg(x.id)})" class="text-[10px] text-emerald-700 font-bold">${escapeHtml(t('admComplete'))}</button>` : ''}</div>`).join('');
+      const tasks = (selected.workflow_tasks || []).filter(x => x.status === 'open').map(x => `<div class="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-slate-50 p-2"><div><b>${escapeHtml(x.title)}</b><div>${escapeHtml(x.message || '')}</div><div class="text-[11px] text-slate-400">${escapeHtml(teamLabel(x.from_team))} → ${escapeHtml(teamLabel(x.to_team))} · ${escapeHtml(t('prio_' + (x.priority || 'Normal')))}</div></div>${x.to_team === 'admissions' ? `<button onclick="completeWorkflowTask(${jsArg(selected.id)},${jsArg(x.id)})" class="text-[10px] text-emerald-700 font-bold">${escapeHtml(t('admComplete'))}</button>` : ''}</div>`).join('');
       document.getElementById('admissionWorkflowTimeline').innerHTML = `<div class="font-bold text-slate-800 mb-2">${escapeHtml(t('admActivity'))}</div>${tasks || `<p class="text-slate-400">${escapeHtml(t('admNoTasks'))}</p>`}<div class="mt-2 space-y-1">${timeline}</div>`;
       document.getElementById('admissionDecisionHint').textContent = t(selected.contract === 'Issued' ? 'admHintSign' : 'admHintVerify');
     }
@@ -2770,14 +2796,14 @@ ${combinedNotes}`;
       target.innerHTML = rows.slice(0, 30).map(a => {
         const tasks = (a.workflow_tasks || []).filter(t => t.to_team === 'call_center' && t.status === 'open');
         const due = a.callback_date && isCallbackDueTodayOrOverdue(a.callback_date) ? t('ccqDue') : a.callback_date ? fmtDateTime(a.callback_date) : t('ccqNoCallback');
-        return `<button type="button" onclick="selectCandidateForCall(${jsArg(a.id)})" class="w-full text-left rounded-lg border border-slate-200 p-2.5 hover:border-blue-400 hover:bg-blue-50/40 transition"><div class="flex items-start justify-between gap-2"><b class="text-xs text-slate-900">${escapeHtml(a.name)} ${escapeHtml(a.last_name)}</b><span class="text-[9px] rounded-full px-1.5 py-0.5 ${a.ai_score === 'Hot' ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'}">${escapeHtml(a.ai_score || stageLabel(a.stage))}</span></div><div class="text-[10px] text-slate-500 mt-1">${escapeHtml(a.applicant_id || t('noId'))} · ${escapeHtml(a.faculty_type || t('facultyUndecided'))}</div><div class="mt-2 flex justify-between gap-2"><span class="text-[10px] ${isCallbackDueTodayOrOverdue(a.callback_date) ? 'text-rose-700 font-bold' : 'text-slate-500'}">${escapeHtml(due)}</span><span class="text-[10px] text-blue-700">${escapeHtml(tasks.length ? t('ccqRequestCount', { n: tasks.length }) : t('ccqOpen'))} →</span></div></button>`;
-      }).join('') || '<p class="text-xs text-slate-400 p-2">No leads match this queue filter.</p>';
+        return `<button type="button" onclick="selectCandidateForCall(${jsArg(a.id)})" class="w-full text-left rounded-lg border border-slate-200 p-2.5 hover:border-blue-400 hover:bg-blue-50/40 transition"><div class="flex items-start justify-between gap-2"><b class="text-xs text-slate-900">${escapeHtml(a.name)} ${escapeHtml(a.last_name)}</b><span class="text-[11px] shrink-0 rounded-full border px-2 py-0.5 ${a.ai_score === 'Hot' ? 'bg-rose-100 text-rose-700 border-rose-200' : getStageBadgeClass(a.stage)}">${escapeHtml(a.ai_score === 'Hot' ? t('cdHot') : stageLabel(a.stage))}</span></div><div class="text-[10px] text-slate-500 mt-1">${escapeHtml(a.applicant_id || t('noId'))} · ${escapeHtml(a.faculty_type || t('facultyUndecided'))}</div><div class="mt-2 flex justify-between gap-2"><span class="text-[10px] ${isCallbackDueTodayOrOverdue(a.callback_date) ? 'text-rose-700 font-bold' : 'text-slate-500'}">${escapeHtml(due)}</span><span class="text-[10px] text-blue-700">${escapeHtml(tasks.length ? t('ccqRequestCount', { n: tasks.length }) : t('ccqOpen'))} →</span></div></button>`;
+      }).join('') || `<p class="text-xs text-slate-500 p-2">${escapeHtml(t('ccqEmpty'))}</p>`;
     }
 
     function renderTeamInboxForCallCenter() {
       const target = document.getElementById('callCenterTaskList'); if (!target) return;
       const items = applicants.flatMap(a => (a.workflow_tasks || []).filter(t => t.to_team === 'call_center' && t.status === 'open').map(t => ({ ...t, applicant: a })));
-      target.innerHTML = items.map(x => `<div class="rounded-lg border border-slate-200 p-3 space-y-1"><div class="flex items-start justify-between gap-2"><div class="text-xs font-bold text-slate-900">${escapeHtml(x.title)}</div><span class="text-[9px] px-2 py-0.5 rounded-full ${x.priority === 'Urgent' ? 'bg-rose-100 text-rose-700' : x.priority === 'High' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}">${escapeHtml(t('prio_' + (x.priority || 'Normal')))}</span></div><div class="text-[10px] text-blue-700 font-semibold">${escapeHtml(x.applicant.name)} ${escapeHtml(x.applicant.last_name)} · ${escapeHtml(x.applicant.applicant_id || '')}</div><p class="text-[11px] text-slate-600">${escapeHtml(x.message || '')}</p><div class="flex items-center justify-between pt-1"><button onclick="selectCandidateForCall(${jsArg(x.applicant.id)})" class="text-[10px] font-bold text-blue-700">${escapeHtml(t('inboxOpen'))}</button><button onclick="completeWorkflowTask(${jsArg(x.applicant.id)},${jsArg(x.id)})" class="text-[10px] font-bold text-emerald-700">${escapeHtml(t('inboxDone'))}</button></div></div>`).join('') || `<p class="text-xs text-slate-400">${escapeHtml(t('inboxNone'))}</p>`;
+      target.innerHTML = items.map(x => `<div class="rounded-lg border border-slate-200 p-3 space-y-1"><div class="flex items-start justify-between gap-2"><div class="text-xs font-bold text-slate-900">${escapeHtml(x.title)}</div><span class="text-[11px] px-2 py-0.5 rounded-full ${x.priority === 'Urgent' ? 'bg-rose-100 text-rose-700' : x.priority === 'High' ? 'bg-amber-100 text-amber-700' : 'bg-slate-100 text-slate-600'}">${escapeHtml(t('prio_' + (x.priority || 'Normal')))}</span></div><div class="text-[10px] text-blue-700 font-semibold">${escapeHtml(x.applicant.name)} ${escapeHtml(x.applicant.last_name)} · ${escapeHtml(x.applicant.applicant_id || '')}</div><p class="text-[11px] text-slate-600">${escapeHtml(x.message || '')}</p><div class="flex items-center justify-between pt-1"><button onclick="selectCandidateForCall(${jsArg(x.applicant.id)})" class="text-[10px] font-bold text-blue-700">${escapeHtml(t('inboxOpen'))}</button><button onclick="completeWorkflowTask(${jsArg(x.applicant.id)},${jsArg(x.id)})" class="text-[10px] font-bold text-emerald-700">${escapeHtml(t('inboxDone'))}</button></div></div>`).join('') || `<p class="text-xs text-slate-400">${escapeHtml(t('inboxNone'))}</p>`;
     }
 
     
@@ -2810,12 +2836,12 @@ ${combinedNotes}`;
       document.getElementById('funnelVerified').textContent = docsVerified;
       document.getElementById('funnelContract').textContent = contracts;
       document.getElementById('funnelStudents').textContent = students;
-      document.getElementById('funnelConversion').textContent = `${conversion}% conversion`;
+      document.getElementById('funnelConversion').textContent = `${conversion}%`;
       document.getElementById('funnelProgressLabel').textContent = `${students} / ${leads} students`;
       document.getElementById('funnelProgressBar').style.width = `${conversion}%`;
       const ccOpen = applicants.reduce((n, a) => n + (a.workflow_tasks || []).filter(t => t.to_team === 'call_center' && t.status === 'open').length, 0);
       const admOpen = applicants.reduce((n, a) => n + (a.workflow_tasks || []).filter(t => t.to_team === 'admissions' && t.status === 'open').length, 0);
-      document.getElementById('funnelWorkloadText').textContent = `Call Center ${ccOpen} open task(s) · Admissions ${admOpen} open task(s)`;
+      document.getElementById('funnelWorkloadText').textContent = `${t('wsCc')}: ${ccOpen} · ${t('wsAdm')}: ${admOpen}`;
     }
 
     function renderSystemInsights() {
@@ -2850,7 +2876,7 @@ ${combinedNotes}`;
           <div class="p-3 space-y-2">${items.map(r => {
             const severity = String(r.severity || r.priority || 'medium').toLowerCase();
             const tone = ['critical', 'urgent', 'high'].includes(severity) ? 'bg-rose-50 border-rose-200 text-rose-800' : severity === 'low' ? 'bg-slate-50 border-slate-200 text-slate-700' : 'bg-amber-50 border-amber-200 text-amber-900';
-            return `<article class="rounded-lg border p-3 ${tone}"><div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[10px] font-bold">${escapeHtml(r.type)}</span><span class="text-[9px] uppercase font-bold">${escapeHtml(severity)}</span></div><p class="text-xs mt-2">${escapeHtml(r.comment || r.recommendation || r.issue || r.description || '')}</p>${r.evidence ? `<p class="text-[10px] mt-1 opacity-75"><b>Evidence:</b> ${escapeHtml(r.evidence)}</p>` : ''}${r.recommended_change || r.action ? `<p class="text-[11px] mt-2"><b>Recommended change:</b> ${escapeHtml(r.recommended_change || r.action)}</p>` : ''}${r.expected_impact ? `<p class="text-[10px] mt-1"><b>Expected impact:</b> ${escapeHtml(r.expected_impact)}</p>` : ''}${r.success_measure ? `<p class="text-[10px] mt-1"><b>Success measure:</b> ${escapeHtml(r.success_measure)}</p>` : ''}<p class="text-[9px] mt-2 opacity-70">Source: ${escapeHtml(r.file || 'Call recording analysis')} · Owner: ${escapeHtml(r.suggested_owner || r.owner || 'To be assigned')}</p></article>`;
+            return `<article class="rounded-lg border p-3 ${tone}"><div class="flex flex-wrap items-center justify-between gap-2"><span class="text-[10px] font-bold">${escapeHtml(r.type)}</span><span class="text-[11px] uppercase font-bold">${escapeHtml(severity)}</span></div><p class="text-xs mt-2">${escapeHtml(r.comment || r.recommendation || r.issue || r.description || '')}</p>${r.evidence ? `<p class="text-[10px] mt-1 opacity-75"><b>Evidence:</b> ${escapeHtml(r.evidence)}</p>` : ''}${r.recommended_change || r.action ? `<p class="text-[11px] mt-2"><b>Recommended change:</b> ${escapeHtml(r.recommended_change || r.action)}</p>` : ''}${r.expected_impact ? `<p class="text-[10px] mt-1"><b>Expected impact:</b> ${escapeHtml(r.expected_impact)}</p>` : ''}${r.success_measure ? `<p class="text-[10px] mt-1"><b>Success measure:</b> ${escapeHtml(r.success_measure)}</p>` : ''}<p class="text-[11px] mt-2 opacity-70">Source: ${escapeHtml(r.file || 'Call recording analysis')} · Owner: ${escapeHtml(r.suggested_owner || r.owner || 'To be assigned')}</p></article>`;
           }).join('')}</div>
         </section>`).join('') || '<p class="text-xs text-slate-400">No call-derived improvement recommendations are available yet. Once the watcher analyses recordings, this board groups feedback for Call Center, Admissions, Knowledge Base, Student Finance, Marketing and Operations.</p>';
     }
@@ -3244,6 +3270,32 @@ ${combinedNotes}`;
     // I18N V2 — keys for the 2026 upgrade (generated, UZ/RU/EN parity enforced at build time)
     const I18N_V2 = {
  "en": {
+  "navCall": "Call Desk",
+  "cdNotesPh": "Caller asked about IELTS 6.0, scholarship and tuition…",
+  "cdAskPh": "Example: does IELTS 6.5 give a tuition discount?",
+  "navApplicants": "Applicants",
+  "navInbox": "Instagram Inbox",
+  "navMore": "More tools",
+  "navSearch": "Search",
+  "navSignOut": "Sign out",
+  "cdMore": "Additional details",
+  "cdKb": "Official facts only",
+  "cdHot": "Hot",
+  "cdRequests": "Requests from Admissions",
+  "cdRequestsSub": "Admissions asks you to contact these students.",
+  "cdRecTitle": "Recorded calls and AI reports",
+  "cdRecBadge": "Automatic",
+  "cdRecFolder": "Recordings folder:",
+  "cdRecHint": "Recordings saved here are analysed automatically.",
+  "cdRecImport": "Import report (JSON)",
+  "cdRecRefresh": "Refresh reports",
+  "apMoreFilters": "More filters",
+  "apIdeas": "Improvement ideas from calls",
+  "apCalls": "Calls processed",
+  "apItems": "Ideas",
+  "apHigh": "High priority",
+  "apQuality": "Average call quality",
+  "apWorkload": "Open tasks:",
   "localSectionTitle": "Local server (data stays on this PC)",
   "localUrlLabel": "Local Server URL",
   "localTokenLabel": "Staff token",
@@ -3684,6 +3736,32 @@ ${combinedNotes}`;
   "xlsxMissing": "Excel library is not loaded (check your connection)."
  },
  "ru": {
+  "navCall": "Звонки",
+  "cdNotesPh": "Спросили про IELTS 6.0, грант и оплату…",
+  "cdAskPh": "Например: даёт ли IELTS 6.5 скидку на обучение?",
+  "navApplicants": "Абитуриенты",
+  "navInbox": "Instagram",
+  "navMore": "Другие разделы",
+  "navSearch": "Поиск",
+  "navSignOut": "Выйти",
+  "cdMore": "Дополнительные данные",
+  "cdKb": "Только официальные факты",
+  "cdHot": "Горячий",
+  "cdRequests": "Запросы приёмной комиссии",
+  "cdRequestsSub": "Приёмная комиссия просит связаться с этими студентами.",
+  "cdRecTitle": "Записи звонков и отчёты ИИ",
+  "cdRecBadge": "Автоматически",
+  "cdRecFolder": "Папка записей:",
+  "cdRecHint": "Записи из этой папки анализируются автоматически.",
+  "cdRecImport": "Загрузить отчёт (JSON)",
+  "cdRecRefresh": "Обновить отчёты",
+  "apMoreFilters": "Ещё фильтры",
+  "apIdeas": "Идеи улучшений из звонков",
+  "apCalls": "Обработано звонков",
+  "apItems": "Идеи",
+  "apHigh": "Высокий приоритет",
+  "apQuality": "Среднее качество звонков",
+  "apWorkload": "Открытые задачи:",
   "localSectionTitle": "Локальный сервер (данные остаются на этом ПК)",
   "localUrlLabel": "Адрес локального сервера",
   "localTokenLabel": "Токен сотрудника",
@@ -4124,6 +4202,32 @@ ${combinedNotes}`;
   "xlsxMissing": "Библиотека Excel не загружена (проверьте сеть)."
  },
  "uz": {
+  "navCall": "Qo‘ng‘iroqlar",
+  "cdNotesPh": "IELTS 6.0, grant va kontrakt haqida so‘radi…",
+  "cdAskPh": "Masalan: IELTS 6.5 kontraktga chegirma beradimi?",
+  "navApplicants": "Abituriyentlar",
+  "navInbox": "Instagram xabarlari",
+  "navMore": "Boshqa bo‘limlar",
+  "navSearch": "Qidirish",
+  "navSignOut": "Chiqish",
+  "cdMore": "Qo‘shimcha ma’lumotlar",
+  "cdKb": "Faqat rasmiy ma’lumot",
+  "cdHot": "Issiq",
+  "cdRequests": "Qabul komissiyasi so‘rovlari",
+  "cdRequestsSub": "Qabul komissiyasi shu talabalar bilan bog‘lanishni so‘raydi.",
+  "cdRecTitle": "Qo‘ng‘iroq yozuvlari va AI hisobotlari",
+  "cdRecBadge": "Avtomatik",
+  "cdRecFolder": "Yozuvlar papkasi:",
+  "cdRecHint": "Bu papkadagi yozuvlar avtomatik tahlil qilinadi.",
+  "cdRecImport": "Hisobot yuklash (JSON)",
+  "cdRecRefresh": "Hisobotlarni yangilash",
+  "apMoreFilters": "Yana filtrlar",
+  "apIdeas": "Qo‘ng‘iroqlardan takliflar",
+  "apCalls": "Tahlil qilingan qo‘ng‘iroqlar",
+  "apItems": "Takliflar",
+  "apHigh": "Yuqori ustuvorlik",
+  "apQuality": "O‘rtacha qo‘ng‘iroq sifati",
+  "apWorkload": "Ochiq vazifalar:",
   "localSectionTitle": "Lokal server (ma’lumotlar shu kompyuterda qoladi)",
   "localUrlLabel": "Lokal server manzili",
   "localTokenLabel": "Xodim tokeni",
@@ -4852,7 +4956,7 @@ ${combinedNotes}`;
       if (!mg.primary || !records.some(r => r.id === mg.primary)) mg.primary = [...records].sort((x, y) => mergeRecordCompleteness(y) - mergeRecordCompleteness(x))[0].id;
       const primary = records.find(r => r.id === mg.primary);
       const diffFields = MERGE_FIELDS.filter(f => new Set(records.map(r => txt(r[f]))).size > 1);
-      const head = records.map(r => `<th class="px-2 py-2 text-left align-top min-w-[150px]"><label class="flex items-start gap-1.5 cursor-pointer"><input type="radio" name="mergePrimary" data-act="mergePrimary" data-id="${escapeHtml(r.id)}" ${r.id === mg.primary ? 'checked' : ''} class="mt-0.5"/><span><b class="text-xs text-slate-900">${escapeHtml(fullName(r))}</b><br/><span class="text-[10px] text-slate-500 font-mono">${escapeHtml(r.applicant_id || '')}</span><br/><span class="text-[10px] text-slate-500">${escapeHtml(t('mergeCalls', { n: (r.call_history || []).length }))} · ${escapeHtml(stageLabel(r.stage))}</span>${r.id === mg.primary ? `<br/><span class="inline-block mt-0.5 px-1.5 rounded bg-blue-600 text-white text-[9px] font-bold">${escapeHtml(t('mergeKeep'))}</span>` : ''}</span></label></th>`).join('');
+      const head = records.map(r => `<th class="px-2 py-2 text-left align-top min-w-[150px]"><label class="flex items-start gap-1.5 cursor-pointer"><input type="radio" name="mergePrimary" data-act="mergePrimary" data-id="${escapeHtml(r.id)}" ${r.id === mg.primary ? 'checked' : ''} class="mt-0.5"/><span><b class="text-xs text-slate-900">${escapeHtml(fullName(r))}</b><br/><span class="text-[10px] text-slate-500 font-mono">${escapeHtml(r.applicant_id || '')}</span><br/><span class="text-[10px] text-slate-500">${escapeHtml(t('mergeCalls', { n: (r.call_history || []).length }))} · ${escapeHtml(stageLabel(r.stage))}</span>${r.id === mg.primary ? `<br/><span class="inline-block mt-0.5 px-1.5 rounded bg-blue-600 text-white text-[11px] font-bold">${escapeHtml(t('mergeKeep'))}</span>` : ''}</span></label></th>`).join('');
       const rows = diffFields.map(f => {
         const chosen = mg.picks[f] || (txt(primary[f]) ? primary.id : (records.find(r => txt(r[f])) || primary).id);
         const col = ONEDRIVE_COLUMNS.find(c => c.db === f);
@@ -4955,7 +5059,7 @@ ${combinedNotes}`;
       operator: { label: 'fieldOperator', sort: a => txt(a.operator_name).toLowerCase(), cell: a => `<span class="text-slate-700">${escapeHtml(a.operator_name || '—')}</span>` },
       last_contact: { label: 'colLastContact', sort: a => lastContactMs(a), cell: a => { const ms = lastContactMs(a); return `<span class="text-slate-600">${ms ? escapeHtml(fmtDateTime(new Date(ms).toISOString())) : '—'}</span>`; } },
       reply: { label: 'fieldReply', sort: a => txt(a.reply), cell: a => `<span class="text-slate-700">${escapeHtml(a.reply || '—')}</span> <span class="text-slate-400">/</span> <span class="text-slate-700">${escapeHtml(a.contract || '—')}</span>` },
-      actions: { label: 'colActions', sort: null, cell: a => `<div class="flex justify-end gap-1">${isCallCenterRole() ? `<button type="button" data-act="dial" data-id="${escapeHtml(a.id)}" class="px-2 py-1 rounded-lg bg-[#1E3A8A] hover:bg-blue-700 text-white text-[11px] font-semibold" title="${escapeHtml(t('callBtn'))}">📞</button>` : ''}<button type="button" data-act="msg" data-id="${escapeHtml(a.id)}" class="px-2 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 text-[11px]" title="${escapeHtml(t('outreachTitle'))}">✉</button></div>` }
+      actions: { label: 'colActions', sort: null, cell: a => `<div class="flex justify-end gap-1">${isCallCenterRole() ? `<button type="button" data-act="dial" data-id="${escapeHtml(a.id)}" class="px-2 py-1 rounded-lg border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[11px]" title="${escapeHtml(t('callBtn'))}">📞</button>` : ''}<button type="button" data-act="msg" data-id="${escapeHtml(a.id)}" class="px-2 py-1 rounded-lg border border-slate-300 hover:bg-slate-50 text-[11px]" title="${escapeHtml(t('outreachTitle'))}">✉</button></div>` }
     };
 
     function sortApplicants(list) {
@@ -5031,7 +5135,7 @@ ${combinedNotes}`;
         const c = TABLE_COLUMNS[k];
         const sorted = sortKey === k;
         const align = k === 'actions' ? 'text-right' : 'text-left';
-        return `<th scope="col" class="px-3 py-2.5 ${align} whitespace-nowrap" aria-sort="${sorted ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}">${c.sort ? `<button type="button" data-act="sort" data-key="${k}" class="inline-flex items-center gap-1 font-semibold hover:text-slate-900">${escapeHtml(t(c.label))}<span class="text-[9px] ${sorted ? 'text-blue-700' : 'text-slate-300'}">${sorted ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}</span></button>` : escapeHtml(t(c.label))}</th>`;
+        return `<th scope="col" class="px-3 py-2.5 ${align} whitespace-nowrap" aria-sort="${sorted ? (sortDir === 'asc' ? 'ascending' : 'descending') : 'none'}">${c.sort ? `<button type="button" data-act="sort" data-key="${k}" class="inline-flex items-center gap-1 font-semibold hover:text-slate-900">${escapeHtml(t(c.label))}<span class="text-[11px] ${sorted ? 'text-blue-700' : 'text-slate-300'}">${sorted ? (sortDir === 'asc' ? '▲' : '▼') : '↕'}</span></button>` : escapeHtml(t(c.label))}</th>`;
       }).join('')}</tr>`;
     }
     function renderColumnChooser() {
@@ -5118,6 +5222,9 @@ ${combinedNotes}`;
     }
     function renderApplicants() {
       const list = sortApplicants(getFilteredApplicants());
+      const more = ['filterSource', 'filterFee', 'filterIelts'].filter(id => document.getElementById(id).value).length;
+      document.getElementById('moreFiltersCount').textContent = more;
+      document.getElementById('moreFiltersCount').classList.toggle('hidden', !more);
       document.getElementById('filteredCountBadge').textContent = list.length;
       if (currentView === 'table') {
         renderPagination(list.length);
@@ -5294,7 +5401,7 @@ ${combinedNotes}`;
       const segs = v.segments.map(s => `<div data-seg data-start="${s.start === null ? '' : s.start}" class="flex gap-2 px-2 py-1.5 rounded-md text-[11px] ${s.speaker === 'Operator' ? '' : 'bg-slate-50'}">
           ${s.start !== null ? `<button type="button" data-act="seekRec" data-rec="${escapeHtml(key)}" data-t="${s.start}" class="shrink-0 font-mono text-[10px] text-blue-700 hover:underline tabular-nums">${fmtDuration(s.start)}</button>` : '<span class="shrink-0 w-8"></span>'}
           <span class="shrink-0 w-[68px] text-[10px] font-bold ${s.speaker === 'Operator' ? 'text-indigo-700' : 'text-emerald-700'}">${escapeHtml(t(s.speaker === 'Operator' ? 'spkOperator' : 'spkApplicant'))}</span>
-          <span class="flex-1 text-slate-800">${escapeHtml(s.text)}${s.tags.map(tag => ` <span class="inline-block px-1.5 rounded bg-rose-100 text-rose-700 text-[9px] font-bold align-middle">${escapeHtml(objLabel(tag))}</span>`).join('')}</span></div>`).join('');
+          <span class="flex-1 text-slate-800">${escapeHtml(s.text)}${s.tags.map(tag => ` <span class="inline-block px-1.5 rounded bg-rose-100 text-rose-700 text-[11px] font-bold align-middle">${escapeHtml(objLabel(tag))}</span>`).join('')}</span></div>`).join('');
       const fu = v.followup || {};
       const hasFu = fu.callback_at || fu.suggested_stage || fu.action;
       return `<details data-rec-details="${escapeHtml(key)}" ${open ? 'open' : ''} class="rounded-xl border border-slate-200 bg-white">
@@ -5748,8 +5855,8 @@ ${kb}`;
       return `<div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
         <aside class="xl:col-span-4 flex flex-col gap-3 xl:sticky xl:top-20">
           <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div class="bg-[#0F172A] text-white px-4 py-3 flex items-center justify-between gap-2">
-              <div><h2 class="text-sm font-bold">☎ ${escapeHtml(t('dialerTitle'))}</h2><p class="text-[10px] text-slate-300">${escapeHtml(t('dialerSubtitle'))}</p></div>
+            <div class="bg-white text-slate-900 border-b border-slate-200 px-4 py-3 flex items-center justify-between gap-2">
+              <div><h2 class="text-sm font-bold">☎ ${escapeHtml(t('dialerTitle'))}</h2><p class="text-[11px] text-slate-500">${escapeHtml(t('dialerSubtitle'))}</p></div>
               <span id="dialerCount" class="px-2 py-1 rounded-full bg-white/15 text-xs font-bold">0</span>
             </div>
             <div class="p-3 space-y-2 border-b border-slate-100">
@@ -5766,9 +5873,9 @@ ${kb}`;
               <div class="min-w-0"><div id="dialerWho" class="text-sm font-bold text-slate-900 truncate">—</div><div id="dialerWhoSub" class="text-[11px] text-slate-500 truncate"></div></div>
               <div id="dialerTimer" class="text-4xl font-mono font-bold tabular-nums text-slate-800" role="timer" aria-live="off">00:00</div>
             </div>
-            <div class="grid grid-cols-2 gap-2"><button id="dialerStart" type="button" data-act="dialerStart" class="py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">📞 ${escapeHtml(t('startCall'))} <kbd class="ml-1 opacity-70 text-[9px]">C</kbd></button><button id="dialerEnd" type="button" data-act="dialerEnd" class="hidden py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">■ ${escapeHtml(t('endCall'))} <kbd class="ml-1 opacity-70 text-[9px]">C</kbd></button>
+            <div class="grid grid-cols-2 gap-2"><button id="dialerStart" type="button" data-act="dialerStart" class="py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">📞 ${escapeHtml(t('startCall'))} <kbd class="ml-1 opacity-70 text-[11px]">C</kbd></button><button id="dialerEnd" type="button" data-act="dialerEnd" class="hidden py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">■ ${escapeHtml(t('endCall'))} <kbd class="ml-1 opacity-70 text-[11px]">C</kbd></button>
               <div class="flex gap-1.5"><button type="button" data-act="dialerPrev" class="flex-1 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-bold" aria-label="${escapeHtml(t('prevLead'))}">↑</button><button type="button" data-act="dialerNext" class="flex-1 py-2 rounded-lg border border-slate-300 hover:bg-slate-50 text-xs font-bold" aria-label="${escapeHtml(t('nextLead'))}">↓</button></div></div>
-            <div><p class="text-[10px] font-bold text-slate-500 mb-1.5">${escapeHtml(t('quickDisposition'))}</p><div class="grid grid-cols-2 gap-1.5">${Object.keys(DISPOSITIONS).map(code => `<button type="button" data-act="disp" data-code="${code}" class="px-2 py-2 rounded-lg border text-[11px] font-semibold text-left ${{ noanswer: 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100', busy: 'bg-orange-50 border-orange-200 text-orange-700 hover:bg-orange-100', callback: 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100', interested: 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100', notinterested: 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100', wrongnumber: 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100' }[code]}"><kbd class="mr-1 text-[9px] opacity-60">${DISPOSITIONS[code].key}</kbd>${escapeHtml(t('disp_' + code))}</button>`).join('')}</div></div>
+            <div><p class="text-[10px] font-bold text-slate-500 mb-1.5">${escapeHtml(t('quickDisposition'))}</p><div class="grid grid-cols-2 gap-1.5">${Object.keys(DISPOSITIONS).map(code => `<button type="button" data-act="disp" data-code="${code}" class="px-2 py-2 rounded-lg border text-[11px] font-semibold text-left ${{ noanswer: 'bg-rose-50 border-rose-200 text-rose-700 hover:bg-rose-100', busy: 'bg-orange-50 border-orange-200 text-orange-700 hover:bg-orange-100', callback: 'bg-blue-50 border-blue-200 text-blue-700 hover:bg-blue-100', interested: 'bg-emerald-50 border-emerald-200 text-emerald-700 hover:bg-emerald-100', notinterested: 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100', wrongnumber: 'bg-amber-50 border-amber-200 text-amber-800 hover:bg-amber-100' }[code]}"><kbd class="mr-1 text-[11px] opacity-60">${DISPOSITIONS[code].key}</kbd>${escapeHtml(t('disp_' + code))}</button>`).join('')}</div></div>
             <div class="grid grid-cols-2 gap-2 items-center"><label class="text-[10px] font-bold text-slate-500" for="dialerCbChoice">${escapeHtml(t('callbackLabel'))}</label><select id="dialerCbChoice" data-act="dialerCbChoice" class="px-2 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">${['30m', '1h', '3h', 'tomorrow', '3d', 'custom'].map(k => `<option value="${k}" ${k === '3h' ? 'selected' : ''}>${escapeHtml(t(k === 'custom' ? 'cb_custom' : 'cb_' + k))}</option>`).join('')}</select><input id="dialerCbCustom" type="datetime-local" class="hidden col-span-2 px-2 py-1.5 text-xs border border-slate-300 rounded-lg"/></div>
             <div data-battle></div>
             <textarea id="dialerNotes" rows="2" placeholder="${escapeHtml(t('fieldNotes'))}" class="w-full px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg outline-none focus:ring-1 focus:ring-blue-500"></textarea>
@@ -5972,7 +6079,7 @@ ${kb}`;
         kpi(t('anAvgQa'), qa.avgQa === null ? '—' : Math.round(qa.avgQa), t('anCallsAnalysed', { n: qa.count })), kpi(t('anSla'), pct(slaTot ? slaOk / slaTot : null), `${slaOk}/${slaTot}`), kpi(t('anEnrolled'), enrolled, pct(f.cohort ? enrolled / f.cohort : null))
       ].join('');
 
-      document.getElementById('anFunnelRows').innerHTML = f.rows.map(r => `<tr class="${r.bottleneck ? 'bg-rose-50' : ''}"><td class="py-1.5 pr-2 font-semibold text-slate-800">${escapeHtml(t('col_' + r.key))}${r.bottleneck ? ` <span class="ml-1 px-1.5 rounded bg-rose-600 text-white text-[9px] font-bold">${escapeHtml(t('bottleneck'))}</span>` : ''}</td><td class="text-right px-2 tabular-nums">${r.count}</td><td class="text-right px-2 tabular-nums">${pct(r.pctLeads)}</td><td class="text-right px-2 tabular-nums">${r.key === 'new' ? '—' : pct(r.conv)}</td><td class="text-right pl-2 tabular-nums ${r.bottleneck ? 'text-rose-700 font-bold' : 'text-slate-600'}">${r.key === 'new' ? '—' : pct(r.drop)}</td></tr>`).join('');
+      document.getElementById('anFunnelRows').innerHTML = f.rows.map(r => `<tr class="${r.bottleneck ? 'bg-rose-50' : ''}"><td class="py-1.5 pr-2 font-semibold text-slate-800">${escapeHtml(t('col_' + r.key))}${r.bottleneck ? ` <span class="ml-1 px-1.5 rounded bg-rose-600 text-white text-[11px] font-bold">${escapeHtml(t('bottleneck'))}</span>` : ''}</td><td class="text-right px-2 tabular-nums">${r.count}</td><td class="text-right px-2 tabular-nums">${pct(r.pctLeads)}</td><td class="text-right px-2 tabular-nums">${r.key === 'new' ? '—' : pct(r.conv)}</td><td class="text-right pl-2 tabular-nums ${r.bottleneck ? 'text-rose-700 font-bold' : 'text-slate-600'}">${r.key === 'new' ? '—' : pct(r.drop)}</td></tr>`).join('');
       const worst = f.rows.find(r => r.bottleneck);
       document.getElementById('anBottleneck').textContent = worst ? t('bottleneckMsg', { stage: t('col_' + worst.key), pct: Math.round(worst.drop * 100) }) : '';
       upsertChart('chFunnel', { type: 'bar', data: { labels: f.rows.map(r => t('col_' + r.key)), datasets: [{ data: f.rows.map(r => r.count), backgroundColor: f.rows.map(r => (r.bottleneck ? CHART_COLORS.rose : CHART_COLORS.blue)), borderRadius: 4 }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { precision: 0 } } } } });
@@ -6333,6 +6440,7 @@ ${kb}`;
     // UC2-8. SHELL: modals, workspaces, command palette, keyboard, event delegation
     // =========================================================================
     const UC2_MODALS = ['paletteModal', 'outreachModal', 'mergeModal', 'importModal', 'reviewModal'];
+    function isReviewOpen() { return !document.getElementById('reviewModal').classList.contains('hidden'); }
     function openUc2Modal(id) {
       const el = document.getElementById(id);
       if (!el) return;
@@ -6340,6 +6448,7 @@ ${kb}`;
       uc2.returnFocus = document.activeElement;
       el.classList.remove('hidden');
       el.classList.add('flex');
+      if (id === 'reviewModal') renderWorkspaceNavigation();
       const focusable = el.querySelector('input:not([type=hidden]):not([readonly]), textarea, select, button');
       if (focusable) setTimeout(() => focusable.focus(), 30);
     }
@@ -6349,7 +6458,7 @@ ${kb}`;
       el.classList.add('hidden');
       el.classList.remove('flex');
       if (id === 'paletteModal') uc2.palette.open = false;
-      if (id === 'reviewModal') AudioCtl.stop();
+      if (id === 'reviewModal') { AudioCtl.stop(); renderWorkspaceNavigation(); }
       const back = uc2.returnFocus;
       if (back && document.contains(back) && typeof back.focus === 'function') back.focus();
     }
@@ -6359,7 +6468,7 @@ ${kb}`;
     function modalShell(id, titleKey, innerHtml, widthClass) {
       return `<div class="absolute inset-0" data-act="closeUc2" data-modal="${id}"></div>
         <div class="relative bg-white rounded-2xl shadow-2xl border border-slate-200 w-full ${widthClass} max-h-[90vh] flex flex-col overflow-hidden fade-in" role="dialog" aria-modal="true" aria-labelledby="${id}Title">
-          <div class="bg-[#0F172A] text-white px-5 py-3.5 flex items-center justify-between gap-3"><h3 id="${id}Title" class="text-sm font-bold">${escapeHtml(t(titleKey))}</h3><button type="button" data-act="closeUc2" data-modal="${id}" class="p-1.5 rounded-lg hover:bg-white/10 text-slate-300 hover:text-white" aria-label="${escapeHtml(t('close'))}">✕</button></div>
+          <div class="bg-white text-slate-900 border-b border-slate-200 px-5 py-3.5 flex items-center justify-between gap-3"><h3 id="${id}Title" class="text-sm font-bold">${escapeHtml(t(titleKey))}</h3><button type="button" data-act="closeUc2" data-modal="${id}" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-500 hover:text-slate-900" aria-label="${escapeHtml(t('close'))}">✕</button></div>
           ${innerHtml}</div>`;
     }
     function buildModals() {
@@ -6421,7 +6530,7 @@ ${kb}`;
       const openId = document.getElementById('formCandidateId')?.value;
       const openApplicant = openId && getApplicantById(openId);
       if (openApplicant) {
-        document.getElementById('popOps').innerHTML = riskBannerHtml(openApplicant) + opsHtml(openApplicant);
+        renderPopOps(openApplicant);
         document.getElementById('popWorkflowState').textContent = workflowStateText(openApplicant);
         document.getElementById('popFaculty').textContent = openApplicant.faculty_type || t('facultyUndecided');
       }
@@ -6449,9 +6558,9 @@ ${kb}`;
     function paletteCommands() {
       const cmds = [];
       const go = (key, label, shortcut) => cmds.push({ kind: 'cmd', label: t(label), hint: shortcut, run: () => switchWorkspace(key) });
-      if (isCallCenterRole()) { go('call', 'wsCc', 'G C'); go('dialer', 'wsDialer', 'G D'); }
+      if (isCallCenterRole()) { go('call', 'navCall', 'G C'); go('dialer', 'wsDialer', 'G D'); }
       if (['admissions', 'admin'].includes(userRole())) go('admission', 'wsAdm', 'G A');
-      go('pipeline', 'wsPipe', 'G P');
+      go('pipeline', 'navApplicants', 'G P');
       if (userRole() === 'admin') go('analytics', 'wsAnalytics', 'G S');
       if (isCallCenterRole()) {
         cmds.push({ kind: 'cmd', label: t('cmdNewInquiry'), hint: 'N', run: () => { switchWorkspace('call'); resetCallForm(); setTimeout(() => document.getElementById('formName')?.focus(), 50); } });
@@ -6939,19 +7048,19 @@ ${q}`;
     // UC2-9. NAVIGATION (role-aware workspaces) + SAFE WRITE PATH
     // =========================================================================
     const WS_DEFS = [
-      { key: 'call', tab: 'workspaceTabCall', view: 'callCenterWorkspace', badge: 'callWorkspaceBadge', icon: '☎', label: 'wsCc', textId: 'workspaceTabCallText', roles: ['call_center', 'admin'] },
-      { key: 'dialer', tab: 'workspaceTabDialer', view: 'dialerWorkspace', badge: 'dialerWorkspaceBadge', icon: '⚡', label: 'wsDialer', textId: 'workspaceTabDialerText', roles: ['call_center', 'admin'] },
-      { key: 'admission', tab: 'workspaceTabAdmission', view: 'admissionWorkspace', badge: 'admissionWorkspaceBadge', icon: '✓', label: 'wsAdm', textId: 'workspaceTabAdmissionText', roles: ['admissions', 'admin'] },
-      { key: 'pipeline', tab: 'workspaceTabPipeline', view: 'pipelineWorkspace', badge: 'pipelineWorkspaceBadge', icon: '▥', label: 'wsPipe', textId: 'workspaceTabPipelineText', roles: ['call_center', 'admissions', 'admin'] },
-      { key: 'inbox', tab: 'workspaceTabInbox', view: 'igWorkspace', badge: 'igWorkspaceBadge', icon: '✉', label: 'wsInbox', textId: 'workspaceTabInboxText', roles: ['call_center', 'admissions', 'admin'] },
-      { key: 'analytics', tab: 'workspaceTabAnalytics', view: 'analyticsWorkspace', badge: 'analyticsWorkspaceBadge', icon: '◔', label: 'wsAnalytics', textId: 'workspaceTabAnalyticsText', roles: ['admin'] },
-      { key: 'admin', tab: 'workspaceTabAdmin', view: 'adminWorkspace', badge: 'adminWorkspaceBadge', icon: '⚙', label: 'wsAdmin', textId: 'workspaceTabAdminText', roles: ['admin'] }
+      { key: 'call', tab: 'workspaceTabCall', view: 'callCenterWorkspace', badge: 'callWorkspaceBadge', icon: 'headset', label: 'navCall', textId: 'workspaceTabCallText', roles: ['call_center', 'admin'] },
+      { key: 'dialer', tab: 'workspaceTabDialer', view: 'dialerWorkspace', badge: 'dialerWorkspaceBadge', icon: 'zap', label: 'wsDialer', more: true, textId: 'workspaceTabDialerText', roles: ['call_center', 'admin'] },
+      { key: 'admission', tab: 'workspaceTabAdmission', view: 'admissionWorkspace', badge: 'admissionWorkspaceBadge', icon: 'clipboard-check', label: 'wsAdm', textId: 'workspaceTabAdmissionText', roles: ['admissions', 'admin'] },
+      { key: 'pipeline', tab: 'workspaceTabPipeline', view: 'pipelineWorkspace', badge: 'pipelineWorkspaceBadge', icon: 'users', label: 'navApplicants', textId: 'workspaceTabPipelineText', roles: ['call_center', 'admissions', 'admin'] },
+      { key: 'inbox', tab: 'workspaceTabInbox', view: 'igWorkspace', badge: 'igWorkspaceBadge', icon: 'instagram', label: 'navInbox', textId: 'workspaceTabInboxText', roles: ['call_center', 'admissions', 'admin'] },
+      { key: 'analytics', tab: 'workspaceTabAnalytics', view: 'analyticsWorkspace', badge: 'analyticsWorkspaceBadge', icon: 'bar-chart-3', label: 'wsAnalytics', more: true, textId: 'workspaceTabAnalyticsText', roles: ['admin'] },
+      { key: 'admin', tab: 'workspaceTabAdmin', view: 'adminWorkspace', badge: 'adminWorkspaceBadge', icon: 'shield', label: 'wsAdmin', more: true, textId: 'workspaceTabAdminText', roles: ['admin'] }
     ];
     function buildWorkspaceNavHtml() {
-      return `<div class="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white border border-slate-200 p-2 shadow-sm">
-          <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="PTU workspaces">${WS_DEFS.map(w => `<button id="${w.tab}" type="button" role="tab" onclick="switchWorkspace('${w.key}')" class="workspace-tab px-3.5 py-2 rounded-lg text-xs font-bold text-slate-600 hover:bg-slate-100">${w.icon} <span id="${w.textId}">${escapeHtml(t(w.label))}</span> <span id="${w.badge}" class="ml-1 px-1.5 py-0.5 rounded-full bg-slate-200 text-slate-700 text-[10px]">0</span></button>`).join('')}</div>
-          <button type="button" data-act="openPalette" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-300 hover:bg-slate-50 text-[11px] text-slate-600" aria-label="${escapeHtml(t('paletteTitle'))}"><span aria-hidden="true">⌘</span><span data-i18n="paletteTitle">${escapeHtml(t('paletteTitle'))}</span><kbd class="border border-slate-300 rounded px-1 text-[10px] text-slate-500">Ctrl K</kbd></button>
-        </div>`;
+      const tab = w => `<button id="${w.tab}" type="button" role="tab" onclick="switchWorkspace('${w.key}')" class="workspace-tab"><i data-lucide="${w.icon}"></i><span id="${w.textId}">${escapeHtml(t(w.label))}</span><span id="${w.badge}" class="nav-badge">0</span></button>`;
+      return `<div role="tablist" aria-label="PTU UniCall">${WS_DEFS.filter(w => !w.more).map(tab).join('')}
+          <button id="navReview" type="button" role="tab" data-act="openReview" class="workspace-tab"><i data-lucide="headphones"></i><span data-i18n="rvOpenBtn">${escapeHtml(t('rvOpenBtn'))}</span><span id="reviewBadge" class="nav-badge">0</span></button>
+          <div id="navMore" role="presentation" class="nav-group" data-i18n="navMore">${escapeHtml(t('navMore'))}</div>${WS_DEFS.filter(w => w.more).map(tab).join('')}</div>`;
     }
     function workspaceCounts() {
       const act = activeApplicants();
@@ -6975,18 +7084,24 @@ ${q}`;
         visible[w.key] = w.roles.includes(role);
         document.getElementById(w.tab)?.classList.toggle('hidden', !visible[w.key]);
         const badge = document.getElementById(w.badge);
-        if (badge) badge.textContent = counts[w.key];
+        if (badge) { badge.textContent = counts[w.key]; badge.classList.toggle('alert', w.key === 'inbox' && counts.inbox > 0); }
       }
+      document.getElementById('navMore').classList.toggle('hidden', !WS_DEFS.some(w => w.more && visible[w.key]));
+      const reviewing = isReviewOpen(), unreviewed = callRecordings.filter(r => reviewStatusOf(r) === 'unreviewed').length;
+      document.body.classList.toggle('reviewing', reviewing);
+      document.getElementById('navReview').setAttribute('aria-selected', reviewing);
+      document.getElementById('reviewBadge').textContent = unreviewed;
+      document.getElementById('reviewBadge').classList.toggle('alert', unreviewed > 0);
       if (!visible[currentWorkspace]) currentWorkspace = (WS_DEFS.find(w => visible[w.key]) || WS_DEFS[3]).key;
       for (const w of WS_DEFS) {
         const tab = document.getElementById(w.tab), view = document.getElementById(w.view);
         if (!tab || !view) continue;
         const active = currentWorkspace === w.key;
         view.classList.toggle('hidden', !active);
-        tab.setAttribute('aria-selected', active ? 'true' : 'false');
-        tab.className = `workspace-tab px-3.5 py-2 rounded-lg text-xs font-bold ${visible[w.key] ? '' : 'hidden '}${active ? 'bg-blue-700 text-white' : 'text-slate-600 hover:bg-slate-100'}`;
+        tab.setAttribute('aria-selected', active && !reviewing);
+        tab.classList.toggle('hidden', !visible[w.key]);
       }
-      document.getElementById('kpiStrip').classList.toggle('hidden', currentWorkspace === 'dialer'); // Start call stays above the fold
+      document.getElementById('kpiStrip').classList.toggle('hidden', currentWorkspace !== 'pipeline');
       for (const el of document.querySelectorAll('[data-act=openImport], [data-act=excelSync]')) el.classList.toggle('hidden', role !== 'admin');
       // funnel and the system-wide improvement board are admin-only inside the shared Pipeline workspace
       for (const id of ['leadToStudentFunnel', 'systemImprovementPanel']) document.getElementById(id)?.classList.toggle('hidden', role !== 'admin');
@@ -6995,8 +7110,14 @@ ${q}`;
       const def = WS_DEFS.find(w => w.key === key);
       const role = currentStaffRole || (supabaseClient ? '' : 'admin');
       if (!def || !def.roles.includes(role)) { showToast(t('wsDenied'), 'error'); return; }
-      if (currentWorkspace === 'analytics' && key !== 'analytics') destroyCharts();
       if (currentWorkspace === 'dialer' && key !== 'dialer' && uc2.dialer.running && !confirm(t('dialerSwitchConfirm'))) return;
+      if (isReviewOpen()) {
+        if (!reviewLeaveOk()) return;
+        review.dirty = false;
+        uc2.returnFocus = null; // focus stays on the tab that was clicked
+        closeUc2Modal('reviewModal');
+      }
+      if (currentWorkspace === 'analytics' && key !== 'analytics') destroyCharts();
       AudioCtl.stop();
       currentWorkspace = key;
       renderWorkspaceNavigation();
@@ -7481,6 +7602,11 @@ ${q}`;
       document.querySelectorAll('[data-battle]').forEach(el => { el.innerHTML = html; });
     }
 
+    // The alert stays outside the collapsed drawer, so it can never be missed.
+    function renderPopOps(a) {
+      document.getElementById('popRisk').innerHTML = a ? riskBannerHtml(a) : '';
+      document.getElementById('popOps').innerHTML = a ? opsHtml(a) : '';
+    }
     function opsHtml(a) {
       const id = escapeHtml(a.id);
       const cls = 'mt-0.5 w-full px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white';
@@ -7521,7 +7647,7 @@ ${q}`;
       if (field === 'visit_at' && next && !getApplicantById(id)?.visit_status) patch.visit_status = 'Scheduled';
       const saved = await patchApplicant(id, patch, null);
       if (!saved) return;
-      if (document.getElementById('formCandidateId').value === id) document.getElementById('popOps').innerHTML = riskBannerHtml(saved) + opsHtml(saved);
+      if (document.getElementById('formCandidateId').value === id) renderPopOps(saved);
       scheduleRefresh();
     }
 
@@ -7852,7 +7978,7 @@ ${q}`;
       const blocked = !win?.open || ig.busy;
       box.innerHTML = `<div class="grid gap-3 md:grid-cols-[18rem_1fr]">
         <div class="rounded-xl bg-white border border-slate-200 overflow-hidden">
-          <div class="p-2 border-b border-slate-200 flex items-center justify-between gap-2"><h2 class="text-sm font-bold text-slate-800">${escapeHtml(t('wsInbox'))}</h2>
+          <div class="p-2 border-b border-slate-200 flex items-center justify-between gap-2"><h2 class="text-sm font-bold text-slate-800">${escapeHtml(t('navInbox'))}</h2>
             ${userRole() === 'admin' ? `<select data-act="igQueue" aria-label="${escapeHtml(t('igFilter'))}" class="text-xs border border-slate-300 rounded-lg px-2 py-1">${['all', 'call_center', 'admissions'].map(q => `<option value="${q}" ${ig.queue === q ? 'selected' : ''}>${escapeHtml(q === 'all' ? t('igAll') : queueName(q))}</option>`).join('')}</select>` : ''}</div>
           <div class="max-h-[60vh] overflow-y-auto">${list || `<p class="p-4 text-xs text-slate-500">${escapeHtml(t(ig.error ? 'igLoadError' : 'igEmpty'))}</p>`}</div></div>
         <div class="rounded-xl bg-white border border-slate-200 p-3 space-y-3 min-w-0">${c ? `

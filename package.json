@@ -4,7 +4,7 @@
   "scripts": {
     "check": "node -e \"const h=require('fs').readFileSync('index.html','utf8');new (require('vm').Script)(h.slice(h.lastIndexOf('<script>')+8,h.lastIndexOf('</script>')),{filename:'index.html'})\"",
     "css": "tailwindcss -c tests/tw.config.js -i tests/tw.css -o tests/tw.out.css --minify && node tests/inline-css.js",
-    "test": "npm run check && npm run css && node tests/smoke.test.js && node tests/ig-inbox.test.js && node tests/workspaces-langs.test.js && node tests/flows.test.js && node tests/cloud-mode.test.js && node tests/palette.test.js && node tests/dialer.test.js && node tests/local-mode.test.js && node tests/ops.test.js && node tests/review.test.js && node tests/admin.test.js",
+    "test": "npm run check && npm run css && node tests/smoke.test.js && node tests/ig-inbox.test.js && node tests/workspaces-langs.test.js && node tests/flows.test.js && node tests/cloud-mode.test.js && node tests/palette.test.js && node tests/dialer.test.js && node tests/local-mode.test.js && node tests/ops.test.js && node tests/review.test.js && node tests/admin.test.js && node tests/clean-ui.test.js",
     "test:db": "bash tests/db/run.sh",
     "test:agent": "python -m unittest test_recording_agent test_local_server test_capture test_outbox test_cloud_worker test_telegram_caller test_eval test_rtx_server test_remote_ai_client -v",
     "serve": "npx http-server -p 8080 ."
