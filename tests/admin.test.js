@@ -207,6 +207,51 @@ const { open } = require('./lib');
         await saveCfg({ ...getCfg(), ui: {} }); uc2.table.cols = [...TABLE_DEFAULT_COLS];
         return Object.values(base).every(Boolean) && rename && adminSees && ccBlind && locked && trashed && restored && langs && !document.querySelector('[data-ui-hidden]');
       })(),
+      'custom buttons: create, place, roles, 5 actions, trash': await (async () => {
+        const wait = () => new Promise(r => setTimeout(r, 200)), calls = [], origFetch = window.fetch, origConfirm = window.confirm, origExport = window.exportWorkbook, role0 = currentStaffRole;
+        window.confirm = () => true; window.fetch = async (u, o) => { calls.push([u, o.body]); return { ok: true }; };
+        let exp = 0; window.exportWorkbook = () => { exp++; };
+        setLanguage('en'); switchWorkspace('admin'); adm.draft = null; renderAdmin();
+        const last = () => [...document.querySelectorAll('#admButtonList [data-btn]')].pop();
+        document.querySelector('[data-act="admBtnAdd"]').click();
+        last().querySelector('[data-k="l_en"]').value = '<img src=x onerror="window.__xss=1">Hook';
+        const ty = last().querySelector('[data-k="type"]'); ty.value = 'webhook'; ty.dispatchEvent(new Event('change', { bubbles: true }));
+        last().querySelector('[data-k="arg"]').value = 'http://bad.example/x';
+        document.querySelector('[data-act="admSave"]').click(); await wait();
+        const blocked = getCfg().buttons.length === 0;
+        last().querySelector('[data-k="arg"]').value = 'https://hook.example/x';
+        document.querySelector('[data-act="admSave"]').click(); await wait();
+        const mk = (id, place, en, type, arg, roles) => ({ id, place, icon: 'star', roles: roles || null, label: { uz: '', ru: '', en }, action: { type, arg } });
+        await saveCfg({ ...getCfg(), buttons: [...getCfg().buttons, mk('b_open', 'toolbar', 'Go inbox', 'open', 'inbox'), mk('b_stage', 'dossier', 'To contacted', 'stage', 'Contacted'), mk('b_tpl', 'dossier', 'Say hi', 'template', 'intro'),
+          mk('b_exp', 'toolbar', 'Dump', 'export', '', ['admin']), mk('b_bad', 'toolbar', 'Bad', 'webhook', 'javascript:alert(1)')] });
+        const stored = getCfg().buttons, shape = stored.length === 5 && stored[0].action.arg === 'https://hook.example/x' && !stored.some(b => b.id === 'b_bad');
+        const a = applicants.find(x => x.stage !== 'Contacted'), btn = (slot, id) => document.querySelector('[data-ui-slot="' + slot + '"] [data-id="' + id + '"]');
+        switchWorkspace('pipeline'); openDossier(a.id); await wait();
+        const hook = document.querySelector('[data-ui-slot="dossier"] [data-act="cfgBtn"]');
+        const where = !!hook && !!btn('dossier', 'b_stage') && !!btn('dossier', 'b_tpl') && !!btn('toolbar', 'b_open') && !btn('toolbar', 'b_stage');
+        const inert = !window.__xss && hook.textContent.includes('<img');
+        hook.click(); await wait();
+        const hooked = calls.length === 1 && calls[0][0] === 'https://hook.example/x' && JSON.parse(calls[0][1]).phone === a.phone_number;
+        btn('dossier', 'b_stage').click(); await wait();
+        const staged = getApplicantById(a.id).stage === 'Contacted';
+        btn('dossier', 'b_tpl').click(); await wait();
+        const tpl = uc2.outreach.id === a.id && uc2.outreach.template === 'intro';
+        btn('toolbar', 'b_exp').click(); const adminExp = exp === 1;
+        btn('toolbar', 'b_open').click(); const opened = currentWorkspace === 'inbox';
+        currentStaffRole = 'call_center'; applyUiOverrides();
+        const roleHidden = !btn('toolbar', 'b_exp') && !!btn('toolbar', 'b_open'); currentStaffRole = role0; applyUiOverrides();
+        switchWorkspace('admin'); adm.draft = null; renderAdmin();
+        document.querySelector('[data-btn="b_open"] [data-act="admBtnRemove"]').click();
+        document.querySelector('[data-act="admSave"]').click(); await wait();
+        const ti = getCfg().trash.findIndex(x => x.kind === 'button' && x.item.id === 'b_open');
+        const trashed = ti >= 0 && !getCfg().buttons.some(b => b.id === 'b_open');
+        switchWorkspace('admin'); document.querySelector('[data-act="admTrashRestore"][data-i="' + ti + '"]').click(); await wait();
+        const back = getCfg().buttons.some(b => b.id === 'b_open');
+        const langs = ['uz', 'ru', 'en'].every(l => { setLanguage(l); switchWorkspace('admin'); renderAdmin(); return document.getElementById('adminWorkspace').textContent.includes(t('admButtons')) && !!document.querySelector('[data-btn] [data-k="type"] option[value="webhook"]'); });
+        await saveCfg({ ...getCfg(), buttons: [] });
+        window.fetch = origFetch; window.confirm = origConfirm; window.exportWorkbook = origExport;
+        return blocked && shape && where && inert && hooked && staged && tpl && adminExp && opened && roleHidden && trashed && back && langs;
+      })(),
       'queue counts down to the callback': await (async () => {
         await upsertApplicantRecord({ name: 'Timer', phone_number: '+998901112211', priority: 'Urgent', callback_date: new Date(Date.now() - 90000).toISOString(), created_at: new Date().toISOString() });
         setLanguage('en'); switchWorkspace('dialer'); uc2.dialer.search = 'timer'; renderDialer();
