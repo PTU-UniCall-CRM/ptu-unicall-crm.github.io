@@ -171,7 +171,7 @@ Admin tab, top to bottom: sources, programmes, operators, workflow (SLA, stage l
 - **Hiding is UI only.** A hidden button or field is still reachable through the API; the trigger `enforce_unicall_team_boundaries` is the real guard. The Admin tab cannot be hidden from admins. Locked out? Restore an older version, or open `index.html?safe=1` (ignores overrides).
 - **Invite users:** deploy `supabase/functions/admin-invite` (`supabase functions deploy admin-invite`); it needs the service role in the function env only.
 - **Secrets** (Telegram token, service key, OneDrive) stay in `.env` / function secrets, never in the config.
-- Migration: `supabase/migrations/003_admin_config.sql` (rollback in `supabase/rollback/`); `supabase_setup.sql` already includes it.
+- Migration: run `supabase/migrations/003_admin_config.sql` in the SQL Editor after `supabase_setup.sql` (idempotent; rollback in `supabase/rollback/`). `supabase_setup.sql` itself only adds the `custom_fields` column.
 
 ### Troubleshooting
 | Symptom | Fix |
