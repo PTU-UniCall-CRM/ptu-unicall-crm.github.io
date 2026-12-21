@@ -113,6 +113,53 @@ const { open } = require('./lib');
         window.confirm = orig;
         return sla && stages && subOk && inert && tpl && route && trashed && back;
       })(),
+      'custom fields: admin defines, staff fills (applicant, call, chat)': await (async () => {
+        const wait = () => new Promise(r => setTimeout(r, 200));
+        const orig = window.confirm; window.confirm = () => true;
+        setLanguage('en');
+        const addField = async (entity, name, type, req) => {
+          switchWorkspace('admin');
+          const s = document.querySelector('[data-act="admFieldEntity"]'); s.value = entity; s.dispatchEvent(new Event('change', { bubbles: true }));
+          document.querySelector('[data-act="admFieldAdd"]').click();
+          const r = [...document.querySelectorAll('#admFieldList [data-field]')].pop();
+          r.querySelector('[data-k="l_en"]').value = name; r.querySelector('[data-k="type"]').value = type; r.querySelector('[data-k="required"]').checked = req;
+          r.querySelector('[data-k="options"]').value = 'Bir | Один | One';
+          document.querySelector('[data-act="admSave"]').click(); await wait();
+        };
+        await addField('applicant', evil, 'text', true);
+        await addField('applicant', 'Grade', 'number', false);
+        await addField('call', 'Reason', 'select', false);
+        await addField('chat', 'Note', 'text', false);
+        const f = getCfg().fields, [k0, k1] = f.applicant.map(x => x.key), q = (b, k) => b.querySelector('[data-cf-key="' + k + '"]');
+        const a = await upsertApplicantRecord({ name: 'Cf', phone_number: '+998901112266', custom_fields: { _sub: 'keep' } });
+        openDossier(a.id);
+        const box = document.querySelector('#dossierBody [data-cf="applicant"]');
+        const shown = box.textContent.includes(evil) && !window.__xss;
+        box.querySelector('[data-act="cfSave"]').click(); await wait();
+        const blocked = !getApplicantById(a.id).custom_fields[k0];
+        q(box, k0).value = 'x'; q(box, k1).value = '7';
+        box.querySelector('[data-act="cfSave"]').click(); await wait();
+        const cf = getApplicantById(a.id).custom_fields;
+        const applicantOk = cf[k0] === 'x' && cf[k1] === 7 && cf._sub === 'keep';
+        const host = document.createElement('div'); host.innerHTML = recordingCardHtml(callRecordings[0]); document.body.append(host);
+        const ck = f.call[0].key, cbox = host.querySelector('[data-cf="call"]');
+        q(cbox, ck).value = 'one'; cbox.querySelector('[data-act="cfSave"]').click(); await wait();
+        const callOk = cv['call:' + recKey(callRecordings[0])]?.[ck] === 'one'; host.remove();
+        igDemo(); ig.open = 'demo-ig-1'; renderInbox();
+        const gbox = document.querySelector('#igWorkspace [data-cf="chat"]'), gk = f.chat[0].key;
+        q(gbox, gk).value = 'hello'; gbox.querySelector('[data-act="cfSave"]').click(); await wait();
+        const chatOk = cv['chat:demo-ig-1']?.[gk] === 'hello' && JSON.parse(localStorage.getItem('unicall_custom_values'))['chat:demo-ig-1'][gk] === 'hello';
+        switchWorkspace('admin');
+        document.querySelector('[data-act="admFieldRemove"][data-i="0"]').click();
+        document.querySelector('[data-act="admSave"]').click(); await wait();
+        const gone = !getCfg().fields.chat.length && getCfg().trash.some(x => x.kind === 'field' && x.entity === 'chat');
+        switchWorkspace('admin');
+        document.querySelector('[data-act="admTrashRestore"]').click(); await wait();
+        const back = getCfg().fields.chat.length === 1 && !getCfg().trash.length && cv['chat:demo-ig-1'][gk] === 'hello';
+        window.confirm = orig;
+        const langs = ['uz', 'ru', 'en'].every(l => { setLanguage(l); switchWorkspace('admin'); renderAdmin(); openDossier(a.id); return !!document.querySelector('#dossierBody [data-cf="applicant"]') && document.getElementById('adminWorkspace').textContent.includes(t('admFields')); });
+        return shown && blocked && applicantOk && callOk && chatOk && gone && back && langs;
+      })(),
       'queue counts down to the callback': await (async () => {
         await upsertApplicantRecord({ name: 'Timer', phone_number: '+998901112211', priority: 'Urgent', callback_date: new Date(Date.now() - 90000).toISOString(), created_at: new Date().toISOString() });
         setLanguage('en'); switchWorkspace('dialer'); uc2.dialer.search = 'timer'; renderDialer();
