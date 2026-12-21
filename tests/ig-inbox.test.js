@@ -27,6 +27,16 @@ const assert = require('assert');
   await page.waitForSelector('[data-act=igOpenApp]');
   assert.ok(await page.evaluate(n => applicants.length >= n, before));
 
+  // a Telegram chat has no 24 h window and creates a Telegram applicant
+  await page.evaluate(() => { ig.threads.push({ igsid: 'tg:77', username: 'dil', full_name: '', phone: '+998901234500', program: '', queue: 'call_center', last_user_at: '2020-01-01T00:00:00Z', last_message_at: new Date().toISOString() }); renderInbox(); });
+  await page.click('#igWorkspace [data-id="tg:77"]');
+  assert.ok(await page.isEnabled('[data-act=igSend]'), 'Telegram has no reply window');
+  assert.ok(await page.evaluate(() => document.getElementById('igWorkspace').textContent.includes('Telegram')));
+  await page.click('[data-act=igCreate]');
+  await page.waitForSelector('[data-act=igOpenApp]');
+  assert.strictEqual(await page.evaluate(() => applicants.find(a => a.comment === 'Telegram @dil')?.know_us), 'Telegram');
+  await page.evaluate(() => { ig.threads = ig.threads.filter(c => c.igsid !== 'tg:77'); renderInbox(); });
+
   await page.click('#igWorkspace [data-id="demo-ig-2"]');
   assert.ok(await page.isDisabled('[data-act=igSend]'), '24 h window closed');
   await page.click('[data-act=igCreate]');
