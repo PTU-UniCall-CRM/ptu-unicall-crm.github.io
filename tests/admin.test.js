@@ -252,6 +252,24 @@ const { open } = require('./lib');
         window.fetch = origFetch; window.confirm = origConfirm; window.exportWorkbook = origExport;
         return blocked && shape && where && inert && hooked && staged && tpl && adminExp && opened && roleHidden && trashed && back && langs;
       })(),
+      'users: list, role, active, invite': await (async () => {
+        const rows = [{ user_id: 'u1', email: 'a@ptu.uz', full_name: '<img src=x onerror="window.__xss=1">', role: 'call_center', is_active: true }, { user_id: 'u2', email: 'b@ptu.uz', full_name: '', role: 'pending', is_active: false }];
+        const calls = [], q = { select: () => q, order: () => Promise.resolve({ data: rows }), update: p => ({ eq: (k, v) => { calls.push(['upd', v, p]); return Promise.resolve({ error: null }); } }) };
+        const stub = { from: () => q, functions: { invoke: (n, o) => { calls.push(['inv', n, o.body]); return Promise.resolve({ data: { ok: true }, error: null }); } } };
+        const demoNote = (switchWorkspace('admin'), renderAdmin(), !document.getElementById('admUserList'));
+        const sb0 = supabaseClient, wait = () => new Promise(r => setTimeout(r, 50));
+        supabaseClient = stub; adm.users = null; adm.draft = null; switchWorkspace('admin'); renderAdmin(); await wait();
+        const listed = document.querySelectorAll('#admUserList [data-uid]').length === 2;
+        const sel = document.querySelector('[data-uid="u1"] [data-act="admUserRole"]'); sel.value = 'admissions'; sel.dispatchEvent(new Event('change', { bubbles: true })); await wait();
+        const chk = document.querySelector('[data-uid="u2"] [data-act="admUserActive"]'); chk.checked = true; chk.dispatchEvent(new Event('change', { bubbles: true })); await wait();
+        document.getElementById('admInviteEmail').value = 'bad'; document.querySelector('[data-act="admUserInvite"]').click(); await wait();
+        document.getElementById('admInviteEmail').value = 'new@ptu.uz'; document.getElementById('admInviteRole').value = 'admissions'; document.querySelector('[data-act="admUserInvite"]').click(); await wait();
+        const ok = calls.some(c => c[0] === 'upd' && c[1] === 'u1' && c[2].role === 'admissions') && calls.some(c => c[0] === 'upd' && c[1] === 'u2' && c[2].is_active === true)
+          && calls.filter(c => c[0] === 'inv').length === 1 && calls.find(c => c[0] === 'inv')[2].email === 'new@ptu.uz';
+        const langs = ['uz', 'ru', 'en'].every(l => { setLanguage(l); renderAdmin(); return document.getElementById('adminWorkspace').textContent.includes(t('admUsers')); });
+        supabaseClient = sb0; adm.users = null; adm.draft = null;
+        return demoNote && listed && ok && langs && !window.__xss;
+      })(),
       'queue counts down to the callback': await (async () => {
         await upsertApplicantRecord({ name: 'Timer', phone_number: '+998901112211', priority: 'Urgent', callback_date: new Date(Date.now() - 90000).toISOString(), created_at: new Date().toISOString() });
         setLanguage('en'); switchWorkspace('dialer'); uc2.dialer.search = 'timer'; renderDialer();
