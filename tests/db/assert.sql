@@ -118,4 +118,45 @@ select pg_temp.ok((select count(*) = 0 from ig_messages), 'pending account sees 
 set role anon;
 select pg_temp.expect_error($q$select * from ig_conversations$q$, 'permission denied');
 reset role;
+-- Admin config: any active staff read, only admin appends, nobody edits or deletes history
+set role authenticated;
+set test.uid = '00000000-0000-0000-0000-00000000000f';
+insert into config_versions (doc, note) values ('{"v":1}', 'first');
+select pg_temp.expect_error($q$insert into config_versions (doc, author) values ('{}', '00000000-0000-0000-0000-00000000000c')$q$, 'row-level security');
+select pg_temp.expect_error($q$update config_versions set note = 'x'$q$, 'permission denied');
+select pg_temp.expect_error($q$delete from config_versions$q$, 'permission denied');
+select pg_temp.ok((select author = auth.uid() from config_versions where note = 'first'), 'author recorded');
+reset role;
+select pg_temp.expect_error($q$update config_versions set note = 'x'$q$, 'append-only');
+select pg_temp.expect_error($q$delete from config_versions$q$, 'append-only');
+set role authenticated;
+set test.uid = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.expect_error($q$insert into config_versions (doc) values ('{}')$q$, 'row-level security');
+select pg_temp.ok((select count(*) = 1 from config_versions), 'call center reads config');
+set test.uid = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.expect_error($q$insert into config_versions (doc) values ('{}')$q$, 'row-level security');
+set test.uid = '00000000-0000-0000-0000-0000000000ee';
+select pg_temp.ok((select count(*) = 0 from config_versions), 'pending account sees no config');
+set role anon;
+select pg_temp.expect_error($q$select * from config_versions$q$, 'permission denied');
+reset role;
+-- custom values: staff write, only admin deletes
+set role authenticated;
+set test.uid = '00000000-0000-0000-0000-00000000000c';
+insert into custom_values (entity, record_id, data) values ('call', 'r1', '{"a":1}');
+update custom_values set data = '{"a":2}' where record_id = 'r1';
+select pg_temp.ok((select data = '{"a":2}' and updated_by = auth.uid() from custom_values where record_id = 'r1'), 'staff edit custom value');
+select pg_temp.expect_error($q$insert into custom_values (entity, record_id) values ('applicant', 'x')$q$, 'check constraint');
+delete from custom_values where record_id = 'r1';
+select pg_temp.ok((select count(*) = 1 from custom_values), 'call center cannot delete');
+set test.uid = '00000000-0000-0000-0000-0000000000ee';
+select pg_temp.expect_error($q$insert into custom_values (entity, record_id) values ('chat', 'x')$q$, 'row-level security');
+set test.uid = '00000000-0000-0000-0000-00000000000f';
+delete from custom_values where record_id = 'r1';
+select pg_temp.ok((select count(*) = 0 from custom_values), 'admin deletes custom value');
+-- custom_fields on applicants: Admissions may write it (whitelist), anon never
+set test.uid = '00000000-0000-0000-0000-00000000000a';
+update applicants set custom_fields = '{"k":"v"}' where id = '11111111-1111-1111-1111-111111111111';
+select pg_temp.ok((select custom_fields = '{"k":"v"}' from applicants), 'admissions writes custom_fields');
+reset role;
 \echo ALL DATABASE ASSERTIONS PASSED

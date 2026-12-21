@@ -33,6 +33,86 @@ const { open } = require('./lib');
       'admitted lead counted for its source': campus.leads === before + 1 && campus.admitted >= 1,
       'analytics and admin in 3 languages': langs.every(Boolean),
       'hostile name is inert': !window.__xss,
+      'history: save, undo, restore, export/import': await (async () => {
+        const n0 = cfgHist.list.length;
+        await saveCfg({ ...getCfg(), compact: false }, 'x');
+        await saveCfg({ ...getCfg(), compact: true });
+        const grew = cfgHist.list.length === n0 + 2 && cfgHist.list[0].changes.some(c => c.path === 'compact');
+        switchWorkspace('admin');
+        document.querySelector('[data-act="admUndo"]').click();
+        await new Promise(r => setTimeout(r, 200));
+        const undone = getCfg().compact === false && cfgHist.list.length === n0 + 3;
+        const v = cfgHist.list.find(r => r.note === 'x');
+        document.querySelector('[data-act="admRestore"][data-id="' + v.id + '"]').click();
+        await new Promise(r => setTimeout(r, 200));
+        const restored = getCfg().compact === false && cfgHist.list[0].note.startsWith('Restore');
+        const orig = window.confirm; window.confirm = () => true;
+        cfgImport(JSON.stringify({ ...getCfg(), programmes: ['Imported'] }));
+        window.confirm = orig;
+        await new Promise(r => setTimeout(r, 200));
+        return grew && undone && restored && getCfg().programmes[0] === 'Imported' && cfgHist.list[0].note === 'Import';
+      })(),
+      'trash: remove, restore, purge, 31-day prune': await (async () => {
+        const wait = () => new Promise(r => setTimeout(r, 200));
+        const orig = window.confirm; window.confirm = () => true;
+        const base = getCfg();
+        await saveCfg({ ...base, sources: [...base.sources, { name: 'Tmp', spend: 0 }] });
+        switchWorkspace('admin');
+        const i = [...document.querySelectorAll('[data-src-row] [data-k="name"]')].findIndex(e => e.value === 'Tmp');
+        document.querySelector('[data-act="admRemoveSource"][data-i="' + i + '"]').click();
+        document.querySelector('[data-act="admSave"]').click(); await wait();
+        const trashed = getCfg().trash.length === 1 && !getCfg().sources.some(s => s.name === 'Tmp');
+        document.querySelector('[data-act="admTrashRestore"]').click(); await wait();
+        const back = getCfg().sources.some(s => s.name === 'Tmp') && !getCfg().trash.length;
+        const c = getCfg(), day = 86400000;
+        await saveCfg({ ...c, trash: [{ kind: 'source', item: { name: 'Old' }, deleted_at: new Date(Date.now() - 31 * day).toISOString() }, { kind: 'source', item: { name: 'New' }, deleted_at: new Date().toISOString() }] });
+        const pruned = getCfg().trash.length === 1 && getCfg().trash[0].item.name === 'New';
+        switchWorkspace('admin');
+        document.querySelector('[data-act="admTrashPurge"]').click(); await wait();
+        window.confirm = orig;
+        return trashed && back && pruned && !getCfg().trash.length;
+      })(),
+      'workflow: SLA, stages, sub-status, templates, routing': await (async () => {
+        const wait = () => new Promise(r => setTimeout(r, 200));
+        const orig = window.confirm; window.confirm = () => true;
+        setLanguage('en'); switchWorkspace('admin');
+        document.querySelector('[data-sla="firstContactHours"]').value = '1';
+        const sel = document.querySelector('[data-act="admStageKey"]'); sel.value = 'Contacted'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+        const q = k => document.querySelector('#admStage [data-k="' + k + '"]');
+        q('l_en').value = evil; q('order').value = '-1'; q('sub').value = 'Birinchi | Первый | First';
+        document.querySelector('#admStage [data-k="color"][value="rose"]').checked = true;
+        document.querySelector('[data-act="admTplAdd"]').click();
+        document.querySelector('[data-tpl-name="en"]').value = 'Reminder';
+        document.getElementById('admTpl').value = 'Hi {{full_name}}';
+        const tplKey = adm.key;
+        document.querySelector('[data-act="admRuleAdd"]').click();
+        const rule = document.querySelector('[data-rule]');
+        rule.querySelector('[data-k="w_source"]').value = 'Instagram'; rule.querySelector('[data-k="s_operator"]').value = 'Rita';
+        document.querySelector('[data-act="admSave"]').click(); await wait();
+        const lead = await upsertApplicantRecord({ name: 'Slaw', phone_number: '+998901112233', know_us: 'Instagram', stage: 'New Application' });
+        lead.created_at = lead.application_date = new Date(Date.now() - 2 * 3600000).toISOString(); // saving stamps both dates, so age the lead afterwards
+        const hand = await upsertApplicantRecord({ name: 'Hand', phone_number: '+998901112244', know_us: 'Instagram', operator_name: 'Zed' });
+        const c = getCfg();
+        const sla = slaState(lead).key === 'sla_first_contact';
+        const stages = stageLabel('Contacted') === evil && getStageBadgeClass('Contacted').includes('rose') && stagesOrdered()[0] === 'Contacted';
+        const sub = await patchApplicant(lead.id, { stage: 'Contacted' });
+        renderApplicants(); openDossier(sub.id);
+        const ds = document.querySelector('[data-act="subStatus"]'); ds.value = 'first'; ds.dispatchEvent(new Event('change', { bubbles: true })); await wait();
+        const subOk = getApplicantById(sub.id).custom_fields._sub === 'first' && subStatusOf(getApplicantById(sub.id)).label.en === 'First';
+        const inert = !window.__xss;
+        openOutreach(sub.id);
+        const tpl = [...document.getElementById('outreachTemplate').options].some(o => o.value === tplKey && o.textContent === 'Reminder') && renderOutreachTemplate(tplKey, 'ru', sub) === 'Hi ' + fullName(sub);
+        const route = lead.operator_name === 'Rita' && hand.operator_name === 'Zed' && c.routing.length === 1;
+        switchWorkspace('admin'); adm.key = tplKey; renderAdmin();
+        document.querySelector('[data-act="admTplDelete"]').click();
+        document.querySelector('[data-act="admSave"]').click(); await wait();
+        const trashed = !getCfg().templates[tplKey] && getCfg().trash.some(x => x.kind === 'template' && x.key === tplKey);
+        switchWorkspace('admin');
+        document.querySelector('[data-act="admTrashRestore"]').click(); await wait();
+        const back = !!getCfg().templates[tplKey];
+        window.confirm = orig;
+        return sla && stages && subOk && inert && tpl && route && trashed && back;
+      })(),
       'queue counts down to the callback': await (async () => {
         await upsertApplicantRecord({ name: 'Timer', phone_number: '+998901112211', priority: 'Urgent', callback_date: new Date(Date.now() - 90000).toISOString(), created_at: new Date().toISOString() });
         setLanguage('en'); switchWorkspace('dialer'); uc2.dialer.search = 'timer'; renderDialer();

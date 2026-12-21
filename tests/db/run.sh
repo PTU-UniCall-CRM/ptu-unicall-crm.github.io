@@ -28,10 +28,13 @@ for pass in 1 2; do
   run supabase_setup.sql
   run supabase/migrations/001_cloud_pipeline.sql
   run supabase/migrations/002_ig_staff_inbox.sql
+  run supabase/migrations/003_admin_config.sql
 done
 run tests/db/assert.sql
 run supabase/rollback/001_cloud_pipeline.sql
 run supabase/migrations/001_cloud_pipeline.sql
 run supabase/rollback/002_ig_staff_inbox.sql
 run supabase/migrations/002_ig_staff_inbox.sql
+run supabase/rollback/003_admin_config.sql
+run supabase/migrations/003_admin_config.sql
 echo "DATABASE TESTS OK"

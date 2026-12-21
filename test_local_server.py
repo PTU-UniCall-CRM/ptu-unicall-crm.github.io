@@ -69,6 +69,13 @@ class ServerTests(unittest.TestCase):
         local_server.put_row("settings", {"id": "config", "value": {"compact": True}})
         self.assertEqual(local_server.list_rows("settings")[0]["value"], {"compact": True})
 
+    def test_config_versions_are_append_only(self):
+        for table in ("config_versions", "custom_values"):
+            self.assertEqual(client.get("/api/" + table, headers=AUTH).status_code, 200)
+        self.assertEqual(client.put("/api/config_versions/00000001", json={"doc": {"a": 1}}, headers=AUTH).status_code, 200)
+        self.assertEqual(client.put("/api/config_versions/00000001", json={"doc": {"a": 2}}, headers=AUTH).status_code, 409)
+        self.assertEqual(client.delete("/api/config_versions/00000001", headers=AUTH).status_code, 422)
+
     def test_audio_is_served_by_call_id_only_with_the_token(self):
         folder = tempfile.mkdtemp()
         with open(os.path.join(folder, "call.wav"), "wb") as handle:

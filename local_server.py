@@ -41,7 +41,7 @@ import remote_ai_client  # noqa: E402
 
 PORT = 8000
 MAX_BODY_BYTES = 2 * 1024 * 1024
-TABLES = ("applicants", "calls", "settings")
+TABLES = ("applicants", "calls", "settings", "config_versions", "custom_values")
 CLOSED_STAGES = ("Admitted", "Rejected")
 # Lists that only grow: a browser saving an older copy must not drop what the agent or webhook added.
 APPEND_ONLY = ("workflow_events", "workflow_tasks", "call_history")
@@ -138,6 +138,8 @@ def put_row(table: str, row: dict[str, Any]) -> dict[str, Any]:
     base = row.pop("base_updated_at", None) if table == "applicants" else None
     with store() as conn:
         old = _rows(conn, table, "where id = ?", (row["id"],))
+        if table == "config_versions" and old:  # append-only, like the SQL table: a taken id means another admin saved first
+            raise HTTPException(409, "Version already exists: reload")
         if base and old and old[0].get("updated_at") not in (None, base):
             raise HTTPException(409, "Changed by someone else: reload")
         if table == "applicants":
@@ -378,12 +380,12 @@ def audio(row_id: str):
 
 
 @app.get("/api/{table}", dependencies=[Depends(staff)])
-def read(table: Literal["applicants", "calls", "settings"]):
+def read(table: Literal["applicants", "calls", "settings", "config_versions", "custom_values"]):
     return list_rows(table)
 
 
 @app.put("/api/{table}/{row_id}", dependencies=[Depends(staff)])
-async def write(table: Literal["applicants", "calls", "settings"], row_id: str, request: Request):
+async def write(table: Literal["applicants", "calls", "settings", "config_versions", "custom_values"], row_id: str, request: Request):
     _, row = await json_body(request)
     return await run_in_threadpool(put_row, table, {**row, "id": row_id})
 

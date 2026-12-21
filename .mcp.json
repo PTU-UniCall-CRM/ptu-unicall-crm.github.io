@@ -1,9 +1,5 @@
 {
   "mcpServers": {
-    "supabase": {
-      "type": "http",
-      "url": "https://mcp.supabase.com/mcp?project_ref=fikvuofooiobrxdwqopa&read_only=true"
-    },
     "playwright": {
       "type": "stdio",
       "command": "cmd",
@@ -52,6 +48,10 @@
         "."
       ],
       "env": {}
+    },
+    "supabase": {
+      "type": "http",
+      "url": "https://mcp.supabase.com/mcp?project_ref=ambbxuayejoludxqvuro&read_only=true"
     }
   }
 }
