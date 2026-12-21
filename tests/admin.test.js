@@ -292,6 +292,19 @@ const { open } = require('./lib');
           && sbOk === t('admIntOk') && tg === t('admIntOk') && od === t('admIntOk') && hits.some(h => h.endsWith('/api/telegram/status')) && hits.some(h => h.endsWith('/api/excel/status'))
           && saved.ig === 'https://bridge.example.com' && saved.tg === 'ptu_bot' && saved.od === 'OneDrive/PTU' && cleanInt({ ig: 'javascript:alert(1)', tg: 'a b' }).ig === '' && cleanInt({ tg: 'a b' }).tg === '' && langs;
       })(),
+      'telegram modes: save, reload, hostile name inert': await (async () => {
+        const wait = () => new Promise(r => setTimeout(r, 50));
+        adm.draft = null; setLanguage('en'); switchWorkspace('admin'); renderAdmin();
+        const q = s => document.querySelector(s);
+        q('[data-tg-mode="handoff"]').checked = true; q('[data-tg-mode="staff"]').checked = true;
+        q('#admTgStaff').value = '123456789 | <img src=x onerror=alert(1)>\nabc\n987 | Aziza';
+        q('[data-act="admSave"]').click(); await wait();
+        const s = getCfg().integrations; adm.draft = null; renderAdmin();
+        const html = q('#admTgStaff').value, inert = !document.querySelector('#adminWorkspace img');
+        const langs = ['uz', 'ru', 'en'].every(l => { setLanguage(l); renderAdmin(); return document.getElementById('adminWorkspace').textContent.includes(t('admTgModes')); });
+        setLanguage('en'); adm.draft = null;
+        return s.tgModes.handoff && s.tgModes.staff && s.tgStaff.length === 2 && s.tgStaff[1].tg_id === '987' && html.includes('<img') && inert && langs;
+      })(),
       'queue counts down to the callback': await (async () => {
         await upsertApplicantRecord({ name: 'Timer', phone_number: '+998901112211', priority: 'Urgent', callback_date: new Date(Date.now() - 90000).toISOString(), created_at: new Date().toISOString() });
         setLanguage('en'); switchWorkspace('dialer'); uc2.dialer.search = 'timer'; renderDialer();
