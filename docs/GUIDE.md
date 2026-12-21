@@ -162,6 +162,17 @@ Queue of applicants handed over. Verify each document (Verified / Problem / N/A)
 ### Analytics (admin)
 Choose Today / 7 days / 30 days / This intake (1 Sep – 31 Aug) / Custom. Funnel with the **bottleneck** (largest drop-off) highlighted, operator leaderboard (sortable: calls, connect rate, average duration, QA, SLA breaches, enrolled), QA dashboard (criteria averages, sentiment mix, top objections, calls needing coaching).
 
+### Admin panel (admin)
+
+Admin tab, top to bottom: sources, programmes, operators, workflow (SLA, stage labels and sub-statuses, templates, routing), custom fields (applicant, call, chat), layout (hide, reorder, rename, per-role visibility), custom buttons (open, stage, template, https webhook, export), users (role, active, invite), integrations (non-secret URLs + Test buttons), history and trash.
+
+- **Versions:** every save inserts a row in `config_versions` (the audit log, append-only). History: Undo, Restore vN, Export/Import JSON. Two admins: last write wins, a changed version asks to reload. Other open tabs update live (realtime in cloud mode, 3 s poll on the local server, localStorage in Demo Mode).
+- **Trash:** removed items stay 30 days, then Restore or Delete forever.
+- **Hiding is UI only.** A hidden button or field is still reachable through the API; the trigger `enforce_unicall_team_boundaries` is the real guard. The Admin tab cannot be hidden from admins. Locked out? Restore an older version, or open `index.html?safe=1` (ignores overrides).
+- **Invite users:** deploy `supabase/functions/admin-invite` (`supabase functions deploy admin-invite`); it needs the service role in the function env only.
+- **Secrets** (Telegram token, service key, OneDrive) stay in `.env` / function secrets, never in the config.
+- Migration: `supabase/migrations/003_admin_config.sql` (rollback in `supabase/rollback/`); `supabase_setup.sql` already includes it.
+
 ### Troubleshooting
 | Symptom | Fix |
 |---|---|

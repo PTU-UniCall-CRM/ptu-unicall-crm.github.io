@@ -9,6 +9,7 @@ University admissions CRM + AI call center for PTU (Uzbekistan). Staff: `call_ce
 - `excel_sync.py`: two-way OneDrive `.xlsx` sync with `local_srm.db` (run by `local_server.py`).
 - `local_server.py`: local-only FastAPI + SQLite backend (`local_srm.db`, same field names as the SQL). `microsip_bridge.py` + `hooks/`: MicroSIP capture. Setup: `INTEGRATION_SETUP.md`.
 - `remote_ai_client.py`: client for the RTX 5070 PC; `rtx_server/`: what runs there (Whisper + Ollama, `setup_rtx.ps1`). No cloud AI anywhere: never add Gemini or another hosted model.
+- Admin Panel v2 (UC2-11 admin, UC2-13 config runtime): versioned config in `config_versions` (`getCfg()` / `saveCfg(cfg, note)`), `data-ui` overrides, custom fields/buttons, `supabase/functions/admin-invite`, `supabase/migrations/003_admin_config.sql`. `?safe=1` skips overrides.
 - `docs/GUIDE.md`: install, use and development guide. `README.md`: short overview. `tests/`: Playwright suites. `test_recording_agent.py`: agent unit tests.
 
 ## Hard rules

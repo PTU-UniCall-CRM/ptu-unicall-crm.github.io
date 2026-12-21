@@ -29,7 +29,7 @@ const N = require('path').join(__dirname,'..','node_modules')+'/';
   }
   window.supabase = { createClient: () => ({
     auth: { getSession: async () => ({ data: { session: { user: { id: 'u1', email: 'a@b.c' } } }, error: null }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut: async () => ({}) },
-    from: qb, channel: () => ({ on() { return this; }, subscribe() { return this; } }), removeChannel: async () => {}, storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: 'x' }, error: null }) }) }
+    from: qb, channel: () => ({ on(a, b) { (window.__chan = window.__chan || []).push(b.table); return this; }, subscribe() { return this; } }), removeChannel: async () => {}, storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: 'x' }, error: null }) }) }
   }) };`;
   // read-only, so the real library loaded afterwards cannot replace the fake
   await page.addInitScript(fake.replace('window.supabase =', 'window.__fake =') + "; Object.defineProperty(window, 'supabase', { value: window.__fake });");
@@ -52,10 +52,12 @@ const N = require('path').join(__dirname,'..','node_modules')+'/';
     setViewMode('table'); switchWorkspace('pipeline');
     out.rows = document.querySelectorAll('#applicantsTableBody tr').length;
     out.pager = document.getElementById('tablePagination').textContent.replace(/\s+/g, ' ').trim().slice(0, 80);
+    await saveCfg({ ...getCfg(), compact: true }, 'cloud test');
+    out.cfgVersions = { insert: __calls.some(c => c.table === 'config_versions' && c.op === 'insert'), realtime: (window.__chan || []).includes('config_versions') };
     handleRealtimeApplicantChange({ eventType: 'UPDATE', new: { ...applicants[0], archived: true } });
     out.afterArchiveRealtime = applicants.length;
     return out;
   });
   console.log(JSON.stringify(r, null, 1)); console.log('errors', errors);
-  process.exit(errors.length ? 1 : 0);
+  process.exit(errors.length || !r.cfgVersions.insert || !r.cfgVersions.realtime ? 1 : 0);
 })();
