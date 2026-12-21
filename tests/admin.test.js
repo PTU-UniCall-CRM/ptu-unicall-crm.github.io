@@ -160,6 +160,53 @@ const { open } = require('./lib');
         const langs = ['uz', 'ru', 'en'].every(l => { setLanguage(l); switchWorkspace('admin'); renderAdmin(); openDossier(a.id); return !!document.querySelector('#dossierBody [data-cf="applicant"]') && document.getElementById('adminWorkspace').textContent.includes(t('admFields')); });
         return shown && blocked && applicantOk && callOk && chatOk && gone && back && langs;
       })(),
+      'layout: every registry key has an element': UI_STATIC().filter(x => x[1] !== 'col').every(x => document.querySelector('[data-ui="' + x[0] + '"]')),
+      'layout: reorder (arrow + drag), hide, rename, roles, fields, trash': await (async () => {
+        const w = () => new Promise(r => setTimeout(r, 200));
+        const row = k => document.querySelector('[data-ui-row="' + k + '"]');
+        const order = g => [...document.querySelectorAll('[data-ui-group="' + g + '"] > li')].map(l => l.dataset.uiRow);
+        const visual = () => [...document.querySelectorAll('[data-ui^="nav."]')].sort((a, b) => Number(a.style.order) - Number(b.style.order)).map(e => e.dataset.ui);
+        uc2.table.cols = Object.keys(TABLE_COLUMNS);
+        setLanguage('en'); switchWorkspace('admin'); adm.draft = null; renderAdmin();
+        const n0 = order('nav'), i = n0.indexOf('nav.pipeline'), want = [...n0]; [want[i - 1], want[i]] = [want[i], want[i - 1]];
+        row('nav.pipeline').querySelector('[data-act="admUiMove"][data-d="-1"]').click();
+        const dt = new DataTransfer(), fire = (el, type) => el.dispatchEvent(new DragEvent(type, { bubbles: true, cancelable: true, dataTransfer: dt }));
+        fire(row('col.score'), 'dragstart'); fire(row('col.phone'), 'dragover'); fire(row('col.phone'), 'drop');
+        const dragged = order('col').indexOf('col.score') < order('col').indexOf('col.phone');
+        row('btn.merge').querySelector('[data-k="visible"]').checked = false;
+        for (const l of ['uz', 'ru', 'en']) row('btn.import').querySelector('[data-k="l_' + l + '"]').value = evil;
+        row('nav.call').querySelector('[data-k="l_en"]').value = 'My calls';
+        row('col.phone').querySelector('[data-k="visible"]').checked = false;
+        row('card.funnel').querySelector('[data-role="call_center"]').checked = false;
+        document.querySelector('[data-ui-group="field.chat"] [data-role="call_center"]').checked = false;
+        document.querySelector('[data-act="admSave"]').click(); await w();
+        const imp = document.querySelector('[data-ui="btn.import"]'), cols = uiCols();
+        const base = {
+          order: visual().join() === want.join(),
+          dragged: dragged && cols.indexOf('score') >= 0 && !cols.includes('phone'),
+          hidden: getComputedStyle(document.querySelector('[data-ui="btn.merge"]')).display === 'none',
+          inert: imp.textContent.includes('onerror') && !imp.querySelector('img') && !window.__xss,
+          head: !document.getElementById('applicantsTableHead').textContent.includes(t('colPhone'))
+        };
+        const rename = document.getElementById('workspaceTabCallText').textContent === 'My calls' && (setLanguage('ru'), document.getElementById('workspaceTabCallText').textContent === t('navCall')) && (setLanguage('en'), document.getElementById('workspaceTabCallText').textContent === 'My calls');
+        const role0 = currentStaffRole, funnel = document.querySelector('[data-ui="card.funnel"]'), chat = () => fieldsHtml('chat', 'demo-ig-1').includes('data-cf-key');
+        const adminSees = !funnel.hasAttribute('data-ui-hidden') && chat();
+        currentStaffRole = 'call_center'; applyUiOverrides();
+        const ccBlind = funnel.hasAttribute('data-ui-hidden') && !chat();
+        currentStaffRole = role0; applyUiOverrides();
+        const keep = cfgUi; cfgUi = { ...cfgUi, 'nav.admin': { hidden: true, order: null, label: { uz: '', ru: '', en: '' }, roles: null } };
+        const locked = uiState('nav.admin').hidden === false; cfgUi = keep;
+        switchWorkspace('admin'); adm.draft = null; renderAdmin();
+        row('btn.merge').querySelector('[data-act="admUiReset"]').click();
+        document.querySelector('[data-act="admSave"]').click(); await w();
+        const trashed = getCfg().trash.some(x => x.kind === 'ui' && x.key === 'btn.merge') && !getCfg().ui['btn.merge'] && !document.querySelector('[data-ui="btn.merge"]').hasAttribute('data-ui-hidden');
+        switchWorkspace('admin');
+        [...document.querySelectorAll('[data-act="admTrashRestore"]')].find(b => b.closest('li').textContent.includes('btn.merge')).click(); await w();
+        const restored = getCfg().ui['btn.merge']?.hidden === true && document.querySelector('[data-ui="btn.merge"]').hasAttribute('data-ui-hidden');
+        const langs = ['uz', 'ru', 'en'].every(l => { setLanguage(l); switchWorkspace('admin'); renderAdmin(); return document.getElementById('adminWorkspace').textContent.includes(t('admLayoutNote')); });
+        await saveCfg({ ...getCfg(), ui: {} }); uc2.table.cols = [...TABLE_DEFAULT_COLS];
+        return Object.values(base).every(Boolean) && rename && adminSees && ccBlind && locked && trashed && restored && langs && !document.querySelector('[data-ui-hidden]');
+      })(),
       'queue counts down to the callback': await (async () => {
         await upsertApplicantRecord({ name: 'Timer', phone_number: '+998901112211', priority: 'Urgent', callback_date: new Date(Date.now() - 90000).toISOString(), created_at: new Date().toISOString() });
         setLanguage('en'); switchWorkspace('dialer'); uc2.dialer.search = 'timer'; renderDialer();
@@ -174,6 +221,10 @@ const { open } = require('./lib');
   }
   result['no errors'] = errors.length === 0;
   const missing = await page.evaluate(() => [...__missing]);
+  await page.evaluate(() => saveCfg({ ...getCfg(), ui: { 'btn.merge': { hidden: true, order: null, label: { uz: '', ru: '', en: '' }, roles: null } } }));
+  await page.goto(page.url().split('?')[0] + '?safe=1');
+  await page.waitForFunction(() => typeof uc2 !== 'undefined' && uc2.shellReady && applicants.length > 0, null, { timeout: 8000 });
+  result['?safe=1 ignores overrides'] = await page.evaluate(() => getCfg().ui['btn.merge'].hidden === true && !document.querySelector('[data-ui-hidden]'));
   for (const [name, ok] of Object.entries(result)) console.log((ok ? 'ok   ' : 'FAIL ') + name);
   console.log('MISSING', JSON.stringify(missing));
   if (errors.length) console.log(errors.join('\n'));
