@@ -173,6 +173,10 @@ Admin tab, top to bottom: sources, programmes, operators, workflow (SLA, stage l
 - **Secrets** (Telegram token, service key, OneDrive) stay in `.env` / function secrets, never in the config.
 - Migration: run `supabase/migrations/003_admin_config.sql` in the SQL Editor after `supabase_setup.sql` (idempotent; rollback in `supabase/rollback/`). `supabase_setup.sql` itself only adds the `custom_fields` column.
 
+### Telegram bot modes and Instagram ad leads (admin)
+**Admin → Integrations → Telegram bot modes** (runs in the `ptu-instagram-agent` Worker, see its README): *student handoff* sends Telegram chats that need a person to the Inbox; *staff commands* give linked staff `/find`, `/today`, `/inbox` and alerts (list staff as `Telegram ID | name`, one per line). Changes apply within a minute.
+Instagram video-ad leads arrive live as applicants with source **Instagram Ads** (Worker secret `PAGE_ACCESS_TOKEN`, Meta webhook field `leadgen`). To load older leads once: Meta Leads Center → Download CSV → UniCall **Import**, source "Instagram Ads".
+
 ### Troubleshooting
 | Symptom | Fix |
 |---|---|
