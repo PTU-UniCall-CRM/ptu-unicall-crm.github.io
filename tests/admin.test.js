@@ -270,6 +270,28 @@ const { open } = require('./lib');
         supabaseClient = sb0; adm.users = null; adm.draft = null;
         return demoNote && listed && ok && langs && !window.__xss;
       })(),
+      'integrations: save non-secret settings and test buttons': await (async () => {
+        const wait = () => new Promise(r => setTimeout(r, 50)), sb0 = supabaseClient, fetch0 = window.fetch, srvOn = srv.on;
+        const urls = []; window.fetch = u => { urls.push(String(u)); return Promise.resolve({ ok: !/bad/.test(u), status: 503 }); };
+        const out = k => document.querySelector(`[data-int-out="${k}"]`).textContent;
+        const run = async k => { document.querySelector(`[data-act="admTest"][data-k="${k}"]`).click(); await wait(); return out(k); };
+        adm.draft = null; setLanguage('en'); switchWorkspace('admin'); renderAdmin();
+        const set = (k, v) => { document.querySelector(`[data-int="${k}"]`).value = v; };
+        set('ig', 'https://bridge.example.com/'); set('tg', '@ptu_bot'); set('od', 'OneDrive/PTU');
+        const ig = await run('ig'); set('ig', 'https://bad.example.com'); const igBad = await run('ig');
+        const sbDemo = await run('sb'), tgDemo = await run('tg');
+        supabaseClient = { from: () => ({ select: () => ({ limit: () => Promise.resolve({ error: null }) }) }), rpc: () => Promise.resolve({ error: null }) };
+        const sbOk = await run('sb'); supabaseClient = sb0;
+        srv.on = true; const hits = []; srv.url = ''; window.fetch = (u, o) => { hits.push(String(u)); return Promise.resolve({ ok: true, json: () => Promise.resolve(/telegram/.test(u) ? { configured: true, session: true } : { configured: true, error: '' }) }); };
+        const tg = await run('tg'), od = await run('od'); srv.on = srvOn;
+        set('ig', 'https://bridge.example.com/'); document.querySelector('[data-act="admSave"]').click(); await wait(); window.fetch = fetch0;
+        const saved = getCfg().integrations; adm.draft = null;
+        const langs = ['uz', 'ru', 'en'].every(l => { setLanguage(l); renderAdmin(); return document.getElementById('adminWorkspace').textContent.includes(t('admIntegrations')); });
+        setLanguage('en'); adm.draft = null;
+        return urls[0] === 'https://bridge.example.com/health' && ig === t('admIntOk') && igBad.startsWith('Failed: HTTP 503') && sbDemo.includes('Cloud mode') && tgDemo.includes('agent PC')
+          && sbOk === t('admIntOk') && tg === t('admIntOk') && od === t('admIntOk') && hits.some(h => h.endsWith('/api/telegram/status')) && hits.some(h => h.endsWith('/api/excel/status'))
+          && saved.ig === 'https://bridge.example.com' && saved.tg === 'ptu_bot' && saved.od === 'OneDrive/PTU' && cleanInt({ ig: 'javascript:alert(1)', tg: 'a b' }).ig === '' && cleanInt({ tg: 'a b' }).tg === '' && langs;
+      })(),
       'queue counts down to the callback': await (async () => {
         await upsertApplicantRecord({ name: 'Timer', phone_number: '+998901112211', priority: 'Urgent', callback_date: new Date(Date.now() - 90000).toISOString(), created_at: new Date().toISOString() });
         setLanguage('en'); switchWorkspace('dialer'); uc2.dialer.search = 'timer'; renderDialer();

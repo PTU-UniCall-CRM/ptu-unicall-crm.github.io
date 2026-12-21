@@ -40,6 +40,17 @@ class ServerTests(unittest.TestCase):
         self.assertEqual(client.get("/api/applicants", headers={**AUTH, "host": "evil.example"}).status_code, 404)
         self.assertEqual(client.get("/.env").status_code, 404)
 
+    def test_telegram_status_needs_token_and_hides_keys(self):
+        self.assertEqual(client.get("/api/telegram/status").status_code, 401)
+        session = Path(_TMP) / "tg"
+        with mock.patch.dict(os.environ, {"TELEGRAM_API_ID": "", "TELEGRAM_API_HASH": "", "TELEGRAM_SESSION_PATH": str(session)}):
+            self.assertEqual(client.get("/api/telegram/status", headers=AUTH).json(), {"configured": False, "session": False})
+        Path(str(session) + ".session").write_bytes(b"x")
+        with mock.patch.dict(os.environ, {"TELEGRAM_API_ID": "123", "TELEGRAM_API_HASH": "secret-hash", "TELEGRAM_SESSION_PATH": str(session)}):
+            res = client.get("/api/telegram/status", headers=AUTH)
+            self.assertEqual(res.json(), {"configured": True, "session": True})
+            self.assertNotIn("secret-hash", res.text)
+
     def test_ai_text_needs_the_token_and_returns_text(self):
         self.assertEqual(client.post("/api/ai", json={"prompt": "hi"}).status_code, 401)
         with mock.patch.object(local_server.remote_ai_client, "chat", return_value="salom"):

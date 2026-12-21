@@ -358,6 +358,13 @@ def excel_status():
     return excel_sync.status
 
 
+@app.get("/api/telegram/status", dependencies=[Depends(staff)])
+def telegram_status():
+    # same default path as telegram_caller.session_path(), without its folder/ACL side effects; never returns keys
+    base = env("TELEGRAM_SESSION_PATH") or str(Path(os.getenv("LOCALAPPDATA", str(Path.home()))) / "PTU_UniCall" / "telegram")
+    return {"configured": env("TELEGRAM_API_ID").isdigit() and bool(env("TELEGRAM_API_HASH")), "session": Path(base + ".session").is_file()}
+
+
 @app.post("/api/excel/sync", dependencies=[Depends(staff)])
 def excel_now():
     return excel_sync.sync()
