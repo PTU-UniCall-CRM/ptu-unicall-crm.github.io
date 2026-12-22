@@ -177,8 +177,12 @@ def main() -> int:
     if command == "listen":
         return asyncio.run(listen())
     if command == "login":
-        with make_client() as client:  # prompts for phone, code and 2FA password
-            client.get_me()
+        phone = input("Phone number of the call-centre Telegram account (+998...): ").strip()
+        if ":" in phone:
+            print("That is a bot token. A bot cannot see calls: enter the account's phone number.")
+            return 1
+        with make_client().start(phone=phone):  # asks for the code and the 2FA password
+            pass
         print("Signed in.")
         return 0
     if command in ("status", "logout"):
@@ -186,6 +190,9 @@ def main() -> int:
             client = make_client()
             await client.connect()
             signed_in = await client.is_user_authorized()
+            if signed_in and await client.is_bot():  # an earlier sign-in with a bot token: drop it
+                await client.log_out()
+                signed_in = False
             if command == "logout" and signed_in:
                 await client.log_out()  # revokes the session on Telegram and removes the file
                 signed_in = False
