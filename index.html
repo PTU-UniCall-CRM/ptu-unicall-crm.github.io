@@ -1321,12 +1321,14 @@ function t(key, vars) {
     localStorage.removeItem('unicall_gemini_key'); // older versions kept an API key in the browser
     // on GitHub Pages there is no local server: its settings are hidden and ignored
     const HOSTED = location.hostname.endsWith('.github.io');
+    // the university's own site always talks to its own project (anon key is public, RLS protects the data)
+    const OFFICIAL = location.hostname === 'ptu-unicall-crm.github.io' && { url: 'https://ambbxuayejoludxqvuro.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImFtYmJ4dWF5ZWpvbHVkeHF2dXJvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc3NjEzNzYsImV4cCI6MjExMzMzNzM3Nn0.aZ-LrN_FNc56b9UK9BhnDQ2n69vdA6S-nEL25MOUWXg' };
     function getConfig() {
       return {
         localUrl: (!HOSTED && localStorage.getItem('unicall_local_url')) || '',
         localToken: localStorage.getItem('unicall_local_token') || '',
-        supabaseUrl: localStorage.getItem('unicall_supabase_url') || '',
-        supabaseKey: localStorage.getItem('unicall_supabase_key') || '',
+        supabaseUrl: OFFICIAL.url || localStorage.getItem('unicall_supabase_url') || '',
+        supabaseKey: OFFICIAL.key || localStorage.getItem('unicall_supabase_key') || '',
         kb: [localStorage.getItem('unicall_kb')].find(v => v && !v.includes('$4,500')) || DEFAULT_KB
       };
     }
