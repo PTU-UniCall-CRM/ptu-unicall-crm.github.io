@@ -31,7 +31,7 @@ class SharepointSync(unittest.TestCase):
     def test_new_rows_go_to_admissions_and_keep_the_answer(self):
         rec = sp.build_record({"name": "Ali", "phone number": "998901110009", "id": "ID 9", "know us": "Instagram"})
         self.assertEqual((rec["workflow_owner"], rec["admission_status"], rec["know_us"]), ("admissions", "In review", "Website"))
-        self.assertEqual((rec["custom_fields"], rec["workflow_tasks"][0]["to_team"]), ({"heard_from": "Instagram"}, "admissions"))
+        self.assertEqual((rec["custom_fields"], rec["workflow_tasks"][0]["to_team"]), ({"admission_list_id": "ID 9", "heard_from": "Instagram"}, "admissions"))
 
     def test_lead_from_another_channel_moves_to_admissions_once(self):
         path = make_book([["1", "30/11/2026", "Ali", "A", "998901110001", "X", "ID 1", "-", "Friend"]])
@@ -41,6 +41,8 @@ class SharepointSync(unittest.TestCase):
         writes = []
 
         def fake_rest(env, query, method="GET", body=None, prefer=""):
+            if query.startswith("import_log"):
+                return []
             if method != "GET":
                 writes.append((method, body))
                 return None
@@ -64,11 +66,15 @@ class SharepointSync(unittest.TestCase):
     def test_run_creates_only_new_rows_and_never_touches_the_file(self):
         path = make_book([["1", "30/11/2026", "Ali", "A", "998901110001", "X", "ID 1", "-", "Friend"],
                           ["2", "30/11/2026", "Vali", "B", "998901110002", "X", "ID 2", "-", ""],
-                          ["3", "30/11/2026", "Dup", "C", "998901110003", "X", "ID 3", "-", ""]])
+                          ["3", "30/11/2026", "Dup", "C", "998901110003", "X", "ID 3", "-", ""],
+                          ["4", "30/11/2026", "NoPhone", "D", "12", "X", "ID 4", "-", ""],
+                          ["5", "30/11/2026", "Vali", "B", "998901110002", "X", "ID 2", "-", ""]])
         before = path.read_bytes()
-        posted = []
+        posted, log = [], []
 
         def fake_rest(env, query, method="GET", body=None, prefer=""):
+            if query.startswith("import_log"):
+                return log.append(body) if method == "POST" else log[-1:]
             if method == "POST":
                 posted.extend(body)
                 return None
@@ -76,7 +82,11 @@ class SharepointSync(unittest.TestCase):
 
         with mock.patch.object(sp, "rest", fake_rest):
             out = sp.run({"SHAREPOINT_EXCEL_PATH": str(path), "SUPABASE_URL": "https://x", "SUPABASE_SERVICE_ROLE_KEY": "k"})
-        self.assertEqual((out["rows"], out["created"], out["skipped"]), (3, 1, 2))
+            sp.write_log({}, path, out, log[-1]["problems"])  # same result again: no second row
+        self.assertEqual((out["rows"], out["created"], out["moved"], out["existing"], out["invalid"]), (5, 1, 0, 3, 1))
+        self.assertEqual(len(log), 1)
+        self.assertEqual(log[0]["total"], sum(log[0][k] for k in ("created", "moved", "existing", "invalid")))
+        self.assertEqual(log[0]["problems"], [{"row": 4, "reason": "phone_in_use"}, {"row": 5, "reason": "no_phone"}, {"row": 6, "reason": "duplicate_id"}])
         self.assertEqual(posted[0]["applicant_id"], "ID 2")
         self.assertEqual(path.read_bytes(), before)
 

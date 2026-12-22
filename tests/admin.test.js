@@ -1,7 +1,7 @@
 // Lead sources, source analytics, admin portal, 3 languages, 390px, hostile text.
 const { open } = require('./lib');
 (async () => {
-  const { browser, page, errors } = await open();
+  const { browser, page, errors } = await open({ query: '?admin=1' });
   const result = await page.evaluate(async () => {
     const evil = '<img src=x onerror="window.__xss=1">';
     switchWorkspace('admin');
@@ -26,7 +26,7 @@ const { open } = require('./lib');
       return a && document.getElementById('adminWorkspace').textContent.includes(t('admSave'));
     });
     return {
-      'source saved with spend': cfg.sources[0].spend === 500 && cfg.sources.some(s => s.name === evil),
+      'source saved with spend': cfg.sources[0].months[thisMonth()] === 500 && cfg.sources.some(s => s.name === evil),
       'edited template used': message === 'Custom MSci Pharmacy',
       'new source offered on the intake form': options.includes(evil),
       'old values map to sources': sourceOf({ know_us: 'Instagram Ads' }) === 'Instagram Ads' && sourceOf({ know_us: 'Instagram' }) === 'Instagram' && sourceOf({ know_us: 'School Fair' }) === 'School visit' && sourceOf({ know_us: '' }) === 'Other',
@@ -56,7 +56,7 @@ const { open } = require('./lib');
         const wait = () => new Promise(r => setTimeout(r, 200));
         const orig = window.confirm; window.confirm = () => true;
         const base = getCfg();
-        await saveCfg({ ...base, sources: [...base.sources, { name: 'Tmp', spend: 0 }] });
+        await saveCfg({ ...base, sources: [...base.sources, { name: 'Tmp' }] });
         switchWorkspace('admin');
         const i = [...document.querySelectorAll('[data-src-row] [data-k="name"]')].findIndex(e => e.value === 'Tmp');
         document.querySelector('[data-act="admRemoveSource"][data-i="' + i + '"]').click();

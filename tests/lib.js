@@ -20,7 +20,7 @@ async function open(opts = {}) {
     for (const [k, body] of Object.entries(files)) if (u.includes(k)) return route.fulfill({ contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body }); // SRI needs CORS
     return route.abort();
   });
-  await page.goto('file://'+require('path').join(__dirname,'..','index.html')+'');
+  await page.goto('file://'+require('path').join(__dirname,'..','index.html')+(opts.query || ''));
   await page.waitForFunction(() => typeof uc2 !== 'undefined' && uc2.shellReady && applicants.length > 0, null, { timeout: 8000 }).catch(e => errors.push('NOT READY ' + e.message));
   await page.evaluate(() => {
     window.__missing = new Set();

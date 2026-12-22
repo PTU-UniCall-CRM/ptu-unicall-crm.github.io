@@ -172,6 +172,8 @@ Admin tab, top to bottom: sources, programmes, operators, workflow (SLA, stage l
 - **Invite users:** deploy `supabase/functions/admin-invite` (`supabase functions deploy admin-invite`); it needs the service role in the function env only.
 - **Secrets** (Telegram token, service key, OneDrive) stay in `.env` / function secrets, never in the config.
 - Migration: run `supabase/migrations/003_admin_config.sql` in the SQL Editor after `supabase_setup.sql` (idempotent; rollback in `supabase/rollback/`). `supabase_setup.sql` itself only adds the `custom_fields` column.
+- Then run `004_owner_lock.sql` and `005_lead_rules.sql` the same way (both idempotent, both with a rollback). Run 005 **before** publishing the matching `index.html`, and restart `sharepoint_sync.py` afterwards.
+- The admin page is its own address, `/admin.html`, and opens only for the owner account. Changes are saved as a draft, checked with Preview, and reach staff only after Publish.
 
 ### Telegram bot modes and Instagram ad leads (admin)
 **Admin → Integrations → Telegram bot modes** (runs in the `ptu-instagram-agent` Worker, see its README): *student handoff* sends Telegram chats that need a person to the Inbox; *staff commands* give linked staff `/find`, `/today`, `/inbox` and alerts (list staff as `Telegram ID | name`, one per line). Changes apply within a minute.

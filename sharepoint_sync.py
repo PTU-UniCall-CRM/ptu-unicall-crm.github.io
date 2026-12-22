@@ -3,7 +3,8 @@
 Reads ONLY the sheet SHAREPOINT_SHEET1 (default "Sheet1") from a temporary copy, so the master file is never locked or changed by the
 import. New rows become applicants (stage New Application, source "Website") and go straight to the Admissions desk. A lead that came
 another way (same phone, ID not in the file) and is still untouched with Call Center moves to Admissions too: blank fields are filled,
-its source is kept. Other rows whose ID or phone already exist are skipped. UniCall data is never overwritten. Optional WRITE_SHEET2=1 writes a status table (stage, operator, callback) to the sheet
+its source is kept. Other rows whose ID or phone already exist are skipped. Each changed result is written to import_log
+(rows = created + moved + existing + invalid, plus the rows that need attention). UniCall data is never overwritten. Optional WRITE_SHEET2=1 writes a status table (stage, operator, callback) to the sheet
 SHAREPOINT_SHEET2 (default "Sheet2") after a backup copy; Sheet1 is not touched.
 
     python sharepoint_sync.py          # one run, prints the result
@@ -19,6 +20,7 @@ import shutil
 import sys
 import tempfile
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
@@ -75,7 +77,7 @@ def read_rows(path: Path, sheet_name: str) -> list[dict[str, Any]]:
             sheet = book[sheet_name]
             rows = sheet.iter_rows(values_only=True)
             header = [str(h or "").strip().lower() for h in next(rows, [])]
-            return [dict(zip(header, row)) for row in rows if any(c not in (None, "") for c in row)]
+            return [{**dict(zip(header, row)), "_row": n} for n, row in enumerate(rows, 2) if any(c not in (None, "") for c in row)]
         finally:
             book.close()
 
@@ -96,7 +98,7 @@ def build_record(row: dict[str, Any]) -> dict[str, Any] | None:
     rec.update(
         application_date=iso_date(row.get("application date")), phone_number=clean(row.get("phone number")), normalized_phone=phone,
         know_us=SOURCE, comment=("Heard about us: " + heard) if heard else "", stage="New Application", priority="Normal",
-        workflow_owner="admissions", admission_status="In review", custom_fields={"heard_from": heard} if heard else {},
+        workflow_owner="admissions", admission_status="In review", custom_fields={"admission_list_id": rec["applicant_id"], **({"heard_from": heard} if heard else {})},
         workflow_tasks=[admission_task(rec["applicant_id"], "Imported from the main admission list", now)],
         workflow_events=[{"id": "xl-" + rec["applicant_id"], "timestamp": now, "actor": "Admission list",
                           "team": "call_center", "kind": "lead", "action": "Imported from the main admission list", "note": ""}],
@@ -121,7 +123,7 @@ def existing_keys(env: dict[str, str]) -> tuple[set[str], dict[str, dict[str, An
     phones: dict[str, dict[str, Any]] = {}
     offset = 0
     while True:
-        page = rest(env, "applicants?select=id,applicant_id,normalized_phone,workflow_owner,admission_status,stage,archived"
+        page = rest(env, "applicants?select=id,applicant_id,normalized_phone,workflow_owner,admission_status,stage,archived,custom_fields"
                          f"&order=id&limit=1000&offset={offset}")
         for item in page:
             ids.add(item["applicant_id"])
@@ -176,33 +178,59 @@ def write_sheet2(env: dict[str, str], path: Path, rows: list[dict[str, Any]], sh
     return len(found)
 
 
+def write_log(env: dict[str, str], path: Path, out: dict[str, int], problems: list[dict[str, Any]]) -> None:
+    """Add an import_log row when the result differs from the last one (the sync runs every minute)."""
+    row = {"file_name": path.name, "total": out["rows"], "created": out["created"], "moved": out["moved"],
+           "existing": out["existing"], "invalid": out["invalid"], "problems": problems[:200]}
+    try:
+        last = rest(env, "import_log?select=" + ",".join(row) + "&channel=eq.admission_sync&order=id.desc&limit=1")
+        if last != [row]:
+            rest(env, "import_log", "POST", row, "return=minimal")
+    except urllib.error.HTTPError as exc:
+        print("import log not written:", exc.code, flush=True)  # migration 005 not applied yet: the import itself still counts
+
+
 def run(env: dict[str, str]) -> dict[str, int]:
     path = Path(env["SHAREPOINT_EXCEL_PATH"])
     rows = read_rows(path, env.get("SHAREPOINT_SHEET1", "Sheet1"))
     ids, phones = existing_keys(env)
     fresh: list[dict[str, Any]] = []
     file_ids = {clean(r.get("id")) for r in rows}
-    skipped = moved = 0
+    existing = invalid = moved = 0
+    problems: list[dict[str, Any]] = []  # row numbers and reasons only, no personal data
+    seen: set[str] = set()
     for row in rows:
         rec = build_record(row)
-        if rec is None or rec["applicant_id"] in ids:
-            skipped += 1
+        if rec is None:
+            invalid += 1
+            problems.append({"row": row["_row"], "reason": "no_id" if not clean(row.get("id")) else "no_phone"})
+            continue
+        if rec["applicant_id"] in seen:
+            problems.append({"row": row["_row"], "reason": "duplicate_id"})
+        seen.add(rec["applicant_id"])
+        if rec["applicant_id"] in ids:
+            existing += 1
             continue
         lead = phones.get(rec["normalized_phone"])
         if lead is not None:
             if should_move(lead, file_ids):
                 move_to_admissions(env, lead["id"], rec)
                 lead["workflow_owner"] = "admissions"
+                lead["custom_fields"] = {"admission_list_id": rec["applicant_id"]}
                 moved += 1
             else:
-                skipped += 1
+                existing += 1
+                # Someone else already has this phone: not imported, so staff must look at it.
+                if (lead.get("custom_fields") or {}).get("admission_list_id") != rec["applicant_id"]:
+                    problems.append({"row": row["_row"], "reason": "phone_in_use"})
             continue
         ids.add(rec["applicant_id"])
         phones[rec["normalized_phone"]] = rec
         fresh.append(rec)
     for start in range(0, len(fresh), 50):
         rest(env, "applicants?on_conflict=applicant_id", "POST", fresh[start:start + 50], "resolution=ignore-duplicates,return=minimal")
-    out = {"rows": len(rows), "created": len(fresh), "moved": moved, "skipped": skipped, "sheet2": 0}
+    out = {"rows": len(rows), "created": len(fresh), "moved": moved, "existing": existing, "invalid": invalid, "sheet2": 0}
+    write_log(env, path, out, problems)
     if env.get("WRITE_SHEET2") == "1":
         out["sheet2"] = write_sheet2(env, path, rows, env.get("SHAREPOINT_SHEET2", "Sheet2"))
     return out
