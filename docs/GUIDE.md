@@ -1,4 +1,4 @@
-# PTU UniCall SRM 2026: Install, Use and Develop
+# PTU UniCall CRM 2026: Install, Use and Develop
 
 Audience: the person who deploys it (Part A to C), the staff who use it (Part D), and the developer who extends it (Part E).
 
@@ -237,7 +237,7 @@ Publish in this order:
 
 1. Back up Supabase. In the SQL editor run `supabase_setup.sql`, `supabase/migrations/001_cloud_pipeline.sql`, then `002_ig_staff_inbox.sql`.
 2. In the Worker folder set `npx wrangler secret put SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` (with `--env=""`), then `npx wrangler deploy --env=""`.
-3. Once: `gh api -X PUT repos/PTU-UniCall-SRM/ptu-unicall-srm.github.io/pages -f build_type=workflow`.
+3. Once: `gh api -X PUT repos/PTU-UniCall-SRM/ptu-unicall-crm.github.io/pages -f build_type=workflow`.
 4. Merge to `main`. `.github/workflows/pages.yml` tests and publishes `index.html`.
 
 The service-role key belongs only in the Worker. In the browser, staff enter the Supabase URL and anon key in Settings.

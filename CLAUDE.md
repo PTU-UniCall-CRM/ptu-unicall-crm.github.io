@@ -1,4 +1,4 @@
-# PTU UniCall SRM: project rules for Claude Code
+# PTU UniCall CRM: project rules for Claude Code
 
 University admissions CRM + AI call center for PTU (Uzbekistan). Staff: `call_center`, `admissions`, `admin`.
 

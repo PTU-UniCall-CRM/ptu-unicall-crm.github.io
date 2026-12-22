@@ -1,4 +1,4 @@
-# PTU UniCall SRM — 2026 enterprise upgrade
+# PTU UniCall CRM — 2026 enterprise upgrade
 
 **Cloud processing, staff review, Telegram caller names and shift scripts:** see [docs/CLOUD.md](docs/CLOUD.md) and [INTEGRATION_SETUP.md](INTEGRATION_SETUP.md).
 

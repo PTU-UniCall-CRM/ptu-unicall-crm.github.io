@@ -1,4 +1,4 @@
--- PTU UniCall SRM 2026: secure, collaborative Supabase setup
+-- PTU UniCall CRM 2026: secure, collaborative Supabase setup
 -- 100% idempotent: safe to re-run any number of times on an existing project.
 -- Existing applicants / app_settings / call_recordings data is preserved; new columns,
 -- indexes, storage bucket and policies are added only when missing.
