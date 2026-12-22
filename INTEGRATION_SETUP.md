@@ -12,6 +12,10 @@ before recording.
 - If the RTX PC is off, calls stay in `INCOMING_DIR` and are analysed when it is back.
 - The Knowledge Base saved in the app's Settings is also used for call analysis; `PTU_KNOWLEDGE_BASE.txt` is the fallback.
 
+## One click (call-center PC, cloud UniCall)
+Double-click `setup_callcenter.cmd`: it installs what is missing, checks the RTX PC, the cloud and VB-CABLE, signs in to Telegram and
+starts the shift. It needs a filled `.env` (`LOCAL_SRM=false`) and, once, VB-CABLE with Telegram's output set to **CABLE Input**.
+
 ## 1. Install and start the server
 1. Install Python 3.10+ (tick **Add to PATH** and keep the **py launcher**).
 2. Double-click `install_agent.bat`. It creates `.venv` and `.env`.
