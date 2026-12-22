@@ -174,8 +174,36 @@ select pg_temp.expect_error($q$update applicants set stage = 'Contract Sent', re
 update applicants set stage = 'Contract Sent', stage_exceptions = '[{"to_stage":"Contract Sent","reason":"Documents arrive next week by post","missing":["passport","photo","english","academic","reply"]}]' where applicant_id = 'W-1';
 select pg_temp.ok((select stage = 'Contract Sent' from applicants where applicant_id = 'W-1'), 'contract with waiver');
 select pg_temp.expect_error($q$update applicants set stage_exceptions = '[]' where applicant_id = 'W-1'$q$, 'cannot be changed');
-select pg_temp.expect_error($q$update applicants set stage = 'Admitted', contract = 'Signed' where applicant_id = 'W-1'$q$, 'written reason');
-update applicants set stage = 'Admitted', contract = 'Signed', stage_exceptions = stage_exceptions || '[{"to_stage":"Admitted","reason":"Signed contract received, documents still pending","missing":["passport","photo","english","academic"]}]'::jsonb where applicant_id = 'W-1';
-select pg_temp.ok((select stage = 'Admitted' and jsonb_array_length(stage_exceptions) = 2 from applicants where applicant_id = 'W-1'), 'admitted with waiver');
+-- one waiver covers the later stage while nothing new goes missing
+update applicants set stage = 'Admitted', contract = 'Signed' where applicant_id = 'W-1';
+select pg_temp.ok((select stage = 'Admitted' and jsonb_array_length(stage_exceptions) = 1 from applicants where applicant_id = 'W-1'), 'one waiver covers Admitted');
+-- the server stamps who and when, whatever the browser sent
+select pg_temp.ok((select stage_exceptions -> 0 ->> 'by' = 'adm@t' and stage_exceptions -> 0 ->> 'by_id' = '00000000-0000-0000-0000-00000000000a' and (stage_exceptions -> 0 ->> 'at')::timestamptz > now() - interval '1 minute' from applicants where applicant_id = 'W-1'), 'waiver stamped by the server');
+-- a document that goes missing later needs its own waiver
+reset role;
+set test.uid = '00000000-0000-0000-0000-00000000000f';
+insert into applicants (id, applicant_id, name, know_us, stage, workflow_owner) values ('33333333-3333-3333-3333-333333333333', 'W-2', 'W2', 'Website', 'Docs Submitted', 'admissions');
+set role authenticated;
+set test.uid = '00000000-0000-0000-0000-00000000000a';
+update applicants set stage = 'Contract Sent', reply = 'Confirmed', admission_checklist = '{"passport":"verified","photo":"verified","english":"verified","academic":"pending"}',
+  stage_exceptions = '[{"to_stage":"Contract Sent","reason":"Academic transcript promised by the school","missing":["academic"],"by":"fake","at":"2001-01-01"}]' where applicant_id = 'W-2';
+select pg_temp.ok((select stage_exceptions -> 0 ->> 'by' = 'adm@t' and (stage_exceptions -> 0 ->> 'at')::timestamptz > now() - interval '1 minute' from applicants where applicant_id = 'W-2'), 'fake by/at replaced');
+update applicants set admission_checklist = '{"passport":"pending","photo":"verified","english":"verified","academic":"pending"}' where applicant_id = 'W-2';
+select pg_temp.expect_error($q$update applicants set stage = 'Admitted', contract = 'Signed' where applicant_id = 'W-2'$q$, 'written reason');
+update applicants set stage = 'Admitted', contract = 'Signed', stage_exceptions = stage_exceptions || '[{"to_stage":"Admitted","reason":"Passport copy to follow after the visa visit","missing":["passport","academic"]}]'::jsonb where applicant_id = 'W-2';
+select pg_temp.ok((select stage = 'Admitted' and jsonb_array_length(stage_exceptions) = 2 from applicants where applicant_id = 'W-2'), 'new missing document needs its own waiver');
+-- admin is bound by the same gates and cannot erase waivers
+reset role;
+set test.uid = '00000000-0000-0000-0000-00000000000f';
+insert into applicants (id, applicant_id, name, know_us, stage, workflow_owner) values ('44444444-4444-4444-4444-444444444444', 'W-3', 'W3', 'Website', 'Docs Submitted', 'admissions');
+set role authenticated;
+select pg_temp.expect_error($q$update applicants set stage = 'Contract Sent' where applicant_id = 'W-3'$q$, 'written reason');
+update applicants set stage = 'Contract Sent', stage_exceptions = '[{"to_stage":"Contract Sent","reason":"Owner approved: documents arrive Monday","missing":["passport","photo","english","academic","reply"]}]' where applicant_id = 'W-3';
+select pg_temp.ok((select stage_exceptions -> 0 ->> 'by' = 'admin@t' from applicants where applicant_id = 'W-3'), 'admin waiver stamped');
+select pg_temp.expect_error($q$update applicants set stage = 'Admitted' where applicant_id = 'W-3'$q$, 'Signed');
+select pg_temp.expect_error($q$update applicants set stage_exceptions = '[]' where applicant_id = 'W-3'$q$, 'cannot be changed');
+select pg_temp.expect_error($q$update applicants set stage_exceptions = '[{"x":1}]' where applicant_id = 'W-3'$q$, 'cannot be changed');
+update applicants set name = 'W3 renamed', know_us = 'Instagram' where applicant_id = 'W-3';
+select pg_temp.ok((select name = 'W3 renamed' and know_us = 'Instagram' from applicants where applicant_id = 'W-3'), 'admin still edits other fields and corrects the source');
 reset role;
 \echo ALL DATABASE ASSERTIONS PASSED

@@ -2748,6 +2748,8 @@ ${combinedNotes}`;
       if (reason.length < 20) { showToast(t('mWaiverShort'), 'error'); return null; }
       return { id: 'exc-' + Date.now(), at: new Date().toISOString(), by: currentStaffProfile?.full_name || 'Admissions', to_stage: toStage, missing, reason };
     }
+    // A recorded waiver (20+ character reason) that already lists every missing item stays valid for later stages; the DB trigger applies the same rule.
+    const waiverCovers = (a, missing) => (a.stage_exceptions || []).some(w => String(w.reason || '').trim().length >= 20 && missing.every(k => (w.missing || []).includes(k)));
     function applyWaiver(updated, w) {
       if (!w) return;
       updated.stage_exceptions = [...(updated.stage_exceptions || []), w]; // append-only, checked by the trigger
@@ -2768,7 +2770,7 @@ ${combinedNotes}`;
       if (reply === 'declined') { showToast(t('mConfirmIntent'), 'error'); return; }
       if (reply !== 'confirmed') missing.push('reply');
       let waiver = null;
-      if (missing.length) { waiver = askWaiver(a, 'Contract Sent', missing); if (!waiver) return; }
+      if (missing.length && !waiverCovers(a, missing)) { waiver = askWaiver(a, 'Contract Sent', missing); if (!waiver) return; }
       else if (!window.confirm(t('mIssueContractQ', { name: fullName(a) }))) return;
       const tasks = [...(a.workflow_tasks || [])];
       tasks.unshift({ id: 'task-' + Date.now(), from_team: 'admissions', to_team: 'call_center', title: 'Contract issued — follow up', message: 'Contact the applicant to explain the next steps, confirm receipt, signature and payment. Do not state payment is complete until verified.', priority: 'High', status: 'open', created_at: new Date().toISOString(), created_by: currentStaffProfile?.full_name || 'Admissions' });
@@ -2786,7 +2788,7 @@ ${combinedNotes}`;
       const missing = checks.filter(d => !['verified', 'not_required'].includes(d.status)).map(d => d.key);
       if ((a.contract || '').toLowerCase() !== 'signed') { showToast(t('mNeedSigned'), 'error'); return; }
       let waiver = null;
-      if (missing.length) { waiver = askWaiver(a, 'Admitted', missing); if (!waiver) return; }
+      if (missing.length && !waiverCovers(a, missing)) { waiver = askWaiver(a, 'Admitted', missing); if (!waiver) return; }
       else if (!window.confirm(t('mAdmitQ', { name: fullName(a) }))) return;
       const updated = ensureApplicantWorkflow({ ...a, stage: 'Admitted', admission_status: 'Admitted', workflow_owner: 'completed' });
       updated.workflow_events = appendWorkflowEvent(updated, 'Admitted as PTU student', waiver ? 'Signed contract confirmed. Documents incomplete: see the waiver.' : 'Admissions officer confirmed the signed contract, accepted document checks and any required payment evidence against source records.');

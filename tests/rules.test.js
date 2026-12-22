@@ -29,7 +29,7 @@ const { open } = require('./lib');
     out.heard = document.getElementById('anSources').textContent.includes(t('srcHeard'));
     return out;
   });
-  assert.deepStrictEqual(r, { shortReason: 'Docs Submitted', contract: ['Contract Sent', 1, true], badge: true, admitted: ['Admitted', ['Contract Sent', 'Admitted']], source: 'Telegram', heard: true });
+  assert.deepStrictEqual(r, { shortReason: 'Docs Submitted', contract: ['Contract Sent', 1, true], badge: true, admitted: ['Admitted', ['Contract Sent']], source: 'Telegram', heard: true });
   assert.deepStrictEqual(errors, []);
   console.log('OK rules'); await browser.close();
 })().catch(e => { console.error(e); process.exit(1); });

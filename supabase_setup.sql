@@ -450,9 +450,60 @@ declare
   has_open_call_task boolean := false;
   has_open_admission_task boolean := false;
   unmet text[];
+  old_waivers integer;
+  actor text;
 begin
-  -- Service-role jobs are trusted backend automation. Admin staff may manage all fields.
-  if staff_role = 'admin' or staff_role is null then
+  -- Service-role jobs and the SQL editor (no signed-in user) are trusted backend automation.
+  if staff_role is null then
+    return new;
+  end if;
+
+  -- Document waivers and the contract gate bind Admissions and Admin alike: an admin skips the checklist only with a recorded reason.
+  if tg_op = 'UPDATE' and staff_role in ('admissions', 'admin') then
+    old_waivers := jsonb_array_length(old.stage_exceptions);
+    if (select coalesce(jsonb_agg(v order by i), '[]'::jsonb)
+        from jsonb_array_elements(new.stage_exceptions) with ordinality e(v, i)
+        where i <= old_waivers) is distinct from old.stage_exceptions then
+      raise exception 'Recorded document waivers cannot be changed or removed.';
+    end if;
+
+    -- The server writes who and when; whatever the browser sent for those keys is replaced.
+    if jsonb_array_length(new.stage_exceptions) > old_waivers then
+      select coalesce(nullif(full_name, ''), email) into actor from public.profiles where user_id = auth.uid();
+      new.stage_exceptions := (select coalesce(jsonb_agg(
+          case when i > old_waivers
+               then v || jsonb_build_object('by', coalesce(actor, ''), 'by_id', auth.uid(), 'at', now())
+               else v end order by i), '[]'::jsonb)
+        from jsonb_array_elements(new.stage_exceptions) with ordinality e(v, i));
+    end if;
+
+    if new.stage in ('Contract Sent', 'Admitted') and old.stage is distinct from new.stage then
+      select coalesce(array_agg(k), '{}') into unmet
+      from unnest(array['passport', 'photo', 'english', 'academic']) k
+      where lower(coalesce(new.admission_checklist ->> k, 'pending')) not in ('verified', 'not_required');
+      if new.stage = 'Contract Sent' and lower(coalesce(new.reply, '')) <> 'confirmed' then
+        if lower(coalesce(new.reply, '')) = 'declined' then
+          raise exception 'The applicant declined: a contract cannot be issued.';
+        end if;
+        unmet := array_append(unmet, 'reply');
+      end if;
+      -- Anything unmet needs a waiver with a written reason. One waiver stays valid for later stages while nothing new goes missing.
+      if cardinality(unmet) > 0 and not exists (
+        select 1 from jsonb_array_elements(new.stage_exceptions) v
+        where length(btrim(coalesce(v ->> 'reason', ''))) >= 20
+          and coalesce(v -> 'missing', '[]'::jsonb) @> to_jsonb(unmet)
+      ) then
+        raise exception 'Contract issuance requires confirmed student intent and accepted document checklist items, or a written reason (at least 20 characters) for going ahead without them.';
+      end if;
+    end if;
+
+    if new.stage = 'Admitted' and old.stage is distinct from new.stage
+       and lower(coalesce(new.contract, '')) <> 'signed' then
+      raise exception 'A student can be marked Admitted only after the contract is recorded as Signed.';
+    end if;
+  end if;
+
+  if staff_role = 'admin' then
     return new;
   end if;
 
@@ -536,38 +587,6 @@ begin
       raise exception 'Admissions can only verify documents, schedule the exam/interview, issue a contract, admit or reject an applicant.';
     end if;
 
-    if (select coalesce(jsonb_agg(v order by i), '[]'::jsonb)
-        from jsonb_array_elements(new.stage_exceptions) with ordinality e(v, i)
-        where i <= jsonb_array_length(old.stage_exceptions)) is distinct from old.stage_exceptions then
-      raise exception 'Recorded document waivers cannot be changed or removed.';
-    end if;
-
-    if new.stage in ('Contract Sent', 'Admitted') and old.stage is distinct from new.stage then
-      select coalesce(array_agg(k), '{}') into unmet
-      from unnest(array['passport', 'photo', 'english', 'academic']) k
-      where lower(coalesce(new.admission_checklist ->> k, 'pending')) not in ('verified', 'not_required');
-      if new.stage = 'Contract Sent' and lower(coalesce(new.reply, '')) <> 'confirmed' then
-        if lower(coalesce(new.reply, '')) = 'declined' then
-          raise exception 'The applicant declined: a contract cannot be issued.';
-        end if;
-        unmet := array_append(unmet, 'reply');
-      end if;
-      -- Anything unmet needs a new waiver entry, added by this same update, with a written reason.
-      if cardinality(unmet) > 0 and not exists (
-        select 1 from jsonb_array_elements(new.stage_exceptions) with ordinality e(v, i)
-        where i > jsonb_array_length(old.stage_exceptions)
-          and v ->> 'to_stage' = new.stage
-          and length(btrim(coalesce(v ->> 'reason', ''))) >= 20
-          and coalesce(v -> 'missing', '[]'::jsonb) @> to_jsonb(unmet)
-      ) then
-        raise exception 'Contract issuance requires confirmed student intent and accepted document checklist items, or a written reason (at least 20 characters) for going ahead without them.';
-      end if;
-    end if;
-
-    if new.stage = 'Admitted' and old.stage is distinct from new.stage
-       and lower(coalesce(new.contract, '')) <> 'signed' then
-      raise exception 'A student can be marked Admitted only after the contract is recorded as Signed.';
-    end if;
     if new.stage = 'Rejected' and old.stage is distinct from new.stage
        and position('[Rejection]' in coalesce(new.admission_notes, '')) = 0 then
       raise exception 'A documented rejection reason is required.';
