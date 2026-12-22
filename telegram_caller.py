@@ -177,7 +177,9 @@ def main() -> int:
     if command == "listen":
         return asyncio.run(listen())
     if command == "login":
-        phone = input("Phone number of the call-centre Telegram account (+998...): ").strip()
+        phone = input("Phone number of the call-centre Telegram account (+998...): ").strip().replace(" ", "")
+        if len(phone) == 9 and phone.isdigit():  # local Uzbek number
+            phone = "+998" + phone
         if ":" in phone:
             print("That is a bot token. A bot cannot see calls: enter the account's phone number.")
             return 1

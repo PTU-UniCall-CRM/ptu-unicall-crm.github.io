@@ -6,7 +6,7 @@ if not exist ".venv\Scripts\python.exe" py -3 -m venv .venv || goto :fail
 ".venv\Scripts\python.exe" -m pip install -q -r requirements.txt || goto :fail
 if not exist ".env" (copy ".env.example" ".env" >nul & echo Fill in .env, save it, then run this file again. & notepad .env & goto :end)
 ".venv\Scripts\python.exe" check_callcenter.py || goto :fail
-".venv\Scripts\python.exe" telegram_caller.py status || ".venv\Scripts\python.exe" telegram_caller.py login
+".venv\Scripts\python.exe" telegram_caller.py status || ".venv\Scripts\python.exe" telegram_caller.py login || goto :fail
 ".venv\Scripts\python.exe" shift.py start || goto :fail
 echo.
 echo READY. Make a 30-second Telegram call; it should appear in UniCall within 5 minutes.
