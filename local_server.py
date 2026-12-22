@@ -259,7 +259,7 @@ async def local_only(request: Request, call_next):
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://ptu-unicall-srm.github.io", "http://localhost:8080", "http://127.0.0.1:8080"],
+    allow_origins=["https://ptu-unicall-crm.github.io", "http://localhost:8080", "http://127.0.0.1:8080"],
     allow_methods=["GET", "PUT", "POST", "DELETE"],
     allow_headers=["Authorization", "Content-Type"],
 )
