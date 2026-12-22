@@ -1,4 +1,4 @@
-// Admin-only: invite a staff member by email and pre-assign role. The service-role key stays in the function env.
+// Owner-only (needs migration 004): invite a staff member by email and pre-assign role. The service-role key stays in the function env.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const cors = {
@@ -13,9 +13,9 @@ Deno.serve(async (req) => {
   const caller = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_ANON_KEY')!, {
     global: { headers: { Authorization: req.headers.get('Authorization') ?? '' } },
   });
-  // The anon key is also a valid JWT, so require an active admin profile.
-  const { data: role } = await caller.rpc('current_staff_role');
-  if (role !== 'admin') return reply(403, { error: 'Admin sign-in required' });
+  // The anon key is also a valid JWT, so require the signed-in owner.
+  const { data: owner } = await caller.rpc('is_owner');
+  if (owner !== true) return reply(403, { error: 'Owner sign-in required' });
   const { email, role: newRole } = await req.json().catch(() => ({}));
   if (typeof email !== 'string' || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || email.length > 254) return reply(400, { error: 'Invalid email' });
   if (!['call_center', 'admissions', 'admin'].includes(newRole)) return reply(400, { error: 'Invalid role' });

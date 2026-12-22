@@ -1,8 +1,9 @@
 """Main admission list (SharePoint / OneDrive .xlsx) -> UniCall applicants.
 
 Reads ONLY the sheet SHAREPOINT_SHEET1 (default "Sheet1") from a temporary copy, so the master file is never locked or changed by the
-import. New rows become applicants (stage New Application, source "Website"); rows whose ID or phone already exist are skipped, so
-UniCall data is never overwritten. Optional WRITE_SHEET2=1 writes a status table (stage, operator, callback) to the sheet
+import. New rows become applicants (stage New Application, source "Website") and go straight to the Admissions desk. A lead that came
+another way (same phone, ID not in the file) and is still untouched with Call Center moves to Admissions too: blank fields are filled,
+its source is kept. Other rows whose ID or phone already exist are skipped. UniCall data is never overwritten. Optional WRITE_SHEET2=1 writes a status table (stage, operator, callback) to the sheet
 SHAREPOINT_SHEET2 (default "Sheet2") after a backup copy; Sheet1 is not touched.
 
     python sharepoint_sync.py          # one run, prints the result
@@ -79,6 +80,11 @@ def read_rows(path: Path, sheet_name: str) -> list[dict[str, Any]]:
             book.close()
 
 
+def admission_task(key: str, message: str, now: str) -> dict[str, str]:
+    return {"id": "task-xl-" + key, "from_team": "call_center", "to_team": "admissions", "title": "New applicant ready for admission review",
+            "message": message, "priority": "Normal", "status": "open", "created_at": now, "created_by": "Admission list"}
+
+
 def build_record(row: dict[str, Any]) -> dict[str, Any] | None:
     """One applicants record, or None when the row has no usable phone or ID."""
     rec = {db: clean(row.get(header)) for header, db in COLUMNS.items() if db not in ("application_date", "know_us")}
@@ -86,10 +92,13 @@ def build_record(row: dict[str, Any]) -> dict[str, Any] | None:
     if not phone or not rec["applicant_id"]:
         return None
     heard = clean(row.get("know us"))
+    now = datetime.now(timezone.utc).isoformat()
     rec.update(
         application_date=iso_date(row.get("application date")), phone_number=clean(row.get("phone number")), normalized_phone=phone,
         know_us=SOURCE, comment=("Heard about us: " + heard) if heard else "", stage="New Application", priority="Normal",
-        workflow_events=[{"id": "xl-" + rec["applicant_id"], "timestamp": datetime.now(timezone.utc).isoformat(), "actor": "Admission list",
+        workflow_owner="admissions", admission_status="In review", custom_fields={"heard_from": heard} if heard else {},
+        workflow_tasks=[admission_task(rec["applicant_id"], "Imported from the main admission list", now)],
+        workflow_events=[{"id": "xl-" + rec["applicant_id"], "timestamp": now, "actor": "Admission list",
                           "team": "call_center", "kind": "lead", "action": "Imported from the main admission list", "note": ""}],
     )
     return rec
@@ -106,19 +115,44 @@ def rest(env: dict[str, str], path: str, method: str = "GET", body: Any = None, 
     return json.loads(raw) if raw else None
 
 
-def existing_keys(env: dict[str, str]) -> tuple[set[str], set[str]]:
+def existing_keys(env: dict[str, str]) -> tuple[set[str], dict[str, dict[str, Any]]]:
+    """Applicant IDs in use, and the live (non-archived, if any) lead behind each phone."""
     ids: set[str] = set()
-    phones: set[str] = set()
+    phones: dict[str, dict[str, Any]] = {}
     offset = 0
     while True:
-        page = rest(env, f"applicants?select=applicant_id,normalized_phone&order=id&limit=1000&offset={offset}")
+        page = rest(env, "applicants?select=id,applicant_id,normalized_phone,workflow_owner,admission_status,stage,archived"
+                         f"&order=id&limit=1000&offset={offset}")
         for item in page:
             ids.add(item["applicant_id"])
-            if item["normalized_phone"]:
-                phones.add(item["normalized_phone"])
+            if item["normalized_phone"] and phones.get(item["normalized_phone"], {"archived": True}).get("archived"):
+                phones[item["normalized_phone"]] = item
         if len(page) < 1000:
             return ids, phones
         offset += 1000
+
+
+def should_move(lead: dict[str, Any], file_ids: set[str]) -> bool:
+    """True for a lead that did not come from the file and that only Call Center has worked on."""
+    return (lead.get("applicant_id") not in file_ids and lead.get("workflow_owner") == "call_center"
+            and lead.get("admission_status") == "Not started" and not lead.get("archived")
+            and lead.get("stage") not in ("Contract Sent", "Admitted", "Rejected"))
+
+
+def move_to_admissions(env: dict[str, str], lead_id: str, rec: dict[str, Any]) -> None:
+    old = rest(env, f"applicants?select=*&id=eq.{lead_id}")[0]
+    now = datetime.now(timezone.utc).isoformat()
+    note = f"Also in the main admission list as {rec['applicant_id']} ({rec['name']} {rec['last_name']})"
+    patch = {db: rec[db] for db in COLUMNS.values() if db not in ("applicant_id", "know_us") and rec.get(db) and not old.get(db)}
+    patch.update(
+        workflow_owner="admissions", admission_status="In review",
+        custom_fields={**rec["custom_fields"], **(old.get("custom_fields") or {}), "admission_list_id": rec["applicant_id"]},
+        workflow_tasks=[admission_task(rec["applicant_id"], note, now), *(old.get("workflow_tasks") or [])],
+        workflow_events=[{"id": "xl-" + rec["applicant_id"], "timestamp": now, "actor": "Admission list", "team": "call_center",
+                          "kind": "lead", "action": "Moved to Admissions: found in the main admission list", "note": note},
+                         *(old.get("workflow_events") or [])])
+    # The filters stop this from undoing a hand-over made since the row was read.
+    rest(env, f"applicants?id=eq.{lead_id}&workflow_owner=eq.call_center&admission_status=eq.Not%20started", "PATCH", patch, "return=minimal")
 
 
 def write_sheet2(env: dict[str, str], path: Path, rows: list[dict[str, Any]], sheet_name: str) -> int:
@@ -147,18 +181,28 @@ def run(env: dict[str, str]) -> dict[str, int]:
     rows = read_rows(path, env.get("SHAREPOINT_SHEET1", "Sheet1"))
     ids, phones = existing_keys(env)
     fresh: list[dict[str, Any]] = []
-    skipped = 0
+    file_ids = {clean(r.get("id")) for r in rows}
+    skipped = moved = 0
     for row in rows:
         rec = build_record(row)
-        if rec is None or rec["applicant_id"] in ids or rec["normalized_phone"] in phones:
+        if rec is None or rec["applicant_id"] in ids:
             skipped += 1
             continue
+        lead = phones.get(rec["normalized_phone"])
+        if lead is not None:
+            if should_move(lead, file_ids):
+                move_to_admissions(env, lead["id"], rec)
+                lead["workflow_owner"] = "admissions"
+                moved += 1
+            else:
+                skipped += 1
+            continue
         ids.add(rec["applicant_id"])
-        phones.add(rec["normalized_phone"])
+        phones[rec["normalized_phone"]] = rec
         fresh.append(rec)
     for start in range(0, len(fresh), 50):
         rest(env, "applicants?on_conflict=applicant_id", "POST", fresh[start:start + 50], "resolution=ignore-duplicates,return=minimal")
-    out = {"rows": len(rows), "created": len(fresh), "skipped": skipped, "sheet2": 0}
+    out = {"rows": len(rows), "created": len(fresh), "moved": moved, "skipped": skipped, "sheet2": 0}
     if env.get("WRITE_SHEET2") == "1":
         out["sheet2"] = write_sheet2(env, path, rows, env.get("SHAREPOINT_SHEET2", "Sheet2"))
     return out

@@ -158,5 +158,24 @@ select pg_temp.ok((select count(*) = 0 from custom_values), 'admin deletes custo
 set test.uid = '00000000-0000-0000-0000-00000000000a';
 update applicants set custom_fields = '{"k":"v"}' where id = '11111111-1111-1111-1111-111111111111';
 select pg_temp.ok((select custom_fields = '{"k":"v"}' from applicants), 'admissions writes custom_fields');
+-- lead source is set once; document gates need a written, append-only reason
+reset role;
+set test.uid = '00000000-0000-0000-0000-00000000000f';
+insert into applicants (id, applicant_id, name, know_us) values ('22222222-2222-2222-2222-222222222222', 'W-1', 'W', 'Instagram');
+set role authenticated;
+set test.uid = '00000000-0000-0000-0000-00000000000c';
+select pg_temp.expect_error($q$update applicants set know_us = 'Website' where applicant_id = 'W-1'$q$, 'set once');
+select pg_temp.expect_error($q$update applicants set stage_exceptions = '[{}]' where applicant_id = 'W-1'$q$, 'Call Center cannot');
+set test.uid = '00000000-0000-0000-0000-00000000000a';
+select pg_temp.expect_error($q$update applicants set stage = 'Contract Sent', reply = 'Confirmed' where applicant_id = 'W-1'$q$, 'written reason');
+select pg_temp.expect_error($q$update applicants set stage = 'Contract Sent', stage_exceptions = '[{"to_stage":"Contract Sent","reason":"too short","missing":["passport","photo","english","academic","reply"]}]' where applicant_id = 'W-1'$q$, 'written reason');
+select pg_temp.expect_error($q$update applicants set stage = 'Contract Sent', stage_exceptions = '[{"to_stage":"Contract Sent","reason":"Documents arrive next week by post","missing":["passport"]}]' where applicant_id = 'W-1'$q$, 'written reason');
+select pg_temp.expect_error($q$update applicants set stage = 'Contract Sent', reply = 'Declined' where applicant_id = 'W-1'$q$, 'declined');
+update applicants set stage = 'Contract Sent', stage_exceptions = '[{"to_stage":"Contract Sent","reason":"Documents arrive next week by post","missing":["passport","photo","english","academic","reply"]}]' where applicant_id = 'W-1';
+select pg_temp.ok((select stage = 'Contract Sent' from applicants where applicant_id = 'W-1'), 'contract with waiver');
+select pg_temp.expect_error($q$update applicants set stage_exceptions = '[]' where applicant_id = 'W-1'$q$, 'cannot be changed');
+select pg_temp.expect_error($q$update applicants set stage = 'Admitted', contract = 'Signed' where applicant_id = 'W-1'$q$, 'written reason');
+update applicants set stage = 'Admitted', contract = 'Signed', stage_exceptions = stage_exceptions || '[{"to_stage":"Admitted","reason":"Signed contract received, documents still pending","missing":["passport","photo","english","academic"]}]'::jsonb where applicant_id = 'W-1';
+select pg_temp.ok((select stage = 'Admitted' and jsonb_array_length(stage_exceptions) = 2 from applicants where applicant_id = 'W-1'), 'admitted with waiver');
 reset role;
 \echo ALL DATABASE ASSERTIONS PASSED

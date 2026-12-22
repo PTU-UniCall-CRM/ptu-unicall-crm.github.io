@@ -37,4 +37,13 @@ run supabase/rollback/002_ig_staff_inbox.sql
 run supabase/migrations/002_ig_staff_inbox.sql
 run supabase/rollback/003_admin_config.sql
 run supabase/migrations/003_admin_config.sql
+if psql_run supabase/migrations/004_owner_lock.sql >/dev/null 2>&1; then echo "FAILED: 004 ran without the owner account"; exit 1; fi
+run tests/db/owner_seed.sql
+run supabase/migrations/004_owner_lock.sql
+run supabase_setup.sql # re-running setup must not reopen the lock
+run supabase/migrations/003_admin_config.sql
+run supabase/migrations/004_owner_lock.sql
+run tests/db/owner_assert.sql
+run supabase/rollback/004_owner_lock.sql
+run supabase/migrations/004_owner_lock.sql
 echo "DATABASE TESTS OK"

@@ -21,7 +21,7 @@ const N = require('path').join(__dirname,'..','node_modules')+'/';
           const r = rows.find(x => x.id === q.filters.id); Object.assign(r, q.body); return res({ data: { ...r }, error: null });
         }
         if (table === 'applicants') { const [a, b] = q.range || [0, 999]; return res({ data: rows.slice(a, b + 1), error: null }); }
-        if (table === 'profiles') return res({ data: { user_id: 'u1', email: 'a@b.c', full_name: 'Test Admin', role: 'admin', is_active: true }, error: null });
+        if (table === 'profiles') { const me = { user_id: 'u1', email: 'a@b.c', full_name: 'Test Admin', role: 'admin', is_active: true }; return res({ data: q.single ? me : [me], error: null }); }
         return res({ data: q.single ? null : [], error: null });
       }
     };
@@ -29,7 +29,7 @@ const N = require('path').join(__dirname,'..','node_modules')+'/';
   }
   window.supabase = { createClient: () => ({
     auth: { getSession: async () => ({ data: { session: { user: { id: 'u1', email: 'a@b.c' } } }, error: null }), onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }), signOut: async () => ({}) },
-    from: qb, channel: () => ({ on(a, b) { (window.__chan = window.__chan || []).push(b.table); return this; }, subscribe() { return this; } }), removeChannel: async () => {}, storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: 'x' }, error: null }) }) }
+    from: qb, rpc: async () => ({ data: localStorage.getItem('test_not_owner') !== '1', error: null }), channel: () => ({ on(a, b) { (window.__chan = window.__chan || []).push(b.table); return this; }, subscribe() { return this; } }), removeChannel: async () => {}, storage: { from: () => ({ createSignedUrl: async () => ({ data: { signedUrl: 'x' }, error: null }) }) }
   }) };`;
   // read-only, so the real library loaded afterwards cannot replace the fake
   await page.addInitScript(fake.replace('window.supabase =', 'window.__fake =') + "; Object.defineProperty(window, 'supabase', { value: window.__fake });");
@@ -58,6 +58,11 @@ const N = require('path').join(__dirname,'..','node_modules')+'/';
     out.afterArchiveRealtime = applicants.length;
     return out;
   });
+  const adminTab = () => page.evaluate(() => { switchWorkspace('admin'); return { open: currentWorkspace === 'admin', tab: !document.getElementById('workspaceTabAdmin').classList.contains('hidden') }; });
+  r.owner = await adminTab();
+  await page.evaluate(() => localStorage.setItem('test_not_owner', '1'));
+  await page.reload(); await page.waitForFunction(() => typeof applicants !== 'undefined' && applicants.length > 1000, null, { timeout: 8000 });
+  r.otherAdmin = await adminTab();
   console.log(JSON.stringify(r, null, 1)); console.log('errors', errors);
-  process.exit(errors.length || !r.cfgVersions.insert || !r.cfgVersions.realtime ? 1 : 0);
+  process.exit(errors.length || !r.cfgVersions.insert || !r.cfgVersions.realtime || !r.owner.open || !r.owner.tab || r.otherAdmin.open || r.otherAdmin.tab ? 1 : 0);
 })();

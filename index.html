@@ -1077,6 +1077,7 @@ function t(key, vars) {
     let callRecordings = [];
     let currentStaffProfile = null;
     let currentStaffRole = 'admin'; // Local Demo Mode only. Cloud mode always resolves a profile from Supabase.
+    let staffIsOwner = true; // false only when the database (migration 004) says this account is not the owner
     let currentWorkspace = 'call';
     let workspaceShellReady = false;
 
@@ -1469,6 +1470,10 @@ function t(key, vars) {
           }
           currentStaffProfile = { ...profile, email: profile.email || session.user.email };
           currentStaffRole = profile.role;
+          if (profile.role === 'admin') {
+            const { data: owner, error: ownerError } = await supabaseClient.rpc('is_owner');
+            staffIsOwner = ownerError ? true : owner === true; // error: not migrated yet; the database is the real guard
+          }
           setLoginOverlay(false);
 
           if (!authSubscription) authSubscription = supabaseClient.auth.onAuthStateChange(ev => { if (ev === 'SIGNED_OUT') location.reload(); }).data.subscription;
@@ -1746,6 +1751,7 @@ function t(key, vars) {
       document.getElementById('formContract').value = c.contract || '';
       document.getElementById('formNotes').value = '';
       setSourceField(c.know_us ? sourceOf(c) : '');
+      document.getElementById('formSource').disabled = !!c.know_us && userRole() !== 'admin';
       callFormBase = { id: c.id, ...callFormValues() };
 
       updateAiSummaryDisplay(c);
@@ -1764,6 +1770,7 @@ function t(key, vars) {
       document.getElementById('callLogForm').reset();
       document.getElementById('formCandidateId').value = '';
       setSourceField('');
+      document.getElementById('formSource').disabled = false;
       document.getElementById('formOperator').value = localStorage.getItem('unicall_last_operator') || '';
       callFormBase = null;
     }
@@ -2320,7 +2327,7 @@ ${combinedNotes}`;
       await initDataLayer();
       await igInit();
 
-      if (supabaseClient && currentStaffRole === 'admin') {
+      if (supabaseClient && currentStaffRole === 'admin' && staffIsOwner) {
         const { error } = await supabaseClient
           .from('app_settings')
           .upsert({ key: 'knowledge_base', value: kb }, { onConflict: 'key' });
@@ -2616,7 +2623,7 @@ ${combinedNotes}`;
       document.getElementById('admissionQueueList').innerHTML = queue.map(a => `
         <button type="button" onclick="selectAdmissionApplicant(${jsArg(a.id)})" class="w-full text-left p-3 hover:bg-emerald-50 transition ${selectedAdmissionId === a.id ? 'bg-emerald-50 border-l-4 border-emerald-600' : ''}">
           <div class="flex items-center justify-between gap-2"><span class="text-xs font-bold text-slate-900">${escapeHtml(a.name)} ${escapeHtml(a.last_name)}</span><span class="text-[11px] rounded-full px-2 py-0.5 bg-slate-100 text-slate-700">${escapeHtml(admStatusLabel(a.admission_status || 'In review'))}</span></div>
-          <div class="text-[10px] text-slate-500 mt-1">${escapeHtml(a.applicant_id || t('noId'))} · ${escapeHtml(a.faculty_type || t('facultyUndecided'))}</div>
+          <div class="text-[10px] text-slate-500 mt-1">${escapeHtml(a.applicant_id || t('noId'))} · ${escapeHtml(a.faculty_type || t('facultyUndecided'))} ${waiverBadge(a)}</div>
           <div class="flex items-center justify-between mt-2"><span class="text-[10px] text-slate-500">${escapeHtml(a.phone_number || '')}</span><span class="text-[10px] font-bold text-emerald-700">${escapeHtml(t('admOpenTasks', { n: (a.workflow_tasks || []).filter(x => x.to_team === 'admissions' && x.status === 'open').length }))}</span></div>
         </button>`).join('') || `<p class="p-6 text-center text-xs text-slate-400">${escapeHtml(t('admEmptyQueue'))}</p>`;
 
@@ -2635,7 +2642,7 @@ ${combinedNotes}`;
       document.getElementById('admissionApplicantName').textContent = [selected.name, selected.last_name, selected.middle_name].filter(Boolean).join(' ');
       document.getElementById('admissionApplicantMeta').textContent = `${selected.phone_number || t('admNoPhone')} · ${selected.email_address || t('admNoEmail')} · ${selected.city || ''}`;
       document.getElementById('admissionOwnerBadge').textContent = `${t('popOwner')}: ${teamLabel(selected.workflow_owner)}`;
-      document.getElementById('admissionStageBadge').textContent = `${stageLabel(selected.stage)} · ${admStatusLabel(selected.admission_status)}`;
+      document.getElementById('admissionStageBadge').textContent = `${stageLabel(selected.stage)} · ${admStatusLabel(selected.admission_status)}${(selected.stage_exceptions || []).length ? ' · ⚠ ' + t('waiverBadge') : ''}`;
       document.getElementById('admProgramme').textContent = selected.faculty_type || t('facultyUndecided');
       document.getElementById('admIelts').textContent = selected.ielts || t('admNotSupplied');
       document.getElementById('admissionReply').value = selected.reply || '';
@@ -2732,18 +2739,42 @@ ${combinedNotes}`;
       catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); }
     }
 
+    // Admissions may pass a document gate only with a written reason (the DB trigger checks the same).
+    function askWaiver(a, toStage, missing) {
+      const items = missing.map(k => k === 'reply' ? t('waiverReply') : docLabel(k)).join(', ');
+      const last = (a.stage_exceptions || []).slice(-1)[0];
+      const reason = (window.prompt(t('mWaiverAsk', { name: fullName(a), items }), last?.reason || '') || '').trim();
+      if (!reason) return null;
+      if (reason.length < 20) { showToast(t('mWaiverShort'), 'error'); return null; }
+      return { id: 'exc-' + Date.now(), at: new Date().toISOString(), by: currentStaffProfile?.full_name || 'Admissions', to_stage: toStage, missing, reason };
+    }
+    function applyWaiver(updated, w) {
+      if (!w) return;
+      updated.stage_exceptions = [...(updated.stage_exceptions || []), w]; // append-only, checked by the trigger
+      updated.workflow_tasks = [{ id: 'task-' + w.id, from_team: 'admissions', to_team: 'admissions', title: t('waiverTask'), message: w.reason, priority: 'High', status: 'open', due_at: new Date(Date.now() + 7 * 86400000).toISOString(), created_at: w.at, created_by: w.by }, ...updated.workflow_tasks];
+      updated.workflow_events = appendWorkflowEvent(updated, 'Document waiver', `${w.missing.join(', ')}: ${w.reason}`);
+    }
+    function waiverBadge(a) {
+      const last = (a.stage_exceptions || []).slice(-1)[0];
+      return last ? `<span class="px-1.5 py-0.5 rounded-full border border-amber-200 bg-amber-50 text-amber-800 text-[10px] font-semibold" title="${escapeHtml(last.reason)}">⚠ ${escapeHtml(t('waiverBadge'))}</span>` : '';
+    }
+
     async function issueAdmissionContract() {
       const a = getApplicantById(selectedAdmissionId); if (!a) return;
       if (['Admitted', 'Rejected'].includes(a.stage)) { showToast(t('mFinalNoReopen'), 'error'); return; }
       const checks = admissionDocMeta(a).map(d => ({ ...d, status: a.admission_checklist?.[d.key] || 'pending' }));
-      const blocked = checks.filter(d => !['verified', 'not_required'].includes(d.status));
-      if (blocked.length) { showToast(`${t('mContractBlocked')} ` + blocked.map(d => d.label).join(', '), 'error'); return; }
-      if ((a.reply || '').toLowerCase() !== 'confirmed') { showToast(t('mConfirmIntent'), 'error'); return; }
-      if (!window.confirm(t('mIssueContractQ', { name: fullName(a) }))) return;
+      const missing = checks.filter(d => !['verified', 'not_required'].includes(d.status)).map(d => d.key);
+      const reply = (a.reply || '').toLowerCase();
+      if (reply === 'declined') { showToast(t('mConfirmIntent'), 'error'); return; }
+      if (reply !== 'confirmed') missing.push('reply');
+      let waiver = null;
+      if (missing.length) { waiver = askWaiver(a, 'Contract Sent', missing); if (!waiver) return; }
+      else if (!window.confirm(t('mIssueContractQ', { name: fullName(a) }))) return;
       const tasks = [...(a.workflow_tasks || [])];
       tasks.unshift({ id: 'task-' + Date.now(), from_team: 'admissions', to_team: 'call_center', title: 'Contract issued — follow up', message: 'Contact the applicant to explain the next steps, confirm receipt, signature and payment. Do not state payment is complete until verified.', priority: 'High', status: 'open', created_at: new Date().toISOString(), created_by: currentStaffProfile?.full_name || 'Admissions' });
       const updated = ensureApplicantWorkflow({ ...a, stage: 'Contract Sent', contract: 'Issued', admission_status: 'Contract issued', workflow_owner: 'call_center', workflow_tasks: tasks });
       updated.workflow_events = appendWorkflowEvent(updated, 'Contract issued by Admissions', 'Call Center follow-up task created.');
+      applyWaiver(updated, waiver);
       try { await upsertApplicantRecord(updated); refreshAllViews(); showToast(t('mContractIssued'), 'success'); }
       catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); }
     }
@@ -2752,12 +2783,14 @@ ${combinedNotes}`;
       const a = getApplicantById(selectedAdmissionId); if (!a) return;
       if (['Admitted', 'Rejected'].includes(a.stage)) { showToast(t('mFinalAlready'), 'error'); return; }
       const checks = admissionDocMeta(a).map(d => ({ ...d, status: a.admission_checklist?.[d.key] || 'pending' }));
-      const blocked = checks.filter(d => !['verified', 'not_required'].includes(d.status));
-      if (blocked.length) { showToast(`${t('mAdmitBlocked')} ` + blocked.map(d => d.label).join(', '), 'error'); return; }
+      const missing = checks.filter(d => !['verified', 'not_required'].includes(d.status)).map(d => d.key);
       if ((a.contract || '').toLowerCase() !== 'signed') { showToast(t('mNeedSigned'), 'error'); return; }
-      if (!window.confirm(t('mAdmitQ', { name: fullName(a) }))) return;
+      let waiver = null;
+      if (missing.length) { waiver = askWaiver(a, 'Admitted', missing); if (!waiver) return; }
+      else if (!window.confirm(t('mAdmitQ', { name: fullName(a) }))) return;
       const updated = ensureApplicantWorkflow({ ...a, stage: 'Admitted', admission_status: 'Admitted', workflow_owner: 'completed' });
-      updated.workflow_events = appendWorkflowEvent(updated, 'Admitted as PTU student', 'Admissions officer confirmed the signed contract, accepted document checks and any required payment evidence against source records.');
+      updated.workflow_events = appendWorkflowEvent(updated, 'Admitted as PTU student', waiver ? 'Signed contract confirmed. Documents incomplete: see the waiver.' : 'Admissions officer confirmed the signed contract, accepted document checks and any required payment evidence against source records.');
+      applyWaiver(updated, waiver);
       try { await upsertApplicantRecord(updated); refreshAllViews(); showToast(t('mAdmitted', { name: fullName(a) }), 'success'); }
       catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); }
     }
@@ -4912,7 +4945,7 @@ ${combinedNotes}`;
 
     // ---- merge duplicates --------------------------------------------------
     const MERGE_FIELDS = ONEDRIVE_COLUMNS.map(c => c.db);
-    const MERGE_PROTECTED_FOR_CALL_CENTER = ['admission_notes', 'admission_checklist', 'reply', 'contract', 'admission_status'];
+    const MERGE_PROTECTED_FOR_CALL_CENTER = ['admission_notes', 'admission_checklist', 'reply', 'contract', 'admission_status', 'stage_exceptions'];
     function mergeRankOf(map, v) { const i = map.indexOf(txt(v).toLowerCase()); return i; }
     function unionById(lists) {
       const seen = new Map();
@@ -4934,6 +4967,8 @@ ${combinedNotes}`;
       m.call_history = unionById(all.map(r => r.call_history));
       m.workflow_tasks = unionById(all.map(r => r.workflow_tasks)).slice(0, 100);
       m.workflow_events = unionById(all.map(r => r.workflow_events)).slice(0, 100);
+      const waivers = all.flatMap(r => r.stage_exceptions || []); // survivor's entries stay first
+      if (waivers.length) m.stage_exceptions = waivers;
       m.ai_summary = all.map(r => txt(r.ai_summary)).sort((x, y) => y.length - x.length)[0] || '';
       m.ai_score = ['Hot', 'Warm', 'Cold'].find(s => all.some(r => r.ai_score === s)) || '';
       m.priority = PRIORITIES.find(p => all.some(r => r.priority === p)) || 'Normal';
@@ -5237,7 +5272,7 @@ ${combinedNotes}`;
         <div class="flex items-center justify-between gap-1"><span class="text-[10px] font-mono font-bold text-blue-700 truncate">${escapeHtml(c.applicant_id || 'NEW')}</span>${scoreChipHtml(c)}</div>
         <div class="text-xs font-bold text-slate-900">${escapeHtml(fullName(c))}</div>
         <div class="text-[11px] text-slate-600 truncate">${escapeHtml(c.faculty_type || '—')}</div>
-        <div class="flex flex-wrap items-center gap-1">${slaBadgeHtml(c)}${['Callback Scheduled', 'Documents Missing'].includes(c.stage) ? `<span class="px-1.5 py-0.5 rounded-full border text-[10px] font-semibold ${getStageBadgeClass(c.stage)}">${escapeHtml(stageLabel(c.stage))}</span>` : ''}${subStatusOf(c) ? `<span class="px-1.5 py-0.5 rounded-full border border-slate-300 bg-white text-[10px] font-semibold text-slate-700">${escapeHtml(subLabel(subStatusOf(c)))}</span>` : ''}${c.priority && c.priority !== 'Normal' ? `<span class="px-1.5 py-0.5 rounded-full border text-[10px] font-semibold ${priorityClass(c.priority)}">${escapeHtml(t('prio_' + c.priority))}</span>` : ''}</div>
+        <div class="flex flex-wrap items-center gap-1">${waiverBadge(c)}${slaBadgeHtml(c)}${['Callback Scheduled', 'Documents Missing'].includes(c.stage) ? `<span class="px-1.5 py-0.5 rounded-full border text-[10px] font-semibold ${getStageBadgeClass(c.stage)}">${escapeHtml(stageLabel(c.stage))}</span>` : ''}${subStatusOf(c) ? `<span class="px-1.5 py-0.5 rounded-full border border-slate-300 bg-white text-[10px] font-semibold text-slate-700">${escapeHtml(subLabel(subStatusOf(c)))}</span>` : ''}${c.priority && c.priority !== 'Normal' ? `<span class="px-1.5 py-0.5 rounded-full border text-[10px] font-semibold ${priorityClass(c.priority)}">${escapeHtml(t('prio_' + c.priority))}</span>` : ''}</div>
         <div class="pt-1 flex items-center justify-between gap-1 border-t border-slate-100">
           <span class="text-[10px] text-slate-500 truncate">${escapeHtml(formatPhone(c.phone_number))}</span>
           <span class="flex items-center gap-1"><button type="button" data-act="msg" data-id="${escapeHtml(c.id)}" class="text-[11px] hover:text-blue-700" aria-label="${escapeHtml(t('outreachTitle'))}">✉</button>${isCallCenterRole() ? `<button type="button" data-act="dial" data-id="${escapeHtml(c.id)}" class="text-[11px] hover:text-blue-700" aria-label="${escapeHtml(t('callBtn'))}">📞</button>` : ''}</span>
@@ -7139,7 +7174,7 @@ ${q}`;
       const counts = workspaceCounts();
       const visible = {};
       for (const w of WS_DEFS) {
-        visible[w.key] = w.roles.includes(role);
+        visible[w.key] = wsAllowed(w, role);
         document.getElementById(w.tab)?.classList.toggle('hidden', !visible[w.key]);
         const badge = document.getElementById(w.badge);
         if (badge) { badge.textContent = counts[w.key]; badge.classList.toggle('alert', w.key === 'inbox' && counts.inbox > 0); }
@@ -7165,10 +7200,11 @@ ${q}`;
       // funnel and the system-wide improvement board are admin-only inside the shared Pipeline workspace
       for (const id of ['leadToStudentFunnel', 'systemImprovementPanel']) document.getElementById(id)?.classList.toggle('hidden', role !== 'admin');
     }
+    function wsAllowed(w, role) { return w.roles.includes(role) && (w.key !== 'admin' || staffIsOwner); }
     function switchWorkspace(key, initial = false) {
       const def = WS_DEFS.find(w => w.key === key);
       const role = currentStaffRole || (supabaseClient ? '' : 'admin');
-      if (!def || !def.roles.includes(role)) { showToast(t('wsDenied'), 'error'); return; }
+      if (!def || !wsAllowed(def, role)) { showToast(t('wsDenied'), 'error'); return; }
       if (currentWorkspace === 'dialer' && key !== 'dialer' && uc2.dialer.running && !confirm(t('dialerSwitchConfirm'))) return;
       if (isReviewOpen()) {
         if (!reviewLeaveOk()) return;
@@ -7200,6 +7236,9 @@ ${q}`;
     }
     async function upsertApplicantRecord(record, { persist = true } = {}) {
       record = ensureApplicantWorkflow(applyRouting({ ...record }));
+      // Source is first-touch: only an admin may change it once set (the DB trigger enforces the same).
+      const prior = record.id && getApplicantById(record.id);
+      if (prior && txt(prior.know_us) && userRole() !== 'admin') record.know_us = prior.know_us;
       if (currentStaffRole !== 'admissions') {
         const p = parsePhone(record.phone_number);
         record.normalized_phone = p.digits;
@@ -7233,7 +7272,7 @@ ${q}`;
           : supabaseClient.from('applicants').update(body).eq('id', record.id).select().single();
       };
       let { data, error } = await run(uc2.legacySchema ? stripNewColumns(record) : record);
-      if (error && !uc2.legacySchema && /column|schema cache/i.test(error.message || '')) {
+      if (error && !uc2.legacySchema && /column|schema cache/i.test(error.message || '') && !/stage_exceptions/.test(error.message)) {
         uc2.legacySchema = true;
         console.warn('Database is not migrated to the 2026 schema yet — run supabase_setup.sql. Falling back to legacy columns.');
         ({ data, error } = await run(stripNewColumns(record)));
@@ -8143,10 +8182,19 @@ ${q}`;
       const top = sourceStats(cohort).filter(r => r.leads);
       const programmes = [...new Set(cohort.map(a => a.faculty_type || '—'))].sort();
       const matrix = programmes.map(p => [p, ...top.map(s => cohort.filter(a => (a.faculty_type || '—') === p && sourceOf(a) === s.name).length)]);
+      // "Know us" answers from the main admission list; the lead source itself stays the channel.
+      const heard = new Map();
+      for (const a of cohort) {
+        const raw = txt(a.custom_fields?.heard_from || /^Heard about us: (.+)$/m.exec(a.comment || '')?.[1]).trim();
+        if (!raw) continue;
+        const name = sourceOf({ know_us: raw }), key = name === 'Other' ? raw : sourceLabel(name);
+        heard.set(key, (heard.get(key) || 0) + 1);
+      }
       box.innerHTML = `<h3 class="text-sm font-bold text-slate-900">${escapeHtml(t('srcTitle'))}</h3>
         ${rows.length ? table(h, rows) : `<p class="text-xs text-slate-400">${escapeHtml(t('srcEmpty'))}</p>`}
         <p class="text-[11px] text-slate-500">${escapeHtml(t('srcCostNote'))}</p>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4"><div class="relative h-56"><canvas id="chSources" role="img" aria-label="${escapeHtml(t('srcTitle'))}"></canvas></div><div class="relative h-56"><canvas id="chSourceTrend" role="img" aria-label="${escapeHtml(t('srcTrend'))}"></canvas></div></div>
+        ${heard.size ? `<h4 class="text-xs font-bold text-slate-800">${escapeHtml(t('srcHeard'))}</h4>${table([t('srcHeard'), t('anLeads')], [...heard].sort((x, y) => y[1] - x[1]))}` : ''}
         <h4 class="text-xs font-bold text-slate-800">${escapeHtml(t('srcByProgramme'))}</h4>${table([t('fieldFaculty'), ...top.map(s => sourceLabel(s.name))], matrix)}`;
       const colors = Object.values(CHART_COLORS);
       upsertChart('chSources', { type: 'bar', data: { labels: top.map(r => sourceLabel(r.name)), datasets: [{ label: t('anLeads'), data: top.map(r => r.leads), backgroundColor: CHART_COLORS.blue }, { label: t('anEnrolled'), data: top.map(r => r.admitted), backgroundColor: CHART_COLORS.emerald }] }, options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } } });
@@ -8345,7 +8393,7 @@ ${q}`;
       const where = supabaseClient ? 'admWhereCloud' : srv.on ? 'admWhereServer' : 'admWhereBrowser';
       box.innerHTML = `<div class="flex flex-wrap items-center justify-between gap-2"><p class="text-xs text-slate-500">${escapeHtml(t(where))}</p>${btn('admSave', 'admSave', 'bg-blue-700 text-white')}</div>
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-        ${card('leadSource', `<div class="grid grid-cols-[1fr_8rem_auto] gap-2 text-[11px] text-slate-500"><span>${escapeHtml(t('admName'))}</span><span>${escapeHtml(t('srcSpend'))}</span><span></span></div>` + d.sources.map((s, i) => `<div data-src-row class="grid grid-cols-[1fr_8rem_auto] gap-2"><input data-k="name" class="${input}" value="${escapeHtml(s.name)}" aria-label="${escapeHtml(t('admName'))}"><input data-k="spend" type="number" min="0" class="${input}" value="${escapeHtml(String(s.spend || ''))}" aria-label="${escapeHtml(t('srcSpend'))}"><button type="button" data-act="admRemoveSource" data-i="${i}" class="px-2 text-rose-600" aria-label="${escapeHtml(t('admRemove'))}">✕</button></div>`).join('') + btn('admAddSource', 'admAdd'))}
+        ${card('leadSource', `<div class="grid grid-cols-[1fr_8rem_auto] gap-2 text-[11px] text-slate-500"><span>${escapeHtml(t('admName'))}</span><span>${escapeHtml(t('srcSpend'))}</span><span></span></div>` + d.sources.map((s, i) => `<div data-src-row class="grid grid-cols-[1fr_8rem_auto] gap-2"><input data-k="name" class="${input} min-w-0" value="${escapeHtml(s.name)}" aria-label="${escapeHtml(t('admName'))}"><input data-k="spend" type="number" min="0" class="${input}" value="${escapeHtml(String(s.spend || ''))}" aria-label="${escapeHtml(t('srcSpend'))}"><button type="button" data-act="admRemoveSource" data-i="${i}" class="px-2 text-rose-600" aria-label="${escapeHtml(t('admRemove'))}">✕</button></div>`).join('') + btn('admAddSource', 'admAdd'))}
         <div class="space-y-4">
         ${card('admProgrammes', `<textarea id="admProgrammes" rows="9" class="${input} w-full" aria-label="${escapeHtml(t('admProgrammes'))}">${escapeHtml(d.programmes.join('\n'))}</textarea>`)}
         ${card('operatorsLabel', `<input id="admOperators" class="${input} w-full" value="${escapeHtml(d.operators || '')}" aria-label="${escapeHtml(t('operatorsLabel'))}">`)}
@@ -8367,6 +8415,11 @@ ${q}`;
       uz: { slaDueIn: '⏱ {time} qoldi', slaOverdueBy: '⏱ {time} kechikdi', slaNowDue: 'Hozir qo‘ng‘iroq qiling: {name}', recAnalysing: 'Tahlil qilinmoqda… hozir tinglash mumkin', recFailed: 'Tahlil bajarilmadi', wsAdmin: 'Admin', leadSource: 'Murojaat manbasi', srcChoose: 'Manbani tanlang', srcAll: 'Barcha manbalar', srcTitle: 'Murojaat manbalari', srcContacted: 'Bog‘lanildi', srcContract: 'Shartnoma', srcConversion: 'Konversiya', srcSpend: 'Jami xarajat', srcCpl: 'Bir murojaat narxi', srcCpa: 'Bir qabul narxi', srcCostNote: 'Narxlar jami xarajat va butun davr natijalari bo‘yicha hisoblanadi.', srcTrend: 'Haftalik yangi murojaatlar', srcByProgramme: 'Manba bo‘yicha yo‘nalishlar', srcEmpty: 'Bu davrda murojaat yo‘q.', src_0: 'Instagram', src_1: 'Telegram', src_2: 'Kampusga tashrif', src_3: 'Xodimlarning maktabga tashrifi', src_4: 'Telefon qo‘ng‘irog‘i', src_5: 'Veb-sayt', src_6: 'Do‘st tavsiyasi', src_7: 'Ta’lim yarmarkasi', src_8: 'O‘zi kelgan', src_9: 'Boshqa', src_10: 'Instagram reklamasi', admSave: 'Sozlamalarni saqlash', admSaved: 'Sozlamalar saqlandi.', admName: 'Nomi', admAdd: 'Manba qo‘shish', admRemove: 'O‘chirish', admProgrammes: 'Yo‘nalishlar (har qatorda bittadan)', admMessages: 'Xabar shablonlari', admTools: 'Ekran va ma’lumotlar', admCompact: 'Ixcham ekran', admKb: 'Bilimlar bazasi va ulanishlar', admImport: 'Excel import', admMerge: 'Takrorlarni birlashtirish', admExport: 'Hisobotni eksport qilish', admAccounts: 'Xodim hisoblari va rollari Supabase’da boshqariladi.', admWhereCloud: 'Barcha xodimlar uchun saqlanadi.', admWhereServer: 'Lokal serverda, undan foydalanadigan hamma uchun saqlanadi.', admWhereBrowser: 'Demo rejim: faqat shu brauzerda saqlanadi.', admHistory: 'Tarix', admUndo: 'Oxirgi o‘zgarishni bekor qilish', admRestore: 'Tiklash', admCurrent: 'Joriy', admExportJson: 'JSON eksport', admImportJson: 'JSON import', admNoHistory: 'Saqlangan versiyalar hali yo‘q.', admStale: 'Sozlamalarni boshqa xodim o‘zgartirdi. Sahifani qayta yuklang.', admBadJson: 'Bu sozlamalar fayli emas.', admNoChange: 'Hech narsa o‘zgarmaydi.', admImportQ: 'Sozlamalar import qilinsinmi? O‘zgarishlar: {keys}', admTrash: 'Savat', admPurge: 'Butunlay o‘chirish', admTrashEmpty: 'Savat bo‘sh.', admTrashNote: 'O‘chirilganlar bu yerda 30 kun saqlanadi.', admPurgeQ: 'Butunlay o‘chirilsinmi? Buni qaytarib bo‘lmaydi.', admSla: 'SLA muddatlari (soat)', admSlaFirst: 'Yangi nomzodga qo‘ng‘iroq muddati', admSlaFirstWarn: 'Ogohlantirish', admSlaStale: 'Faolsizlik: muddat o‘tishi', admSlaStaleWarn: 'Faolsizlik: ogohlantirish', admSlaContract: 'Taklif javobsiz: muddat o‘tishi', admStages: 'Bosqichlar', admStageColor: 'Rang', admStageOrder: 'Tartib', admSubs: 'Ichki holatlar (har qatorda bittadan: UZ | RU | EN)', admDefault: 'Standart', subStatus: 'Ichki holat', evtSub: 'Ichki holat: {sub}', admTplNew: 'Yangi shablon', admTplName: 'Shablon nomi', admTplDelete: 'Shablonni o‘chirish', admRouting: 'Yo‘naltirish qoidalari', admRouteNote: 'Birinchi mos qoida faqat yangi nomzodlarga qo‘llanadi. Qo‘lda kiritilgan qiymatlar saqlanadi.', admRuleAdd: 'Qoida qo‘shish', admWhen: 'Agar', admThen: 'Unda', admAny: 'Istalgan', admOwner: 'Mas’ul', admEnabled: 'Yoqilgan', admFields: 'Qo‘shimcha maydonlar', admFieldAdd: 'Maydon qo‘shish', admFieldType: 'Turi', admRequired: 'Majburiy', admOptions: 'Ro‘yxat variantlari (har qatorda bittadan: UZ | RU | EN)', fType_text: 'Matn', fType_number: 'Raqam', fType_date: 'Sana', fType_select: 'Ro‘yxat', fType_bool: 'Ha / yo‘q', fieldEntity_applicant: 'Abituriyentlar', fieldEntity_call: 'Qo‘ng‘iroqlar', fieldEntity_chat: 'Chatlar', moreFields: 'Qo‘shimcha maydonlar', cfSave: 'Maydonlarni saqlash', cfSaved: 'Maydonlar saqlandi.', cfRequired: '«{name}» majburiy.', evtFields: 'Qo‘shimcha maydonlar yangilandi', admLayout: 'Maket', admLayoutNote: 'Elementlarni yashiring, tartibini va nomini o‘zgartiring, qaysi rollar ko‘rishini tanlang. Faqat ekran o‘zgaradi; server qoidalari o‘zgarmaydi. Ilovani bu o‘zgarishlarsiz ochish uchun manzilga ?safe=1 qo‘shing.', admUiNav: 'Menyu', admUiCards: 'Kartalar', admUiButtons: 'Tugmalar', admUiCols: 'Jadval ustunlari', admUiUp: 'Yuqoriga', admUiDown: 'Pastga', admUiShow: 'Ko‘rsatish', admUiReset: 'Standartga qaytarish', admButtons: 'Maxsus tugmalar', admBtnAdd: 'Tugma qo‘shish', admBtnPlace: 'Qayerda', admBtnAction: 'Amal', admBtnPlace_dossier: 'Abituriyent kartasi', admBtnPlace_toolbar: 'Abituriyentlar paneli', admBtnAct_open: 'Bo‘limni ochish', admBtnAct_stage: 'Bosqichni o‘zgartirish', admBtnAct_template: 'Shablon yuborish', admBtnAct_webhook: 'Vebhukni chaqirish (https)', admBtnAct_export: 'Eksport', admBtnArg: 'Amal maqsadi', admBtnNote: 'Bosqich va shablon tugmalari faqat abituriyent kartasida ko‘rinadi. Vebhuk tugmani, abituriyent ismi, bosqichi va telefonini kiritilgan manzilga yuboradi: faqat ishonchli manzillardan foydalaning.', admBtnHttps: 'Vebhuk manzili https:// bilan boshlanishi kerak.', btnHookOk: 'Vebhuk yuborildi.', btnHookFail: 'Vebhuk ishlamadi.', admUsers: 'Foydalanuvchilar', admUsersCloud: 'Foydalanuvchilar faqat bulut rejimida (Supabase) boshqariladi.', admUserRole: 'Rol', admUserActive: 'Faol', admUserPending: 'Kutilmoqda', admUserInvite: 'Taklif yuborish', admUserSaved: 'Foydalanuvchi yangilandi.', admUserBadEmail: 'To‘g‘ri email kiriting.', admUserInvited: 'Taklif yuborildi: {email}.', admIntegrations: 'Integratsiyalar', admIntNote: 'Faqat maxfiy bo‘lmagan sozlamalar. Kalit va tokenlar serverdagi .env faylida saqlanadi.', admIntIg: 'Instagram ko‘prigi manzili', admIntTg: 'Telegram bot nomi', admIntOd: 'OneDrive papka ishorasi', admIntSb: 'Supabase ulanishi', admIntTest: 'Tekshirish', admIntOk: 'Ishlayapti.', admIntFail: 'Xato: {err}', admIntCloud: 'Bulut rejimi faol emas.', admIntAgent: 'Agent kompyuterida ishlaydi: ilovani lokal serverdan oching.', admIntTgNeed: 'Telegram kalitlari yoki sessiya fayli yo‘q.', admIntOdNeed: 'ONEDRIVE_EXCEL_PATH belgilanmagan.', admTgModes: 'Telegram bot rejimlari', admTgHandoff: 'Talabalar: odam kerak bo‘lgan chatlarni Inboxga o‘tkazish', admTgStaffMode: 'Xodim buyruqlari (/find, /today, /inbox) va xabarlar', admTgStaffList: 'Ulangan xodimlar: har qatorda bittadan, Telegram ID | ism' }
     };
     for (const lang of ['en', 'ru', 'uz']) Object.assign(I18N[lang], ADMIN_I18N[lang]);
+    for (const [lang, add] of Object.entries({
+      en: { waiverBadge: 'Documents waived', waiverReply: 'applicant confirmation', waiverTask: 'Collect missing documents', mWaiverAsk: '{name}: missing {items}.\nWhy can this go ahead without full documentation? (at least 20 characters)', mWaiverShort: 'The reason must be at least 20 characters.', srcHeard: 'Heard about PTU from' },
+      ru: { waiverBadge: 'Без полного пакета', waiverReply: 'подтверждение абитуриента', waiverTask: 'Собрать недостающие документы', mWaiverAsk: '{name}: не хватает: {items}.\nПочему можно продолжить без полного пакета документов? (не менее 20 символов)', mWaiverShort: 'Причина должна содержать не менее 20 символов.', srcHeard: 'Откуда узнали о PTU' },
+      uz: { waiverBadge: 'Hujjatlar to‘liq emas', waiverReply: 'talabgorning tasdig‘i', waiverTask: 'Yetishmayotgan hujjatlarni yig‘ish', mWaiverAsk: '{name}: yetishmayapti: {items}.\nHujjatlar to‘liq bo‘lmasa ham nega davom ettirish mumkin? (kamida 20 ta belgi)', mWaiverShort: 'Sabab kamida 20 ta belgidan iborat bo‘lishi kerak.', srcHeard: 'PTU haqida qayerdan eshitgan' }
+    })) Object.assign(I18N[lang], add);
 
     // =========================================================================
     // UC2-12. INSTAGRAM STAFF INBOX (only chats the bot handed to staff)

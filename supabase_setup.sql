@@ -78,6 +78,8 @@ alter table public.applicants add column if not exists admission_checklist jsonb
 alter table public.applicants add column if not exists workflow_tasks jsonb not null default '[]'::jsonb;
 alter table public.applicants add column if not exists workflow_events jsonb not null default '[]'::jsonb;
 alter table public.applicants add column if not exists custom_fields jsonb not null default '{}'::jsonb;
+-- Written reasons for passing a document gate without full documentation (append-only).
+alter table public.applicants add column if not exists stage_exceptions jsonb not null default '[]'::jsonb;
 
 -- 2026 CRM columns (optional for old clients; defaults keep existing rows valid).
 alter table public.applicants add column if not exists updated_at timestamptz not null default now();
@@ -442,11 +444,12 @@ declare
     'reply', 'contract', 'stage', 'admission_status', 'admission_notes',
     'admission_checklist', 'workflow_owner', 'workflow_tasks', 'workflow_events',
     'updated_at', 'lead_score', 'custom_fields',
-    'parent_name', 'parent_phone', 'parent_status', 'visit_at', 'visit_status'
+    'parent_name', 'parent_phone', 'parent_status', 'visit_at', 'visit_status', 'stage_exceptions'
   ];
   has_completed_admission_task boolean := false;
   has_open_call_task boolean := false;
   has_open_admission_task boolean := false;
+  unmet text[];
 begin
   -- Service-role jobs are trusted backend automation. Admin staff may manage all fields.
   if staff_role = 'admin' or staff_role is null then
@@ -460,6 +463,7 @@ begin
   if tg_op = 'INSERT' and staff_role = 'call_center' then
     if new.contract <> '' or new.reply <> ''
        or new.admission_notes <> ''
+       or new.stage_exceptions <> '[]'::jsonb
        or new.admission_status <> 'Not started'
        or new.workflow_owner <> 'call_center'
        or new.stage not in ('New Application', 'Contacted', 'Callback Scheduled', 'Documents Missing', 'Docs Submitted') then
@@ -472,7 +476,8 @@ begin
     if new.admission_notes is distinct from old.admission_notes
        or new.admission_checklist is distinct from old.admission_checklist
        or new.contract is distinct from old.contract
-       or new.reply is distinct from old.reply then
+       or new.reply is distinct from old.reply
+       or new.stage_exceptions is distinct from old.stage_exceptions then
       raise exception 'Call Center cannot edit Admissions review notes, document verification, student reply or contract state.';
     end if;
     if new.admission_status is distinct from old.admission_status
@@ -480,6 +485,9 @@ begin
       raise exception 'Only a Call Center hand-off may initialise the Admissions review status.';
     end if;
 
+    if old.know_us <> '' and new.know_us is distinct from old.know_us then
+      raise exception 'The lead source is set once. Ask an administrator to correct it.';
+    end if;
     if old.stage in ('Contract Sent', 'Admitted', 'Rejected') and new.stage is distinct from old.stage then
       raise exception 'Call Center cannot amend a protected Admissions decision.';
     end if;
@@ -528,13 +536,31 @@ begin
       raise exception 'Admissions can only verify documents, schedule the exam/interview, issue a contract, admit or reject an applicant.';
     end if;
 
-    if new.stage = 'Contract Sent' and old.stage is distinct from new.stage then
-      if lower(coalesce(new.reply, '')) <> 'confirmed'
-         or lower(coalesce(new.admission_checklist ->> 'passport', 'pending')) not in ('verified', 'not_required')
-         or lower(coalesce(new.admission_checklist ->> 'photo', 'pending')) not in ('verified', 'not_required')
-         or lower(coalesce(new.admission_checklist ->> 'english', 'pending')) not in ('verified', 'not_required')
-         or lower(coalesce(new.admission_checklist ->> 'academic', 'pending')) not in ('verified', 'not_required') then
-        raise exception 'Contract issuance requires confirmed student intent and accepted document checklist items.';
+    if (select coalesce(jsonb_agg(v order by i), '[]'::jsonb)
+        from jsonb_array_elements(new.stage_exceptions) with ordinality e(v, i)
+        where i <= jsonb_array_length(old.stage_exceptions)) is distinct from old.stage_exceptions then
+      raise exception 'Recorded document waivers cannot be changed or removed.';
+    end if;
+
+    if new.stage in ('Contract Sent', 'Admitted') and old.stage is distinct from new.stage then
+      select coalesce(array_agg(k), '{}') into unmet
+      from unnest(array['passport', 'photo', 'english', 'academic']) k
+      where lower(coalesce(new.admission_checklist ->> k, 'pending')) not in ('verified', 'not_required');
+      if new.stage = 'Contract Sent' and lower(coalesce(new.reply, '')) <> 'confirmed' then
+        if lower(coalesce(new.reply, '')) = 'declined' then
+          raise exception 'The applicant declined: a contract cannot be issued.';
+        end if;
+        unmet := array_append(unmet, 'reply');
+      end if;
+      -- Anything unmet needs a new waiver entry, added by this same update, with a written reason.
+      if cardinality(unmet) > 0 and not exists (
+        select 1 from jsonb_array_elements(new.stage_exceptions) with ordinality e(v, i)
+        where i > jsonb_array_length(old.stage_exceptions)
+          and v ->> 'to_stage' = new.stage
+          and length(btrim(coalesce(v ->> 'reason', ''))) >= 20
+          and coalesce(v -> 'missing', '[]'::jsonb) @> to_jsonb(unmet)
+      ) then
+        raise exception 'Contract issuance requires confirmed student intent and accepted document checklist items, or a written reason (at least 20 characters) for going ahead without them.';
       end if;
     end if;
 

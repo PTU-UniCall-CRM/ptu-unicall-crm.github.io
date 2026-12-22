@@ -44,7 +44,7 @@ MAX_BODY_BYTES = 2 * 1024 * 1024
 TABLES = ("applicants", "calls", "settings", "config_versions", "custom_values")
 CLOSED_STAGES = ("Admitted", "Rejected")
 # Lists that only grow: a browser saving an older copy must not drop what the agent or webhook added.
-APPEND_ONLY = ("workflow_events", "workflow_tasks", "call_history")
+APPEND_ONLY = ("workflow_events", "workflow_tasks", "call_history", "stage_exceptions")
 
 
 def env(name: str) -> str:
