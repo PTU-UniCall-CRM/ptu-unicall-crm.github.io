@@ -109,7 +109,7 @@ Cloud processing and staff access are described in `docs/CLOUD.md`.
 ## 6b. Main admission list (SharePoint) -> UniCall
 1. In SharePoint open the library with `Main list admission 2027.xlsx`, `...` > **Add shortcut** (or **Sync**), then in File Explorer right-click the file > **Always keep on this device**.
 2. In `.env` set `SHAREPOINT_EXCEL_PATH` (Shift + right-click the file > **Copy as path**), and `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` of the live project.
-3. `python sharepoint_sync.py` for one run, `python sharepoint_sync.py --watch` to repeat every 5 minutes.
+3. `python sharepoint_sync.py` for one run, `python sharepoint_sync.py --watch` to repeat every minute.
 - Only `Sheet1` is read, from a temporary copy; the master file is never changed by the import. New rows become applicants (stage New Application, source *Website*, the "Know us" answer goes to the comment). IDs or phones already in UniCall are skipped, never overwritten.
 - `WRITE_SHEET2=1` adds a status table (stage, operator, priority, callback, last contact, source) on `Sheet2` after saving `<file>.xlsx.bak`. Sheet2 is rewritten each run; do not edit it by hand. Close desktop Excel first.
 

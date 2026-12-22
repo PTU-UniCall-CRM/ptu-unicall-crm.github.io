@@ -6,7 +6,7 @@ UniCall data is never overwritten. Optional WRITE_SHEET2=1 writes a status table
 SHAREPOINT_SHEET2 (default "Sheet2") after a backup copy; Sheet1 is not touched.
 
     python sharepoint_sync.py          # one run, prints the result
-    python sharepoint_sync.py --watch  # repeat every SHAREPOINT_INTERVAL seconds (default 300)
+    python sharepoint_sync.py --watch  # repeat every SHAREPOINT_INTERVAL seconds (default 60)
 """
 
 from __future__ import annotations
@@ -87,7 +87,7 @@ def build_record(row: dict[str, Any]) -> dict[str, Any] | None:
         return None
     heard = clean(row.get("know us"))
     rec.update(
-        application_date=iso_date(row.get("application date")), phone_number="+" + phone, normalized_phone=phone,
+        application_date=iso_date(row.get("application date")), phone_number=clean(row.get("phone number")), normalized_phone=phone,
         know_us=SOURCE, comment=("Heard about us: " + heard) if heard else "", stage="New Application", priority="Normal",
         workflow_events=[{"id": "xl-" + rec["applicant_id"], "timestamp": datetime.now(timezone.utc).isoformat(), "actor": "Admission list",
                           "team": "call_center", "kind": "lead", "action": "Imported from the main admission list", "note": ""}],
@@ -189,4 +189,4 @@ if __name__ == "__main__":
                 raise
         if "--watch" not in sys.argv:
             break
-        time.sleep(int(settings.get("SHAREPOINT_INTERVAL", "300")))
+        time.sleep(int(settings.get("SHAREPOINT_INTERVAL", "60")))

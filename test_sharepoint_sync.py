@@ -25,7 +25,7 @@ def make_book(rows):
 class SharepointSync(unittest.TestCase):
     def test_record_mapping(self):
         rec = sp.build_record({"application date": "30/11/2026", "name": "Ali", "phone number": "998509941039", "id": "ID 1", "reply": "-", "know us": "From my father"})
-        self.assertEqual((rec["application_date"], rec["normalized_phone"], rec["phone_number"], rec["reply"]), ("2026-11-30", "998509941039", "+998509941039", ""))
+        self.assertEqual((rec["application_date"], rec["normalized_phone"], rec["phone_number"], rec["reply"]), ("2026-11-30", "998509941039", "998509941039", ""))
         self.assertEqual((rec["know_us"], rec["comment"], rec["stage"]), ("Website", "Heard about us: From my father", "New Application"))
 
     def test_rows_without_phone_or_id_are_skipped(self):
