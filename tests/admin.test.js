@@ -29,7 +29,7 @@ const { open } = require('./lib');
       'source saved with spend': cfg.sources[0].spend === 500 && cfg.sources.some(s => s.name === evil),
       'edited template used': message === 'Custom MSci Pharmacy',
       'new source offered on the intake form': options.includes(evil),
-      'old values map to sources': sourceOf({ know_us: 'Instagram Ads' }) === 'Instagram' && sourceOf({ know_us: 'School Fair' }) === 'School visit' && sourceOf({ know_us: '' }) === 'Other',
+      'old values map to sources': sourceOf({ know_us: 'Instagram Ads' }) === 'Instagram Ads' && sourceOf({ know_us: 'Instagram' }) === 'Instagram' && sourceOf({ know_us: 'School Fair' }) === 'School visit' && sourceOf({ know_us: '' }) === 'Other',
       'admitted lead counted for its source': campus.leads === before + 1 && campus.admitted >= 1,
       'analytics and admin in 3 languages': langs.every(Boolean),
       'hostile name is inert': !window.__xss,
