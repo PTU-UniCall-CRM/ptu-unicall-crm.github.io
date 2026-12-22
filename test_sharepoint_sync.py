@@ -1,0 +1,67 @@
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import openpyxl
+
+import sharepoint_sync as sp
+
+HEADER = ["N", "Application date", "Name", "Last Name", "Phone number", "Faculty type", "ID", "Reply", "Know us"]
+
+
+def make_book(rows):
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.title = "Sheet1"
+    sheet.append(HEADER)
+    for row in rows:
+        sheet.append(row)
+    path = Path(tempfile.mkdtemp()) / "main.xlsx"
+    book.save(path)
+    return path
+
+
+class SharepointSync(unittest.TestCase):
+    def test_record_mapping(self):
+        rec = sp.build_record({"application date": "30/11/2026", "name": "Ali", "phone number": "998509941039", "id": "ID 1", "reply": "-", "know us": "From my father"})
+        self.assertEqual((rec["application_date"], rec["normalized_phone"], rec["phone_number"], rec["reply"]), ("2026-11-30", "998509941039", "+998509941039", ""))
+        self.assertEqual((rec["know_us"], rec["comment"], rec["stage"]), ("Website", "Heard about us: From my father", "New Application"))
+
+    def test_rows_without_phone_or_id_are_skipped(self):
+        self.assertIsNone(sp.build_record({"name": "A", "phone number": "12", "id": "ID 2"}))
+        self.assertIsNone(sp.build_record({"name": "A", "phone number": "998901112233", "id": ""}))
+
+    def test_run_creates_only_new_rows_and_never_touches_the_file(self):
+        path = make_book([["1", "30/11/2026", "Ali", "A", "998901110001", "X", "ID 1", "-", "Friend"],
+                          ["2", "30/11/2026", "Vali", "B", "998901110002", "X", "ID 2", "-", ""],
+                          ["3", "30/11/2026", "Dup", "C", "998901110003", "X", "ID 3", "-", ""]])
+        before = path.read_bytes()
+        posted = []
+
+        def fake_rest(env, query, method="GET", body=None, prefer=""):
+            if method == "POST":
+                posted.extend(body)
+                return None
+            return [{"applicant_id": "ID 1", "normalized_phone": "998901110001"}, {"applicant_id": "OTHER", "normalized_phone": "998901110003"}]
+
+        with mock.patch.object(sp, "rest", fake_rest):
+            out = sp.run({"SHAREPOINT_EXCEL_PATH": str(path), "SUPABASE_URL": "https://x", "SUPABASE_SERVICE_ROLE_KEY": "k"})
+        self.assertEqual((out["rows"], out["created"], out["skipped"]), (3, 1, 2))
+        self.assertEqual(posted[0]["applicant_id"], "ID 2")
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_sheet2_written_after_backup(self):
+        path = make_book([["1", "30/11/2026", "Ali", "A", "998901110001", "X", "ID 1", "-", ""]])
+        found = [{"applicant_id": "ID 1", "stage": "Contacted", "operator_name": "Aziza", "priority": "High", "callback_date": None, "last_contact_at": None, "know_us": "Website"}]
+        with mock.patch.object(sp, "rest", lambda *a, **k: found):
+            n = sp.write_sheet2({}, path, sp.read_rows(path, "Sheet1"), "Sheet2")
+        self.assertEqual(n, 1)
+        book = openpyxl.load_workbook(path)
+        self.assertEqual(book["Sheet2"]["B2"].value, "Contacted")
+        self.assertEqual(book["Sheet1"]["C2"].value, "Ali")
+        self.assertTrue(path.with_suffix(".xlsx.bak").exists())
+
+
+if __name__ == "__main__":
+    unittest.main()
