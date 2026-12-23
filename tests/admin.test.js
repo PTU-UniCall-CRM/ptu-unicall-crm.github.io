@@ -315,6 +315,7 @@ const { open } = require('./lib');
   });
   // a real mouse: drag, rename in place, hide, and drag a stage, then publish
   await page.evaluate(() => { closeModal('dossierModal'); setLanguage('en'); switchWorkspace('admin'); adm.draft = null; adm.tab = 'layout'; renderAdmin(); });
+  await page.locator('#admLayoutList > summary').click();
   await page.locator('[data-ui-row="nav.pipeline"]').dragTo(page.locator('[data-ui-row="nav.call"]'), { targetPosition: { x: 60, y: 3 } });
   await page.locator('[data-ui-row="nav.admission"] [data-ui-name]').click();
   await page.keyboard.type('Student office');
@@ -335,8 +336,27 @@ const { open } = require('./lib');
     result[ws + ' fits 390px'] = await page.evaluate(k => { switchWorkspace(k); return document.documentElement.scrollWidth <= 392; }, ws);
   }
   result['every admin tab fits 390px'] = await page.evaluate(() => { switchWorkspace('admin'); return [...document.querySelectorAll('[data-act="admTab"]')].every(b => { b.click(); return document.documentElement.scrollWidth <= 392; }); });
-  result['no errors'] = errors.length === 0;
   const missing = await page.evaluate(() => [...__missing]);
+  // from the admin page straight to editing the real pages, with what was typed but not saved
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.evaluate(async () => { await cfgDraftSave(null); });
+  await page.goto(page.url().split('?')[0] + '?admin=1');
+  await page.waitForFunction(() => typeof uc2 !== 'undefined' && uc2.shellReady && adm.draft && applicants.length > 0, null, { timeout: 8000 });
+  await page.locator('#edOpenBtn').click();
+  await page.waitForSelector('#edBar', { timeout: 8000 });
+  result['admin page: nothing typed, no changes and the first steps are shown'] = await page.evaluate(() => !edChanges().length && !cfgDraft && ed.pop?.type === 'start');
+  for (const [from, sel] of [['header button', '#edOpenBtn'], ['layout tab button', '#admLayout [data-act="edStart"]']]) {
+    await page.goto(page.url().split('?')[0] + '?admin=1');
+    await page.waitForFunction(() => typeof uc2 !== 'undefined' && uc2.shellReady && adm.draft && applicants.length > 0, null, { timeout: 8000 });
+    await page.locator('[data-act="admTab"][data-tab="lists"]').click();
+    await page.locator('#admProgrammes').fill('Typed ' + from);
+    await page.locator('[data-act="admTab"][data-tab="layout"]').click();
+    await page.locator(sel).click();
+    await page.waitForSelector('#edBar', { timeout: 8000 });
+    result['admin page: ' + from + ' opens Edit screen'] = await page.evaluate(x => !location.search && currentWorkspace !== 'admin' && ed.cfg.programmes[0] === 'Typed ' + x, from);
+    await page.evaluate(async () => { edEnd(); await cfgDraftSave(null); });
+  }
+  result['no errors'] = errors.length === 0;
   await page.evaluate(() => saveCfg({ ...getCfg(), ui: { 'btn.merge': { hidden: true, order: null, label: { uz: '', ru: '', en: '' }, roles: null } } }));
   await page.goto(page.url().split('?')[0] + '?safe=1');
   await page.waitForFunction(() => typeof uc2 !== 'undefined' && uc2.shellReady && applicants.length > 0, null, { timeout: 8000 });

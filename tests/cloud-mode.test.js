@@ -79,6 +79,9 @@ const N = require('path').join(__dirname,'..','node_modules')+'/';
     await ED_DO.publish();
     return { ms, draft, early, published: ops('config_versions', 'insert'), closed: !ed, applicantWrites: ops('applicants', 'update') + ops('applicants', 'upsert') + ops('applicants', 'insert') };
   }) };
+  await page.goto('file://' + require('path').join(__dirname, '..', 'index.html') + '?admin=1');
+  await page.locator('#edOpenBtn').click({ timeout: 8000 }); // the admin page leads to the real pages, ready to edit
+  r.fromAdmin = await page.waitForSelector('#edBar', { timeout: 8000 }).then(() => page.evaluate(() => !!ed && !location.search && applicants.length > 1000 && currentWorkspace !== 'admin'), () => false);
   console.log(JSON.stringify(r, null, 1)); console.log('errors', errors);
-  process.exit(!landed || r.edit.otherEdit || !r.edit.ownerEdit || r.edit.draft !== 1 || r.edit.early || r.edit.published !== 1 || !r.edit.closed || r.edit.applicantWrites || errors.length || !r.cfgVersions.insert || !r.cfgVersions.realtime || !r.owner.open || !r.owner.tab || r.owner.denied || !r.otherAdmin.denied || r.otherAdmin.open || r.otherAdmin.tab ? 1 : 0);
+  process.exit(!landed || !r.fromAdmin || r.edit.otherEdit || !r.edit.ownerEdit || r.edit.draft !== 1 || r.edit.early || r.edit.published !== 1 || !r.edit.closed || r.edit.applicantWrites || errors.length || !r.cfgVersions.insert || !r.cfgVersions.realtime || !r.owner.open || !r.owner.tab || r.owner.denied || !r.otherAdmin.denied || r.otherAdmin.open || r.otherAdmin.tab ? 1 : 0);
 })();
