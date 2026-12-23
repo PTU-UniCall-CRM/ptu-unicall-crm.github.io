@@ -164,7 +164,7 @@ Choose Today / 7 days / 30 days / This intake (1 Sep – 31 Aug) / Custom. Funne
 
 ### Admin panel (admin)
 
-Admin tab, top to bottom: sources, programmes, operators, workflow (SLA, stage labels and sub-statuses, templates, routing), custom fields (applicant, call, chat), layout (hide, reorder, rename, per-role visibility), custom buttons (open, stage, template, https webhook, export), users (role, active, invite), integrations (non-secret URLs + Test buttons), history and trash.
+Admin tabs: screen layout (a picture of UniCall: drag to move, click a name to rename, eye to hide; other languages, roles, arrows and reset are under ⋯), stages and rules (drag the stage chips, click one to edit; routing; SLA), sources and programmes, custom fields (applicant, call, chat), custom buttons (open, stage, template, https webhook, export), message templates, users (role, active, invite), connections and tools (non-secret URLs + Test buttons), history and trash. Dragging needs a mouse; on a phone use the arrows under ⋯ and the stage Order number under More.
 
 - **Versions:** every save inserts a row in `config_versions` (the audit log, append-only). History: Undo, Restore vN, Export/Import JSON. Two admins: last write wins, a changed version asks to reload. Other open tabs update live (realtime in cloud mode, 3 s poll on the local server, localStorage in Demo Mode).
 - **Trash:** removed items stay 30 days, then Restore or Delete forever.

@@ -77,7 +77,7 @@ const { open } = require('./lib');
         const orig = window.confirm; window.confirm = () => true;
         setLanguage('en'); switchWorkspace('admin');
         document.querySelector('[data-sla="firstContactHours"]').value = '1';
-        const sel = document.querySelector('[data-act="admStageKey"]'); sel.value = 'Contacted'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+        document.querySelector('[data-act="admStagePick"][data-stage="Contacted"]').click();
         const q = k => document.querySelector('#admStage [data-k="' + k + '"]');
         q('l_en').value = evil; q('order').value = '-1'; q('sub').value = 'Birinchi | Первый | First';
         document.querySelector('#admStage [data-k="color"][value="rose"]').checked = true;
@@ -313,11 +313,28 @@ const { open } = require('./lib');
       })()
     };
   });
+  // a real mouse: drag, rename in place, hide, and drag a stage, then publish
+  await page.evaluate(() => { closeModal('dossierModal'); setLanguage('en'); switchWorkspace('admin'); adm.draft = null; adm.tab = 'layout'; renderAdmin(); });
+  await page.locator('[data-ui-row="nav.pipeline"]').dragTo(page.locator('[data-ui-row="nav.call"]'), { targetPosition: { x: 60, y: 3 } });
+  await page.locator('[data-ui-row="nav.admission"] [data-ui-name]').click();
+  await page.keyboard.type('Student office');
+  await page.keyboard.press('Enter');
+  await page.locator('[data-ui-row="nav.inbox"] .ui-eye').click();
+  await page.locator('[data-act="admTab"][data-tab="stages"]').click();
+  await page.locator('[data-stage-chip="Contacted"]').dragTo(page.locator('[data-stage-chip="New Application"]'), { targetPosition: { x: 3, y: 10 } });
+  await page.locator('[data-act="admSave"]').click();
+  await page.waitForTimeout(300);
+  result['layout: works with the mouse'] = await page.evaluate(() => {
+    const ui = getCfg().ui, order = k => Number(document.querySelector('[data-ui="' + k + '"]').style.order);
+    return order('nav.pipeline') < order('nav.call') && ui['nav.admission'].label.en === 'Student office' && !ui['nav.admission'].label.uz && ui['nav.inbox'].hidden && stagesOrdered()[0] === 'Contacted';
+  });
+  await page.evaluate(() => saveCfg({ ...getCfg(), ui: {}, stages: {} }));
   await page.setViewportSize({ width: 390, height: 800 });
   await page.addStyleTag({ content: '*{font-family:"Courier New",monospace!important}' }); // a wide font, so phone overflow shows on every OS
   for (const ws of ['admin', 'analytics']) {
     result[ws + ' fits 390px'] = await page.evaluate(k => { switchWorkspace(k); return document.documentElement.scrollWidth <= 392; }, ws);
   }
+  result['every admin tab fits 390px'] = await page.evaluate(() => { switchWorkspace('admin'); return [...document.querySelectorAll('[data-act="admTab"]')].every(b => { b.click(); return document.documentElement.scrollWidth <= 392; }); });
   result['no errors'] = errors.length === 0;
   const missing = await page.evaluate(() => [...__missing]);
   await page.evaluate(() => saveCfg({ ...getCfg(), ui: { 'btn.merge': { hidden: true, order: null, label: { uz: '', ru: '', en: '' }, roles: null } } }));
