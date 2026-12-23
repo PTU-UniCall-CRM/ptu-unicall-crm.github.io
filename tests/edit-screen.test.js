@@ -16,13 +16,17 @@ const { open } = require('./lib.js');
   const before = await looks();
   const saved = await ev(() => JSON.stringify(applicants));
   await edit();
+  const said = await pop.innerText();
+  await act('begin').click();
+  result['the first time, the screen says what to do and where to press'] = said.includes('Press the word or button you want to change') && await ev(() => document.querySelector('.ed-coach')?.id === 'workspaceTabCall' && document.getElementById('edPop').innerText.includes('Press “Call Desk” to try') && document.getElementById('edHint').textContent === t('edBarHint'));
   result['the page looks the same in edit mode'] = (await looks()) === before;
 
   // a menu item: click opens its page and its name can be typed over; the page shows it while typing
   await page.locator('#workspaceTabAdmission').click(); await idle();
   await name().fill('Student office');
   result['typing shows on the page at once'] = await ev(() => currentWorkspace === 'admission' && document.getElementById('workspaceTabAdmission').innerText.includes('Student office'));
-  await page.keyboard.press('Enter');
+  await act('done').click();
+  result['Done keeps the name and the bar says what is next'] = await ev(() => !ed.pop && !document.querySelector('.ed-coach') && ed.cfg.ui['nav.admission'].label.en === 'Student office' && document.getElementById('edHint').textContent === t('edBarNext') && edSeen(document.querySelector('[data-ed-do=save]')));
   // drag a menu item
   await page.locator('#workspaceTabPipeline').hover(); await page.mouse.down();
   const to = await page.locator('#workspaceTabCall').boundingBox();
