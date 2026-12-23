@@ -16,8 +16,16 @@ const { open } = require('./lib');
     out.contract = [get().stage, get().stage_exceptions.length, get().workflow_tasks.some(x => x.to_team === 'admissions' && x.status === 'open' && x.due_at)];
     switchWorkspace('admission');
     out.badge = document.getElementById('admissionStageBadge').textContent.includes(t('waiverBadge'));
-    await upsertApplicantRecord({ ...get(), contract: 'Signed' });
+    await upsertApplicantRecord({ ...get(), contract: '' });
     await admitApplicantToPTU();
+    out.noContract = get().stage;
+    await upsertApplicantRecord({ ...get(), contract: 'Issued' });
+    window.confirm = () => false;
+    await admitApplicantToPTU();
+    out.notConfirmed = [get().stage, get().contract];
+    window.confirm = () => true;
+    await admitApplicantToPTU();
+    out.signed = [get().contract, get().workflow_events[0].note.includes('incomplete')];
     out.admitted = [get().stage, get().stage_exceptions.map(x => x.to_stage)];
     currentStaffRole = 'call_center';
     await upsertApplicantRecord({ ...get(), know_us: 'Website' });
@@ -29,7 +37,7 @@ const { open } = require('./lib');
     out.heard = document.getElementById('anSources').textContent.includes(t('srcHeard'));
     return out;
   });
-  assert.deepStrictEqual(r, { shortReason: 'Docs Submitted', contract: ['Contract Sent', 1, true], badge: true, admitted: ['Admitted', ['Contract Sent']], source: 'Telegram', heard: true });
+  assert.deepStrictEqual(r, { shortReason: 'Docs Submitted', contract: ['Contract Sent', 1, true], badge: true, noContract: 'Contract Sent', notConfirmed: ['Contract Sent', 'Issued'], signed: ['Signed', true], admitted: ['Admitted', ['Contract Sent']], source: 'Telegram', heard: true });
   const r2 = await page.evaluate(async () => {
     const out = {}, get = id => getApplicantById(id), wait = () => new Promise(r => setTimeout(r, 100));
     // admission-list lead: Call Center views only, until Admissions sends it back
