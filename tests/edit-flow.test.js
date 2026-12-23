@@ -177,6 +177,30 @@ const { open } = require('./lib.js');
     const ok = ed.sel?.key === 'box.ccqTitle' && !!document.getElementById('edTools') && !ed.drag;
     await ED_DO.cancel(); return ok;
   });
+  // the settings that other programs read: the Instagram/Telegram Worker, Lead Ads, the list sync, the database rules
+  await say('lead sources, Telegram modes and rules survive editing', async () => {
+    // same shape as the live settings: a source list saved before "Instagram Ads" existed
+    await saveCfg({ ...cleanCfg({}), sources: ['Instagram', 'Telegram', 'Website', 'Fair'].map(name => ({ name, spend: 0 })), programmes: ['MSci Pharmacy', 'BSc Biochemistry'],
+      routing: [{ on: 'new', when: { source: 'Instagram Ads', programme: 'MSci Pharmacy' }, set: { priority: 'High' } }, { on: 'new', when: { source: 'Website' }, set: { workflow_owner: 'admissions' } }],
+      integrations: { ig: 'https://worker.example', tg: 'ptubot', tgModes: { handoff: true, staff: true }, tgStaff: [{ tg_id: '123', name: 'A' }] } }, 'x');
+    const before = getCfg(), names = c => c.sources.map(s => s.name);
+    await edStart();
+    ed.pop = { type: 'sources' }; const html = ED_POP.sources(ed.pop), dels = (html.match(/data-ed-do="del"/g) || []).length;
+    const type = (p, v) => { const i = document.createElement('input'); i.dataset.p = p; i.value = v; edCommit(i); };
+    type('sources|0|label|' + currentLang, 'Insta chat'); type('programmes|0', 'Pharmacy Master');
+    edChange(c => { c.sources = c.sources.filter(s => s.name === 'Instagram'); });
+    ed.pop = null;
+    await ED_DO.publish();
+    const c = getCfg(), doc = cfgHist.list[0].doc, bad = [];
+    if (!names(before).includes('Instagram Ads')) bad.push('ads missing');
+    if (dels !== 1) bad.push('delete buttons ' + dels);
+    for (const n of ['Instagram', 'Telegram', 'Website', 'Instagram Ads']) if (!names(doc).includes(n) || sourceOf({ know_us: n }) !== n) bad.push(n);
+    if (names(doc).includes('Fair')) bad.push('Fair kept');
+    if (sourceLabel('Instagram') !== 'Insta chat') bad.push('label');
+    if (JSON.stringify(doc.integrations) !== JSON.stringify(before.integrations) || !doc.integrations.tgModes.handoff || doc.integrations.tgStaff[0].tg_id !== '123') bad.push('integrations');
+    if (doc.routing[0].when.programme !== 'Pharmacy Master' || doc.routing[0].when.source !== 'Instagram Ads' || doc.routing[1].set.workflow_owner !== 'admissions') bad.push('routing');
+    return !bad.length || bad.join();
+  });
   // cancel leaves no trace on any page
   await set({});
   await ev(() => { for (const k of ['call', 'admission', 'pipeline', 'analytics']) switchWorkspace(k); });
