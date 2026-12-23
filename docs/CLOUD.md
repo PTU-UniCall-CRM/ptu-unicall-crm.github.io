@@ -27,11 +27,11 @@ on production.
 ## 2. Server-side AI for the browser
 ```
 supabase functions deploy ai-proxy
-supabase secrets set REMOTE_AI_URL=https://<rtx-pc>.<tailnet>.ts.net REMOTE_AI_TOKEN=... APP_ORIGIN=https://<your-pages-origin>
+supabase secrets set APP_ORIGIN=https://<your-pages-origin>
 ```
-Supabase is outside your private network, so this needs `tailscale funnel 8000` on the RTX PC, which makes it reachable
-from the internet: set a long random token first. Without it the copilot shows the knowledge base and follow-ups use the
-built-in templates; call analysis is not affected.
+Run `supabase/migrations/006_ai_requests.sql` first. A question waits in `ai_requests` until `cloud_worker.py` (step 3) answers it on
+the RTX PC, so that PC is never opened to the internet. While the worker is off, the copilot shows the knowledge base and follow-ups
+use the built-in templates.
 
 ## 3. Worker (any PC on the Tailscale network, for example the RTX PC)
 Install as in `INTEGRATION_SETUP.md` (Python, `ffmpeg`, `requirements.txt`). In its `.env` set `LOCAL_SRM=false`, `SUPABASE_URL`,

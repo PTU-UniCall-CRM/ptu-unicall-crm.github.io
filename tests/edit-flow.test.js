@@ -201,6 +201,14 @@ const { open } = require('./lib.js');
     if (doc.routing[0].when.programme !== 'Pharmacy Master' || doc.routing[0].when.source !== 'Instagram Ads' || doc.routing[1].set.workflow_owner !== 'admissions') bad.push('routing');
     return !bad.length || bad.join();
   });
+  await say('an old tab offers the new version in 3 languages', async () => {
+    const lang = currentLang, seen = new Set();
+    verShow(); verShow();
+    for (const l of LANGS3) { setLanguage(l); seen.add(document.getElementById('verBar').innerText); }
+    setLanguage(lang);
+    const n = document.querySelectorAll('#verBar').length; document.getElementById('verBar').remove();
+    return (n === 1 && seen.size === 3) || [n, ...seen].join('|');
+  });
   // cancel leaves no trace on any page
   await set({});
   await ev(() => { for (const k of ['call', 'admission', 'pipeline', 'analytics']) switchWorkspace(k); });

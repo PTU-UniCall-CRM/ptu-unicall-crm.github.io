@@ -92,6 +92,19 @@ class WorkerTests(unittest.TestCase):
         self.assertEqual((name, args["p_retryable"]), ("fail_job", True))
         self.assertTrue(args["p_error"].startswith("infrastructure: "))
 
+    def test_copilot_question_is_answered_or_marked_failed(self):
+        for reply, expected in (("Salom", (True, "Salom")), (httpx.ConnectError("off"), (False, ""))):
+            calls = []
+
+            def rpc(name, args):
+                calls.append((name, args))
+                return Chain(None, [{"id": "q1", "prompt": "hi"}] if name == "claim_ai_request" else None)
+            with mock.patch.object(agent.remote_ai_client, "chat", side_effect=[reply]):
+                self.assertTrue(worker.answer_one(NS(rpc=rpc)))
+            self.assertEqual(calls[-1][0], "finish_ai_request")
+            self.assertEqual((calls[-1][1]["p_ok"], calls[-1][1]["p_reply"]), expected)
+        self.assertFalse(worker.answer_one(NS(rpc=lambda *_: Chain(None, []))))
+
 
 if __name__ == "__main__":
     unittest.main()

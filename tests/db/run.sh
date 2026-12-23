@@ -30,9 +30,13 @@ for pass in 1 2; do
   run supabase/migrations/002_ig_staff_inbox.sql
   run supabase/migrations/003_admin_config.sql
   run supabase/migrations/005_lead_rules.sql
+  run supabase/migrations/006_ai_requests.sql
 done
 run tests/db/assert.sql
 run tests/db/rules_assert.sql
+run tests/db/ai_assert.sql
+run supabase/rollback/006_ai_requests.sql
+run supabase/migrations/006_ai_requests.sql
 run supabase/rollback/001_cloud_pipeline.sql
 run supabase/migrations/001_cloud_pipeline.sql
 run supabase/rollback/002_ig_staff_inbox.sql

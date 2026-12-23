@@ -1,4 +1,5 @@
-// Copilot and follow-up drafts in cloud mode, answered by the RTX PC (rtx_server/). The token never reaches the browser.
+// Copilot and follow-up drafts in cloud mode, answered by the RTX PC. The question waits in ai_requests (migration 006)
+// until cloud_worker.py, inside the private network, answers it: the RTX PC is never reachable from the internet.
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
 const cors = {
@@ -18,11 +19,16 @@ Deno.serve(async (req) => {
   if (staff !== true) return reply(403, { error: 'Staff sign-in required' });
   const { prompt } = await req.json().catch(() => ({}));
   if (typeof prompt !== 'string' || !prompt || prompt.length > 40000) return reply(400, { error: 'Invalid prompt' });
-  const res = await fetch(`${Deno.env.get('REMOTE_AI_URL')}/chat`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'X-API-Token': Deno.env.get('REMOTE_AI_TOKEN') ?? '' },
-    body: JSON.stringify({ message: prompt }),
-  }).catch(() => null);
-  if (!res?.ok) return reply(502, { error: `AI service returned ${res?.status ?? 'no answer'}` });
-  return reply(200, { text: (await res.json()).reply });
+  const { data: id, error } = await db.rpc('ask_ai', { p_prompt: prompt });
+  if (error) return reply(error.code === '54000' ? 429 : 502, { error: error.message });
+  const start = Date.now();
+  while (Date.now() - start < 110_000) {
+    await new Promise((r) => setTimeout(r, 700));
+    const { data } = await db.rpc('ai_answer', { p_id: id });
+    if (data?.status === 'done') return reply(200, { text: data.reply });
+    if (data?.status === 'failed' || data?.status === 'gone') return reply(502, { error: 'The AI PC could not answer' });
+    // nobody picked it up: cloud_worker.py is not running, so let the browser use its built-in texts now
+    if (data?.status === 'waiting' && Date.now() - start > 15_000) return reply(502, { error: 'The AI PC is not connected' });
+  }
+  return reply(504, { error: 'The AI PC took too long' });
 });

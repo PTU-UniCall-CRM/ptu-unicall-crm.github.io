@@ -1,4 +1,4 @@
-"""Queue worker for cloud mode: claims jobs from Supabase, analyses on the RTX PC, saves. Run it on any PC in the Tailscale network.
+"""Queue worker for cloud mode: claims jobs from Supabase, analyses on the RTX PC, saves. Also answers the website's Copilot. Run it on any PC in the Tailscale network.
 
     python cloud_worker.py            loop forever
     python cloud_worker.py --once     drain the queue and exit
@@ -8,6 +8,7 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+import threading
 import time
 import uuid
 from datetime import datetime, timezone
@@ -17,6 +18,7 @@ import recording_agent as agent
 
 PROMPT_VERSION = "2026-12-local-1"
 LEASE_SECONDS = 1800
+CHAT_POLL_SECONDS = 2
 WORKER_ID = f"{os.getenv('K_REVISION') or agent.SOURCE_MACHINE}-{uuid.uuid4().hex[:8]}"
 
 def analyse(path: Path, knowledge_base: str, recorded_at: datetime, on_stage) -> tuple[dict, dict]:
@@ -89,6 +91,36 @@ def run_one(db) -> bool:
     return True
 
 
+def answer_one(db) -> bool:
+    """Answer one Copilot question (migration 006). False when nobody is waiting."""
+    asked = db.rpc("claim_ai_request", {}).execute().data
+    if not asked:
+        return False
+    try:
+        ok, reply = True, agent.remote_ai_client.chat(asked[0]["prompt"])
+    except Exception as exc:  # noqa: BLE001 - the asker is told; the question is never logged
+        ok, reply = False, ""
+        agent.log.error("Copilot question failed: %s", type(exc).__name__)
+    db.rpc("finish_ai_request", {"p_id": asked[0]["id"], "p_ok": ok, "p_reply": reply}).execute()
+    return True
+
+
+def answer_forever(connect) -> None:
+    """Own thread and connection: a long call analysis must not keep staff waiting."""
+    db, down = None, False
+    while True:
+        try:
+            db = db or connect()
+            busy = answer_one(db)
+            down = False
+        except Exception as exc:  # noqa: BLE001 - network errors pass; log the first, not one every 2 seconds
+            if not down:
+                agent.log.error("Copilot queue error, retrying: %s: %s", type(exc).__name__, exc)
+            db, busy, down = None, False, True
+        if not busy:
+            time.sleep(agent.POLL_SECONDS if down else CHAT_POLL_SECONDS)
+
+
 def main() -> int:
     missing = [n for n in ("SUPABASE_URL", "SUPABASE_SERVICE_ROLE_KEY", "REMOTE_AI_URL", "REMOTE_AI_TOKEN") if not os.getenv(n, "").strip()]
     if missing:
@@ -97,6 +129,10 @@ def main() -> int:
     from supabase import create_client
     db = create_client(agent.SUPABASE_URL, agent.SUPABASE_SERVICE_ROLE_KEY)
     once = "--once" in sys.argv
+    if not once:
+        threading.Thread(target=answer_forever, daemon=True,
+                         args=(lambda: create_client(agent.SUPABASE_URL, agent.SUPABASE_SERVICE_ROLE_KEY),)).start()
+        agent.log.info("Worker started: calls and Copilot.")
     while True:
         try:
             busy = run_one(db)
