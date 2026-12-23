@@ -314,6 +314,7 @@ const { open } = require('./lib');
     };
   });
   await page.setViewportSize({ width: 390, height: 800 });
+  await page.addStyleTag({ content: '*{font-family:"Courier New",monospace!important}' }); // a wide font, so phone overflow shows on every OS
   for (const ws of ['admin', 'analytics']) {
     result[ws + ' fits 390px'] = await page.evaluate(k => { switchWorkspace(k); return document.documentElement.scrollWidth <= 392; }, ws);
   }
