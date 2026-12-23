@@ -12,6 +12,8 @@ from unittest import mock
 
 import httpx
 
+import test_local_server  # noqa: F401  sets the temporary folders first, whatever order the tests load in
+
 _TMP = Path(tempfile.mkdtemp(prefix="ptu_capture_test_"))
 for _name in ("INCOMING_DIR", "PROCESSED_DIR", "ARCHIVE_DIR", "FAILED_DIR", "LOG_DIR"):
     os.environ.setdefault(_name, str(_TMP / _name.lower()))
