@@ -55,6 +55,11 @@ select pg_temp.err($q$insert into public.import_log (total, created, moved, exis
 set role authenticated;
 set test.uid = '00000000-0000-0000-0000-00000000000f';
 select pg_temp.ok((select count(*) = 1 from public.import_log), 'admin reads log');
+-- an admin can take a final decision back; the recorded waiver still covers the open items
+insert into public.applicants (applicant_id, name, normalized_phone, stage, contract, admission_status, workflow_owner, reply, stage_exceptions)
+values ('B1', 'Back', '998900000105', 'Admitted', 'Signed', 'Admitted', 'completed', 'Confirmed', '[{"reason":"Documents follow by courier next week","missing":["passport","photo","english","academic"]}]');
+update public.applicants set stage = 'Contract Sent', contract = 'Issued', admission_status = 'Contract issued', workflow_owner = 'admissions' where applicant_id = 'B1';
+select pg_temp.ok((select stage = 'Contract Sent' from public.applicants where applicant_id = 'B1'), 'admin takes a decision back');
 reset role;
 set test.uid = '';
 

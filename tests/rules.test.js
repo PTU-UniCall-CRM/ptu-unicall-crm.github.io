@@ -38,6 +38,46 @@ const { open } = require('./lib');
     return out;
   });
   assert.deepStrictEqual(r, { shortReason: 'Docs Submitted', contract: ['Contract Sent', 1, true], badge: true, noContract: 'Contract Sent', notConfirmed: ['Contract Sent', 'Issued'], signed: ['Signed', true], admitted: ['Admitted', ['Contract Sent']], source: 'Telegram', heard: true });
+  // the way back from every decision, in the state a real record was left in
+  const back = await page.evaluate(async () => {
+    setLanguage('en'); currentStaffRole = 'admin';
+    const out = {}, texts = [], toasts = [], old = window.showToast;
+    window.showToast = (m, k) => { toasts.push(m); return old(m, k); };
+    window.confirm = () => true;
+    const { id } = await upsertApplicantRecord({ name: 'Back', phone_number: '+998907770199', stage: 'Admitted', contract: 'Signed', admission_status: 'Admitted', workflow_owner: 'completed',
+      admission_checklist: { passport: 'verified', photo: 'verified', english: 'verified', academic: 'pending' }, stage_exceptions: [{ reason: 'Academic record follows next week', missing: ['academic', 'reply'] }] });
+    const g = () => getApplicantById(id), st = () => [g().stage, g().contract, g().admission_status, g().workflow_owner];
+    const pick = async v => { const el = document.querySelector('#admissionStageSelect select'); el.value = v; el.dispatchEvent(new Event('change', { bubbles: true })); await new Promise(r => setTimeout(r, 60)); };
+    focusAdmission(id); switchWorkspace('admission');
+    await setAdmissionDocStatus('academic', 'uploaded');
+    out.lateDoc = st();
+    window.prompt = () => null; await pick('Contract Sent');
+    out.cancelled = [g().stage, document.querySelector('#admissionStageSelect select').value];
+    window.prompt = q => { texts.push(q); return 'Wrong student'; }; await pick('Contract Sent');
+    out.offer = [...st(), g().workflow_events[0].note, g().stage_exceptions.length, texts.length];
+    await pick('Admitted'); out.again = st();
+    await updateAdmissionField('contract', 'Issued'); out.unsigned = st();
+    let n = 0; window.prompt = () => n++ ? 'Student asked to start again with new documents' : 'x';
+    await pick('New Application'); out.start = [...st(), n];
+    await upsertApplicantRecord({ ...g(), stage: 'Rejected', admission_status: 'Rejected', workflow_owner: 'completed', reply: 'Declined', admission_checklist: {}, stage_exceptions: [], custom_fields: { _lost: 'price', keep: 1 } });
+    n = 0; window.prompt = () => n++ ? 'Student changed their mind and came back' : 'too short'; await pick('Contract Sent');
+    out.rejected = [...st(), g().reply, g().custom_fields, g().stage_exceptions[0].missing.length, n];
+    currentStaffRole = 'admissions'; await upsertApplicantRecord({ ...g(), stage: 'Admitted', contract: 'Signed' }); toasts.length = 0;
+    await pick('Contract Sent'); out.notAdmin = [g().stage, toasts[0] === t('mBackAdmin')];
+    currentStaffRole = 'admin'; window.prompt = () => 'Corrected from the call desk';
+    switchWorkspace('call'); selectCandidateForCall(id); document.getElementById('formContract').value = 'Issued';
+    await saveCallForm(new Event('submit')); out.callForm = st();
+    window.showToast = old; window.confirm = () => false; window.prompt = () => null;
+    return out;
+  });
+  assert.deepStrictEqual(back, {
+    lateDoc: ['Admitted', 'Signed', 'Admitted', 'completed'], cancelled: ['Admitted', 'Admitted'],
+    offer: ['Contract Sent', 'Issued', 'Contract issued', 'admissions', 'Wrong student (Contract: Signed → Issued)', 1, 1],
+    again: ['Admitted', 'Signed', 'Admitted', 'completed'], unsigned: ['Contract Sent', 'Issued', 'Contract issued', 'admissions'],
+    start: ['New Application', '', 'In review', 'call_center', 2],
+    rejected: ['Contract Sent', 'Issued', 'Contract issued', 'admissions', '', { keep: 1 }, 5, 2],
+    notAdmin: ['Admitted', true], callForm: ['Contract Sent', 'Issued', 'Contract issued', 'admissions']
+  });
   const r2 = await page.evaluate(async () => {
     const out = {}, get = id => getApplicantById(id), wait = () => new Promise(r => setTimeout(r, 100));
     // admission-list lead: Call Center views only, until Admissions sends it back

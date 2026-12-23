@@ -1927,14 +1927,19 @@ function t(key, vars) {
         return;
       }
 
+      // moving into or out of an offer or a final decision is asked for after the other fields are saved
+      let askStage = '';
+      if (existing?.stage === 'Admitted' && 'contract' in patch && patch.contract !== 'Signed') { delete patch.contract; askStage = 'Contract Sent'; }
+      if (existing && patch.stage && (stageColumn(patch.stage).guarded || stageColumn(existing.stage).guarded)) { askStage = patch.stage; delete patch.stage; }
+
       if (note || !existing) {
         history.unshift({
           id: 'call-' + Date.now(),
           timestamp: new Date().toISOString(),
           operator,
           ...(note ? {} : { kind: 'profile' }),
-          disposition: newStage,
-          stage: newStage,
+          disposition: askStage ? existing.stage : newStage,
+          stage: askStage ? existing.stage : newStage,
           note: note || 'Manual call log / profile update'
         });
       }
@@ -1964,6 +1969,7 @@ function t(key, vars) {
       selectCandidateForCall(saved.id);
       refreshAllViews();
       showToast(t('mCallSaved'), 'success');
+      if (askStage) await setApplicantStage(saved.id, askStage);
     }
 
     // =========================================================================
@@ -2446,7 +2452,7 @@ ${combinedNotes}`;
 
     function appendWorkflowEvent(a, action, note = '') {
       const events = Array.isArray(a.workflow_events) ? [...a.workflow_events] : [];
-      events.unshift({ id: 'evt-' + Date.now(), timestamp: new Date().toISOString(), actor: currentStaffProfile?.full_name || localStorage.getItem('unicall_last_operator') || 'PTU staff', team: currentStaffRole || 'local_demo', action, note });
+      events.unshift({ id: 'evt-' + Date.now(), timestamp: new Date().toISOString(), actor: currentStaffProfile?.full_name || currentStaffProfile?.email || localStorage.getItem('unicall_last_operator') || 'PTU staff', team: currentStaffRole || 'local_demo', action, note });
       return events.slice(0, 100);
     }
 
@@ -2517,7 +2523,7 @@ ${combinedNotes}`;
                 <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2"><h3 id="admissionNotesTitleTxt" class="text-sm font-bold">Admissions internal review notes</h3><textarea id="admissionNotesInput" rows="5" data-i18n-ph="admNotesPh" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-emerald-500"></textarea><button type="button" data-i18n="admSaveNotes" onclick="saveAdmissionNotes()" class="w-full px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-900 text-white text-xs font-bold">Save review notes</button></div>
                 <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-2"><h3 id="admissionRequestTitleTxt" class="text-sm font-bold">Request a Call Center action</h3><textarea id="admissionCallRequest" rows="3" data-i18n-ph="admRequestPh" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs outline-none focus:ring-2 focus:ring-blue-500"></textarea><div class="grid grid-cols-2 gap-2"><label class="text-[10px] text-slate-500"><span data-i18n="admDue">Due date</span><input id="admissionCallDue" type="datetime-local" class="block mt-1 w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs"/></label><label class="text-[10px] text-slate-500"><span data-i18n="admPriority">Priority</span><select id="admissionCallPriority" class="block mt-1 w-full px-2 py-1.5 border border-slate-300 rounded-lg text-xs"><option value="Normal" data-i18n="prio_Normal">Normal</option><option value="High" data-i18n="prio_High">High</option><option value="Urgent" data-i18n="prio_Urgent">Urgent</option></select></label></div><button type="button" data-i18n="admSendRequest" onclick="sendAdmissionRequestToCallCenter()" class="w-full px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">Send request to Call Center →</button></div>
               </div>
-              <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3"><div class="flex items-center justify-between"><h3 id="admissionDecisionTitleTxt" class="text-sm font-bold">Decision & next step</h3><span id="admissionDecisionHint" class="text-[10px] text-slate-500">Document checks and student confirmation required</span></div><div class="flex flex-wrap gap-2"><button type="button" data-i18n="admReturn" onclick="handoffAdmissionBackToCallCenter()" class="px-3 py-2 rounded-lg border border-blue-200 text-blue-800 hover:bg-blue-50 text-xs font-bold">Return to Call Center for action</button><button type="button" data-i18n="admIssue" onclick="issueAdmissionContract()" class="px-3 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold">Issue contract</button><button type="button" data-i18n="admAdmit" onclick="admitApplicantToPTU()" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Confirm signed contract → Admit student</button><select id="admLost" class="px-2 py-2 rounded-lg border border-slate-300 bg-white text-xs"></select><button type="button" data-i18n="admRejectBtn" onclick="rejectApplicantFromAdmission()" class="px-3 py-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold">Reject application</button></div><div id="admissionWorkflowTimeline" class="border-t border-slate-100 pt-3 text-[11px] text-slate-600 space-y-1"></div></div>
+              <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3"><div class="flex items-center justify-between"><h3 id="admissionDecisionTitleTxt" class="text-sm font-bold">Decision & next step</h3><span id="admissionDecisionHint" class="text-[10px] text-slate-500">Document checks and student confirmation required</span></div><div class="flex flex-wrap items-center gap-2"><span class="text-xs font-semibold text-slate-600" data-i18n="fieldStage">Stage</span><span id="admissionStageSelect"></span><button type="button" data-i18n="admReturn" onclick="handoffAdmissionBackToCallCenter()" class="px-3 py-2 rounded-lg border border-blue-200 text-blue-800 hover:bg-blue-50 text-xs font-bold">Return to Call Center for action</button><button type="button" data-i18n="admIssue" onclick="issueAdmissionContract()" class="px-3 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold">Issue contract</button><button type="button" data-i18n="admAdmit" onclick="admitApplicantToPTU()" class="px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">Confirm signed contract → Admit student</button><select id="admLost" class="px-2 py-2 rounded-lg border border-slate-300 bg-white text-xs"></select><button type="button" data-i18n="admRejectBtn" onclick="rejectApplicantFromAdmission()" class="px-3 py-2 rounded-lg border border-rose-200 text-rose-700 hover:bg-rose-50 text-xs font-bold">Reject application</button></div><div id="admissionWorkflowTimeline" class="border-t border-slate-100 pt-3 text-[11px] text-slate-600 space-y-1"></div></div>
             </div>
           </section>
         </div>`;
@@ -2653,6 +2659,7 @@ ${combinedNotes}`;
       document.getElementById('admissionApplicantMeta').textContent = `${selected.phone_number || t('admNoPhone')} · ${selected.email_address || t('admNoEmail')} · ${selected.city || ''}`;
       document.getElementById('admissionOwnerBadge').textContent = `${t('popOwner')}: ${teamLabel(selected.workflow_owner)}`;
       document.getElementById('admissionStageBadge').textContent = `${stageLabel(selected.stage)} · ${admStatusLabel(selected.admission_status)}${(selected.stage_exceptions || []).length ? ' · ⚠ ' + t('waiverBadge') : ''}`;
+      document.getElementById('admissionStageSelect').innerHTML = stageSelectHtml(selected);
       document.getElementById('admProgramme').textContent = selected.faculty_type || t('facultyUndecided');
       document.getElementById('admIelts').textContent = selected.ielts || t('admNotSupplied');
       document.getElementById('admissionReply').value = selected.reply || '';
@@ -2698,6 +2705,9 @@ ${combinedNotes}`;
       const a = getApplicantById(selectedAdmissionId);
       if (!a) { showToast(t('pickFirst'), 'error'); return null; }
       const updated = ensureApplicantWorkflow({ ...a, ...patch });
+      // a late document or note must not put an issued contract or a final decision back "In review"
+      if (stageColumn(a.stage).guarded) updated.admission_status = a.admission_status;
+      if (CLOSED_STAGES.includes(a.stage)) updated.workflow_owner = a.workflow_owner;
       if (eventLabel) updated.workflow_events = appendWorkflowEvent(updated, eventLabel, eventNote);
       try { const saved = await upsertApplicantRecord(updated); refreshAllViews(); return saved; }
       catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); return null; }
@@ -2716,6 +2726,9 @@ ${combinedNotes}`;
 
     async function updateAdmissionField(field, value) {
       if (!['reply', 'contract'].includes(field)) return;
+      const a = getApplicantById(selectedAdmissionId);
+      // a student needs a signed contract, so taking the signature away is a step back to the offer
+      if (a?.stage === 'Admitted' && field === 'contract' && value !== 'Signed') return setApplicantStage(a.id, 'Contract Sent');
       await saveAdmissionApplicantUpdate({ [field]: value, workflow_owner: 'admissions' }, `${field} updated`, value || 'Cleared');
     }
 
@@ -2732,7 +2745,7 @@ ${combinedNotes}`;
       const dueValue = document.getElementById('admissionCallDue').value;
       const tasks = [...(a.workflow_tasks || [])];
       tasks.unshift({ id: 'task-' + Date.now(), from_team: 'admissions', to_team: 'call_center', title: 'Admissions follow-up request', message, priority: document.getElementById('admissionCallPriority').value, due_at: dueValue ? new Date(dueValue).toISOString() : null, status: 'open', created_at: new Date().toISOString(), created_by: currentStaffProfile?.full_name || 'Admissions' });
-      const updated = ensureApplicantWorkflow({ ...a, workflow_tasks: tasks, workflow_owner: 'call_center' });
+      const updated = ensureApplicantWorkflow({ ...a, workflow_tasks: tasks, ...(CLOSED_STAGES.includes(a.stage) ? {} : { workflow_owner: 'call_center' }) });
       updated.workflow_events = appendWorkflowEvent(updated, 'Admissions requested Call Center action', message);
       try { await upsertApplicantRecord(updated); document.getElementById('admissionCallRequest').value = ''; refreshAllViews(); showToast(t('mRequestSent'), 'success'); }
       catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); }
@@ -2740,6 +2753,7 @@ ${combinedNotes}`;
 
     async function handoffAdmissionBackToCallCenter() {
       const a = getApplicantById(selectedAdmissionId); if (!a) return;
+      if (CLOSED_STAGES.includes(a.stage)) return setApplicantStage(a.id, 'Contacted');
       const note = document.getElementById('admissionNotesInput').value.trim() || 'Admissions requires a follow-up action before review can continue.';
       const tasks = [...(a.workflow_tasks || [])];
       tasks.unshift({ id: 'task-' + Date.now(), from_team: 'admissions', to_team: 'call_center', title: 'Action required before admission review', message: note, priority: 'High', status: 'open', created_at: new Date().toISOString(), created_by: currentStaffProfile?.full_name || 'Admissions' });
@@ -2776,7 +2790,7 @@ ${combinedNotes}`;
 
     async function issueAdmissionContract() {
       const a = getApplicantById(selectedAdmissionId); if (!a) return;
-      if (['Admitted', 'Rejected'].includes(a.stage)) { showToast(t('mFinalNoReopen'), 'error'); return; }
+      if (CLOSED_STAGES.includes(a.stage)) return stepBack(a, 'Contract Sent');
       const checks = admissionDocMeta(a).map(d => ({ ...d, status: a.admission_checklist?.[d.key] || 'pending' }));
       const missing = checks.filter(d => !['verified', 'not_required'].includes(d.status)).map(d => d.key);
       const reply = (a.reply || '').toLowerCase();
@@ -2796,7 +2810,8 @@ ${combinedNotes}`;
 
     async function admitApplicantToPTU() {
       const a = getApplicantById(selectedAdmissionId); if (!a) return;
-      if (['Admitted', 'Rejected'].includes(a.stage)) { showToast(t('mFinalAlready'), 'error'); return; }
+      if (a.stage === 'Admitted') { showToast(t('mFinalAlready'), 'error'); return; }
+      if (a.stage === 'Rejected') return stepBack(a, 'Contract Sent');
       const checks = admissionDocMeta(a).map(d => ({ ...d, status: a.admission_checklist?.[d.key] || 'pending' }));
       const missing = checks.filter(d => !['verified', 'not_required'].includes(d.status)).map(d => d.key);
       const contract = (a.contract || '').toLowerCase();
@@ -2809,6 +2824,30 @@ ${combinedNotes}`;
       updated.workflow_events = appendWorkflowEvent(updated, 'Admitted as PTU student', missing.length ? 'Signed contract confirmed. Documents incomplete: see the waiver.' : 'Admissions officer confirmed the signed contract, accepted document checks and any required payment evidence against source records.');
       applyWaiver(updated, waiver);
       try { await upsertApplicantRecord(updated); refreshAllViews(); showToast(t('mAdmitted', { name: fullName(a) }), 'success'); }
+      catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); }
+    }
+
+    // Way back from Offer Sent, Admitted or Rejected: always with a written reason, kept in the timeline with who and when.
+    async function stepBack(a, stage) {
+      if (userRole() !== 'admin' && !(userRole() === 'admissions' && a.stage === 'Contract Sent')) { showToast(t('mBackAdmin'), 'error'); return; }
+      const offer = stage === 'Contract Sent';
+      const missing = offer ? Object.keys(WORKFLOW_DEFAULT_CHECKLIST).filter(k => !['verified', 'not_required'].includes(a.admission_checklist?.[k])) : [];
+      if (offer && (a.reply || '').toLowerCase() !== 'confirmed') missing.push('reply');
+      const min = missing.length && !waiverCovers(a, missing) ? 20 : 3; // the database accepts an offer with open items only with 20+ characters
+      const ask = t('mBackWhy', { name: fullName(a), from: stageLabel(a.stage), to: stageLabel(stage), n: min });
+      let reason = '';
+      do { reason = (window.prompt(ask, reason) || '').trim(); } while (reason && reason.length < min);
+      if (!reason) return;
+      const { _lost, ...custom_fields } = a.custom_fields || {};
+      const updated = ensureApplicantWorkflow({
+        ...a, stage, custom_fields, contract: offer ? 'Issued' : '',
+        reply: offer && (a.reply || '').toLowerCase() === 'declined' ? '' : a.reply,
+        admission_status: offer ? 'Contract issued' : 'In review',
+        workflow_owner: ROLE_STAGES.admissions.includes(stage) ? 'admissions' : 'call_center'
+      });
+      updated.workflow_events = appendWorkflowEvent(updated, t('evtStage', { from: stageLabel(a.stage), to: stageLabel(stage) }), reason + (a.contract && a.contract !== updated.contract ? ` (${t('fieldContract')}: ${a.contract} → ${updated.contract || '—'})` : ''));
+      if (min === 20) applyWaiver(updated, { id: 'exc-' + Date.now(), at: new Date().toISOString(), by: currentStaffProfile?.full_name || 'Admissions', to_stage: stage, missing, reason });
+      try { await upsertApplicantRecord(updated); showToast(t('stageMoved', { name: fullName(a), stage: stageLabel(stage) }), 'success'); }
       catch (err) { showToast(`${t('saveFailed')} ${err.message}`, 'error'); }
     }
 
@@ -2829,7 +2868,7 @@ ${combinedNotes}`;
       const completedTask = (a.workflow_tasks || []).find(t => t.id === taskId);
       if (!completedTask || completedTask.status !== 'open') return;
       const tasks = (a.workflow_tasks || []).map(t => t.id === taskId ? { ...t, status: 'done', completed_at: new Date().toISOString(), completed_by: currentStaffProfile?.full_name || 'PTU staff' } : t);
-      const returnToAdmissions = completedTask?.to_team === 'call_center' && completedTask?.from_team === 'admissions' && !tasks.some(t => t.to_team === 'call_center' && t.status === 'open');
+      const returnToAdmissions = completedTask?.to_team === 'call_center' && completedTask?.from_team === 'admissions' && !CLOSED_STAGES.includes(a.stage) && !tasks.some(t => t.to_team === 'call_center' && t.status === 'open');
       const updated = ensureApplicantWorkflow({ ...a, workflow_tasks: tasks, ...(returnToAdmissions ? { workflow_owner: 'admissions' } : {}) });
       updated.workflow_events = appendWorkflowEvent(updated, 'Workflow task completed', taskId);
       if (returnToAdmissions) updated.workflow_events = appendWorkflowEvent(updated, 'Returned to Admissions after Call Center follow-up', completedTask?.message || '');
@@ -2843,7 +2882,7 @@ ${combinedNotes}`;
       const rows = applicants.filter(a => {
         const tasks = (a.workflow_tasks || []).filter(t => t.to_team === 'call_center' && t.status === 'open');
         const assigned = a.workflow_owner === 'call_center' || tasks.length > 0;
-        if (!assigned || ['Admitted', 'Rejected'].includes(a.stage)) return false;
+        if (!assigned || CLOSED_STAGES.includes(a.stage) && !tasks.length) return false;
         if (filter === 'callbacks' && !isCallbackDueTodayOrOverdue(a.callback_date)) return false;
         if (filter === 'new' && a.stage !== 'New Application') return false;
         if (filter === 'hot' && a.ai_score !== 'Hot') return false;
@@ -3678,8 +3717,6 @@ ${combinedNotes}`;
   "followupApplied": "Follow-up applied.",
   "funnelTitle2": "Pipeline funnel",
   "genFollowup": "Generate follow-up message",
-  "guardedStageDenied": "Only the Admissions team can move an applicant into this stage.",
-  "guardedStageToast": "“{stage}” is set by the Admissions team — open the Admissions desk.",
   "importBadFlag": "Flag and import",
   "importBadPhone": "Invalid phone numbers",
   "importBadSkip": "Skip these rows",
@@ -4144,8 +4181,6 @@ ${combinedNotes}`;
   "followupApplied": "Follow-up применён.",
   "funnelTitle2": "Воронка продаж",
   "genFollowup": "Сформировать follow-up",
-  "guardedStageDenied": "Только приёмная может перевести на этот этап.",
-  "guardedStageToast": "«{stage}» ставит приёмная — откройте раздел «Приёмная».",
   "importBadFlag": "Пометить и импортировать",
   "importBadPhone": "Неверные телефоны",
   "importBadSkip": "Пропустить строки",
@@ -4610,8 +4645,6 @@ ${combinedNotes}`;
   "followupApplied": "Follow-up qo‘llandi.",
   "funnelTitle2": "Qabul voronkasi",
   "genFollowup": "Follow-up xabar yaratish",
-  "guardedStageDenied": "Bu bosqichga faqat qabul bo‘limi o‘tkaza oladi.",
-  "guardedStageToast": "«{stage}» ni qabul bo‘limi belgilaydi — «Qabul» bo‘limini oching.",
   "importBadFlag": "Belgilab import qilish",
   "importBadPhone": "Noto‘g‘ri telefonlar",
   "importBadSkip": "Qatorlarni o‘tkazib yuborish",
@@ -4761,7 +4794,7 @@ ${combinedNotes}`;
       events.unshift({
         id: 'evt-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
         timestamp: new Date().toISOString(),
-        actor: currentStaffProfile?.full_name || localStorage.getItem('unicall_last_operator') || 'PTU staff',
+        actor: currentStaffProfile?.full_name || currentStaffProfile?.email || localStorage.getItem('unicall_last_operator') || 'PTU staff',
         team: userRole() === 'admissions' ? 'admissions' : 'call_center',
         action, note: String(note || '').slice(0, 500), ...extra
       });
@@ -4778,15 +4811,18 @@ ${combinedNotes}`;
     async function setApplicantStage(id, stage, source) {
       const a = getApplicantById(id);
       if (!a || a.stage === stage) return;
-      const col = stageColumn(stage);
+      const col = stageColumn(stage), from = stageColumn(a.stage);
+      if (from.guarded && !col.guarded) { await stepBack(a, stage); refreshAllViews(); return; }
       if (col.guarded) {
-        // Contract / admission / rejection carry compliance checks: always go through the Admissions desk.
+        // Contract / admission / rejection carry compliance checks: always go through the Admissions desk, which asks for what is needed.
         if (['admissions', 'admin'].includes(userRole())) {
           focusAdmission(id);
           switchWorkspace('admission');
           renderAdmissionWorkspace();
-          showToast(t('guardedStageToast', { stage: stageLabel(stage) }), 'info');
-        } else showToast(t('guardedStageDenied'), 'error');
+          if (stage === 'Contract Sent') await issueAdmissionContract();
+          else if (stage === 'Admitted') await admitApplicantToPTU();
+          else { showToast(t('mLostPick'), 'info'); document.getElementById('admLost').focus(); }
+        } else showToast(t('mStageLocked'), 'error');
         refreshAllViews();
         return;
       }
@@ -7689,9 +7725,9 @@ ${q}`;
     for (const lang of ['en', 'ru', 'uz']) Object.assign(I18N[lang], REVIEW_I18N[lang]);
 
     const MESSAGE_I18N = {
-      en: {"mSignedIn": "Signed in as {name}", "mSignOutFailed": "Sign out failed:", "mSignedOut": "You have signed out.", "mAdmissionsOnly": "Contract issuance and final admission decisions belong to the Admissions workspace.", "mLogged": "Logged “{what}” for {name}", "mStageLocked": "This stage is controlled by Admissions. Hand the applicant over to Admissions instead.", "mDupPhone": "This phone number already belongs to “{who}”.\n\nOK = update that applicant\nCancel = create a separate record", "mCallSaved": "Applicant and call log saved.", "mScored": "Priority scored: {score}", "mKbShareFailed": "Settings saved here, but the shared Knowledge Base could not be saved:", "settingsSaved": "Settings and Knowledge Base saved.", "mLocalSaved": "Local settings saved. Only a PTU admin can publish the shared Knowledge Base.", "mDemoReset": "Local demo data reset.", "mHandedOver": "{name} handed over to Admissions.", "mNoEvidence": "Cannot verify: no document or result is recorded in the profile. Leave it Pending until the document arrives: Admissions can still issue the contract and admit with a written reason.", "mWriteAction": "Write the specific action required from the Call Center.", "mRequestSent": "Request sent to the Call Center.", "mReturned": "Applicant returned to the Call Center with an action request.", "mFinalNoReopen": "This application has a final decision and cannot be reopened here.", "mContractBlocked": "Contract blocked. Resolve document checks:", "mConfirmIntent": "Confirm the student’s intent in the profile before issuing a contract.", "mIssueContractQ": "{name}: all checklist items are accepted and the student’s intent is confirmed. Issue the contract?", "mContractIssued": "Contract issued. A follow-up task was assigned to the Call Center.", "mFinalAlready": "This application already has a final decision.", "mAdmitBlocked": "Admission blocked. Recheck:", "mNeedSigned": "Issue the contract first. When the student has signed it, admit.", "mAdmitQ": "{name}: confirm that the signed contract and any required payment evidence were checked against the source records. Admit this person as a PTU student?", "mAdmitted": "🎓 {name} is recorded as a PTU student.", "mRejectReason": "{name}: enter the documented reason for rejection:", "mRejected": "Application rejected and the reason recorded.", "mTaskDone": "Task completed.", "mNotesSaved": "Admissions review notes saved."},
-      ru: {"mSignedIn": "Вы вошли как {name}", "mSignOutFailed": "Не удалось выйти:", "mSignedOut": "Вы вышли из системы.", "mAdmissionsOnly": "Выдача договора и итоговое решение о зачислении — только в разделе приёмной комиссии.", "mLogged": "Записано «{what}»: {name}", "mStageLocked": "Этим этапом управляет приёмная комиссия. Передайте абитуриента туда.", "mDupPhone": "Этот номер уже принадлежит: «{who}».\n\nОК — обновить эту карточку\nОтмена — создать отдельную запись", "mCallSaved": "Карточка и запись о звонке сохранены.", "mScored": "Оценка приоритета: {score}", "mKbShareFailed": "Настройки сохранены здесь, но общую базу знаний сохранить не удалось:", "settingsSaved": "Настройки и база знаний сохранены.", "mLocalSaved": "Локальные настройки сохранены. Общую базу знаний публикует только администратор PTU.", "mDemoReset": "Демо-данные сброшены.", "mHandedOver": "{name}: передано в приёмную комиссию.", "mNoEvidence": "Нельзя подтвердить: в карточке нет документа или результата. Оставьте «Ожидает», пока документа нет: приёмная комиссия может выдать договор и зачислить с письменной причиной.", "mWriteAction": "Напишите, что именно нужно сделать колл-центру.", "mRequestSent": "Запрос отправлен в колл-центр.", "mReturned": "Абитуриент возвращён в колл-центр с заданием.", "mFinalNoReopen": "По заявке принято итоговое решение, здесь её нельзя открыть заново.", "mContractBlocked": "Договор заблокирован. Завершите проверку документов:", "mConfirmIntent": "Перед выдачей договора подтвердите в карточке намерение абитуриента.", "mIssueContractQ": "{name}: все пункты проверены, намерение абитуриента подтверждено. Выдать договор?", "mContractIssued": "Договор выдан. Колл-центру поставлена задача.", "mFinalAlready": "По этой заявке уже принято итоговое решение.", "mAdmitBlocked": "Зачисление заблокировано. Проверьте ещё раз:", "mNeedSigned": "Сначала выдайте договор. Когда студент его подпишет, зачисляйте.", "mAdmitQ": "{name}: подтвердите, что подписанный договор и нужные документы об оплате сверены с оригиналами. Зачислить этого человека в студенты PTU?", "mAdmitted": "🎓 {name} — теперь студент PTU.", "mRejectReason": "{name}: укажите задокументированную причину отказа:", "mRejected": "Заявка отклонена, причина записана.", "mTaskDone": "Задача выполнена.", "mNotesSaved": "Заметки приёмной комиссии сохранены."},
-      uz: {"mSignedIn": "{name} sifatida kirdingiz", "mSignOutFailed": "Chiqib bo‘lmadi:", "mSignedOut": "Tizimdan chiqdingiz.", "mAdmissionsOnly": "Shartnoma berish va yakuniy qabul qarori faqat Qabul bo‘limida bajariladi.", "mLogged": "“{what}” yozildi: {name}", "mStageLocked": "Bu bosqichni Qabul bo‘limi boshqaradi. Abituriyentni o‘sha yerga o‘tkazing.", "mDupPhone": "Bu raqam allaqachon “{who}” ga tegishli.\n\nOK — o‘sha abituriyentni yangilash\nBekor qilish — alohida yozuv yaratish", "mCallSaved": "Abituriyent va qo‘ng‘iroq yozuvi saqlandi.", "mScored": "Ustuvorlik bahosi: {score}", "mKbShareFailed": "Sozlamalar shu yerda saqlandi, lekin umumiy bilimlar bazasi saqlanmadi:", "settingsSaved": "Sozlamalar va bilimlar bazasi saqlandi.", "mLocalSaved": "Mahalliy sozlamalar saqlandi. Umumiy bilimlar bazasini faqat PTU administratori e’lon qiladi.", "mDemoReset": "Demo ma’lumotlar qayta tiklandi.", "mHandedOver": "{name} Qabul bo‘limiga o‘tkazildi.", "mNoEvidence": "Tasdiqlab bo‘lmaydi: profilda hujjat yoki natija yo‘q. Hujjat kelguncha uni “Kutilmoqda” holatida qoldiring: Qabul bo‘limi yozma sabab bilan shartnoma berishi va talabalikka qabul qilishi mumkin.", "mWriteAction": "Call-markazdan aynan nima talab qilinishini yozing.", "mRequestSent": "So‘rov call-markazga yuborildi.", "mReturned": "Abituriyent topshiriq bilan call-markazga qaytarildi.", "mFinalNoReopen": "Bu ariza bo‘yicha yakuniy qaror qabul qilingan, uni bu yerda qayta ochib bo‘lmaydi.", "mContractBlocked": "Shartnoma bloklangan. Hujjatlar tekshiruvini yakunlang:", "mConfirmIntent": "Shartnoma berishdan oldin profilda abituriyentning niyatini tasdiqlang.", "mIssueContractQ": "{name}: barcha bandlar qabul qilingan va abituriyent niyati tasdiqlangan. Shartnoma berilsinmi?", "mContractIssued": "Shartnoma berildi. Call-markazga vazifa biriktirildi.", "mFinalAlready": "Bu ariza bo‘yicha yakuniy qaror allaqachon bor.", "mAdmitBlocked": "Qabul bloklangan. Qayta tekshiring:", "mNeedSigned": "Avval shartnoma bering. Talaba uni imzolagach, qabul qiling.", "mAdmitQ": "{name}: imzolangan shartnoma va zarur to‘lov hujjatlari asl nusxalar bilan solishtirilganini tasdiqlang. Bu shaxs PTU talabasi sifatida qabul qilinsinmi?", "mAdmitted": "🎓 {name} PTU talabasi sifatida qayd etildi.", "mRejectReason": "{name}: rad etishning hujjatlashtirilgan sababini kiriting:", "mRejected": "Ariza rad etildi, sababi yozib qo‘yildi.", "mTaskDone": "Vazifa bajarildi.", "mNotesSaved": "Qabul bo‘limi qaydlari saqlandi."}
+      en: {"mSignedIn": "Signed in as {name}", "mSignOutFailed": "Sign out failed:", "mSignedOut": "You have signed out.", "mAdmissionsOnly": "Contract issuance and final admission decisions belong to the Admissions workspace.", "mLogged": "Logged “{what}” for {name}", "mStageLocked": "This stage is controlled by Admissions. Hand the applicant over to Admissions instead.", "mDupPhone": "This phone number already belongs to “{who}”.\n\nOK = update that applicant\nCancel = create a separate record", "mCallSaved": "Applicant and call log saved.", "mScored": "Priority scored: {score}", "mKbShareFailed": "Settings saved here, but the shared Knowledge Base could not be saved:", "settingsSaved": "Settings and Knowledge Base saved.", "mLocalSaved": "Local settings saved. Only a PTU admin can publish the shared Knowledge Base.", "mDemoReset": "Local demo data reset.", "mHandedOver": "{name} handed over to Admissions.", "mNoEvidence": "Cannot verify: no document or result is recorded in the profile. Leave it Pending until the document arrives: Admissions can still issue the contract and admit with a written reason.", "mWriteAction": "Write the specific action required from the Call Center.", "mRequestSent": "Request sent to the Call Center.", "mReturned": "Applicant returned to the Call Center with an action request.", "mBackWhy": "{name}: move from “{from}” back to “{to}”.\nWhy? (at least {n} characters)", "mBackAdmin": "Only an administrator can change this decision. Ask an administrator to move the stage back.", "mContractBlocked": "Contract blocked. Resolve document checks:", "mConfirmIntent": "The student’s reply is Declined. If they changed their mind, change Student reply at the top, then issue the contract.", "mIssueContractQ": "{name}: all checklist items are accepted and the student’s intent is confirmed. Issue the contract?", "mContractIssued": "Contract issued. A follow-up task was assigned to the Call Center.", "mFinalAlready": "This applicant is already a student. To correct it, choose another stage in the Stage list.", "mAdmitBlocked": "Admission blocked. Recheck:", "mNeedSigned": "Issue the contract first. When the student has signed it, admit.", "mAdmitQ": "{name}: confirm that the signed contract and any required payment evidence were checked against the source records. Admit this person as a PTU student?", "mAdmitted": "🎓 {name} is recorded as a PTU student.", "mRejectReason": "{name}: enter the documented reason for rejection:", "mRejected": "Application rejected and the reason recorded.", "mTaskDone": "Task completed.", "mNotesSaved": "Admissions review notes saved."},
+      ru: {"mSignedIn": "Вы вошли как {name}", "mSignOutFailed": "Не удалось выйти:", "mSignedOut": "Вы вышли из системы.", "mAdmissionsOnly": "Выдача договора и итоговое решение о зачислении — только в разделе приёмной комиссии.", "mLogged": "Записано «{what}»: {name}", "mStageLocked": "Этим этапом управляет приёмная комиссия. Передайте абитуриента туда.", "mDupPhone": "Этот номер уже принадлежит: «{who}».\n\nОК — обновить эту карточку\nОтмена — создать отдельную запись", "mCallSaved": "Карточка и запись о звонке сохранены.", "mScored": "Оценка приоритета: {score}", "mKbShareFailed": "Настройки сохранены здесь, но общую базу знаний сохранить не удалось:", "settingsSaved": "Настройки и база знаний сохранены.", "mLocalSaved": "Локальные настройки сохранены. Общую базу знаний публикует только администратор PTU.", "mDemoReset": "Демо-данные сброшены.", "mHandedOver": "{name}: передано в приёмную комиссию.", "mNoEvidence": "Нельзя подтвердить: в карточке нет документа или результата. Оставьте «Ожидает», пока документа нет: приёмная комиссия может выдать договор и зачислить с письменной причиной.", "mWriteAction": "Напишите, что именно нужно сделать колл-центру.", "mRequestSent": "Запрос отправлен в колл-центр.", "mReturned": "Абитуриент возвращён в колл-центр с заданием.", "mBackWhy": "{name}: вернуть с этапа «{from}» на «{to}».\nПочему? (не менее {n} символов)", "mBackAdmin": "Изменить это решение может только администратор. Попросите администратора вернуть этап.", "mContractBlocked": "Договор заблокирован. Завершите проверку документов:", "mConfirmIntent": "Ответ студента: «Отказ». Если он передумал, измените ответ студента вверху и выдайте договор.", "mIssueContractQ": "{name}: все пункты проверены, намерение абитуриента подтверждено. Выдать договор?", "mContractIssued": "Договор выдан. Колл-центру поставлена задача.", "mFinalAlready": "Абитуриент уже зачислен. Чтобы исправить, выберите другой этап в списке «Этап».", "mAdmitBlocked": "Зачисление заблокировано. Проверьте ещё раз:", "mNeedSigned": "Сначала выдайте договор. Когда студент его подпишет, зачисляйте.", "mAdmitQ": "{name}: подтвердите, что подписанный договор и нужные документы об оплате сверены с оригиналами. Зачислить этого человека в студенты PTU?", "mAdmitted": "🎓 {name} — теперь студент PTU.", "mRejectReason": "{name}: укажите задокументированную причину отказа:", "mRejected": "Заявка отклонена, причина записана.", "mTaskDone": "Задача выполнена.", "mNotesSaved": "Заметки приёмной комиссии сохранены."},
+      uz: {"mSignedIn": "{name} sifatida kirdingiz", "mSignOutFailed": "Chiqib bo‘lmadi:", "mSignedOut": "Tizimdan chiqdingiz.", "mAdmissionsOnly": "Shartnoma berish va yakuniy qabul qarori faqat Qabul bo‘limida bajariladi.", "mLogged": "“{what}” yozildi: {name}", "mStageLocked": "Bu bosqichni Qabul bo‘limi boshqaradi. Abituriyentni o‘sha yerga o‘tkazing.", "mDupPhone": "Bu raqam allaqachon “{who}” ga tegishli.\n\nOK — o‘sha abituriyentni yangilash\nBekor qilish — alohida yozuv yaratish", "mCallSaved": "Abituriyent va qo‘ng‘iroq yozuvi saqlandi.", "mScored": "Ustuvorlik bahosi: {score}", "mKbShareFailed": "Sozlamalar shu yerda saqlandi, lekin umumiy bilimlar bazasi saqlanmadi:", "settingsSaved": "Sozlamalar va bilimlar bazasi saqlandi.", "mLocalSaved": "Mahalliy sozlamalar saqlandi. Umumiy bilimlar bazasini faqat PTU administratori e’lon qiladi.", "mDemoReset": "Demo ma’lumotlar qayta tiklandi.", "mHandedOver": "{name} Qabul bo‘limiga o‘tkazildi.", "mNoEvidence": "Tasdiqlab bo‘lmaydi: profilda hujjat yoki natija yo‘q. Hujjat kelguncha uni “Kutilmoqda” holatida qoldiring: Qabul bo‘limi yozma sabab bilan shartnoma berishi va talabalikka qabul qilishi mumkin.", "mWriteAction": "Call-markazdan aynan nima talab qilinishini yozing.", "mRequestSent": "So‘rov call-markazga yuborildi.", "mReturned": "Abituriyent topshiriq bilan call-markazga qaytarildi.", "mBackWhy": "{name}: “{from}” bosqichidan “{to}” bosqichiga qaytarish.\nNima uchun? (kamida {n} ta belgi)", "mBackAdmin": "Bu qarorni faqat administrator o‘zgartira oladi. Administratordan bosqichni qaytarishni so‘rang.", "mContractBlocked": "Shartnoma bloklangan. Hujjatlar tekshiruvini yakunlang:", "mConfirmIntent": "Talaba javobi: rad etgan. Agar fikri o‘zgargan bo‘lsa, yuqorida talaba javobini o‘zgartiring, keyin shartnoma bering.", "mIssueContractQ": "{name}: barcha bandlar qabul qilingan va abituriyent niyati tasdiqlangan. Shartnoma berilsinmi?", "mContractIssued": "Shartnoma berildi. Call-markazga vazifa biriktirildi.", "mFinalAlready": "Bu abituriyent allaqachon talaba. Tuzatish uchun bosqichlar ro‘yxatidan boshqa bosqichni tanlang.", "mAdmitBlocked": "Qabul bloklangan. Qayta tekshiring:", "mNeedSigned": "Avval shartnoma bering. Talaba uni imzolagach, qabul qiling.", "mAdmitQ": "{name}: imzolangan shartnoma va zarur to‘lov hujjatlari asl nusxalar bilan solishtirilganini tasdiqlang. Bu shaxs PTU talabasi sifatida qabul qilinsinmi?", "mAdmitted": "🎓 {name} PTU talabasi sifatida qayd etildi.", "mRejectReason": "{name}: rad etishning hujjatlashtirilgan sababini kiriting:", "mRejected": "Ariza rad etildi, sababi yozib qo‘yildi.", "mTaskDone": "Vazifa bajarildi.", "mNotesSaved": "Qabul bo‘limi qaydlari saqlandi."}
     };
     for (const lang of ['en', 'ru', 'uz']) Object.assign(I18N[lang], MESSAGE_I18N[lang]);
 
