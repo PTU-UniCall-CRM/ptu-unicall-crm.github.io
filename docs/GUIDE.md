@@ -164,6 +164,8 @@ Choose Today / 7 days / 30 days / This intake (1 Sep – 31 Aug) / Custom. Funne
 
 ### Admin panel (admin)
 
+**Edit screen (owner):** the button in the header turns the real pages into the editor. Click any word, button or box to rename, hide or move it; drag with a mouse; click a stage, source, programme, question, message or reminder time to edit that list where it is used. Pages and menus keep working, applicant data cannot change. Undo steps back, Cancel throws the work away, **Save for everyone** publishes one version. Unfinished work is kept as the draft. Changed words are in `config.texts`, hidden or moved boxes in `config.ui` as `box.<i18n key>`. Sentences with variables and applicant data cannot be renamed.
+
 Admin tabs: screen layout (a picture of UniCall: drag to move, click a name to rename, eye to hide; other languages, roles, arrows and reset are under ⋯), stages and rules (drag the stage chips, click one to edit; routing; SLA), sources and programmes, custom fields (applicant, call, chat), custom buttons (open, stage, template, https webhook, export), message templates, users (role, active, invite), connections and tools (non-secret URLs + Test buttons), history and trash. Dragging needs a mouse; on a phone use the arrows under ⋯ and the stage Order number under More.
 
 - **Versions:** every save inserts a row in `config_versions` (the audit log, append-only). History: Undo, Restore vN, Export/Import JSON. Two admins: last write wins, a changed version asks to reload. Other open tabs update live (realtime in cloud mode, 3 s poll on the local server, localStorage in Demo Mode).

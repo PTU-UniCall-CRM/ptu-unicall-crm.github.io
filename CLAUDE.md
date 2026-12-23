@@ -11,6 +11,7 @@ University admissions CRM + AI call center for PTU (Uzbekistan). Staff: `call_ce
 - `remote_ai_client.py`: client for the RTX 5070 PC; `rtx_server/`: what runs there (Whisper + Ollama, `setup_rtx.ps1`). No cloud AI anywhere: never add Gemini or another hosted model.
 - Admin Panel v2 (UC2-11 admin, UC2-13 config runtime): versioned config in `config_versions` (`getCfg()` / `saveCfg(cfg, note)`), `data-ui` overrides, custom fields/buttons, `supabase/functions/admin-invite`, `supabase/migrations/003_admin_config.sql`. `?safe=1` skips overrides.
 - Admin page: `index.html?admin=1` (`admin.html` redirects there), owner only (`is_owner()`). Draft = `app_settings` key `config_draft`, preview = `?preview=1`, publish = `saveCfg`. `005_lead_rules.sql`: routing rules run in the database for every writer, leads from the admission list (`custom_fields.admission_list_id`) are view-only for the Call Center, `import_log` reconciles each list import. Test: `npm run test:db`.
+- Edit screen (UC2-14, owner only): edits the real pages in place. While `ed` is set `getCfg()` returns the working copy. New static text needs `data-i18n` so it can be renamed; a new box that may be hidden goes in `UI_BOX`. Test: `tests/edit-screen.test.js`.
 - Separate repo `ptu-instagram-agent` (Cloudflare Worker, Gemini only there): Telegram handoff/staff modes read `cfg.integrations.tgModes/tgStaff` from `config_versions`; Meta Lead Ads webhook creates applicants (source "Instagram Ads"). Gemini stays in the Worker; UniCall itself has no hosted AI.
 - `docs/GUIDE.md`: install, use and development guide. `README.md`: short overview. `tests/`: Playwright suites. `test_recording_agent.py`: agent unit tests.
 
@@ -29,7 +30,7 @@ University admissions CRM + AI call center for PTU (Uzbekistan). Staff: `call_ce
 ```
 npm install
 npx playwright install chromium     # once
-npm test                            # syntax check + 6 browser suites (Demo Mode, 3 languages, cloud-mode simulation)
+npm test                            # syntax check + browser suites (Demo Mode, 3 languages, cloud-mode simulation)
 npm run test:agent                  # python -m unittest test_recording_agent -v
 npm run serve                       # http://localhost:8080 (or just open index.html)
 ```

@@ -64,6 +64,21 @@ const N = require('path').join(__dirname,'..','node_modules')+'/';
   await page.evaluate(() => localStorage.setItem('test_not_owner', '1'));
   await page.reload(); await page.waitForFunction(() => typeof applicants !== 'undefined' && applicants.length > 1000, null, { timeout: 8000 });
   r.otherAdmin = await adminTab();
+  // Edit screen on cloud data: draft, then one version; no applicant is written; a second admin does not get the button
+  const edit = async () => { await page.goto('file://' + require('path').join(__dirname, '..', 'index.html')); await page.waitForFunction(() => typeof applicants !== 'undefined' && applicants.length > 1000, null, { timeout: 8000 }); return page.locator('#edOpenBtn').isVisible(); };
+  const otherEdit = await edit();
+  await page.evaluate(() => localStorage.removeItem('test_not_owner'));
+  r.edit = { otherEdit, ownerEdit: await edit(), ...await page.evaluate(async () => {
+    const ops = (table, op) => __calls.filter(c => c.table === table && c.op === op).length;
+    await edStart();
+    const t0 = performance.now();
+    edChange(c => { c.texts.fieldNotes = { en: 'Notes', ru: '', uz: '' }; });
+    const ms = Math.round(performance.now() - t0);
+    await new Promise(res => setTimeout(res, 800));
+    const draft = ops('app_settings', 'upsert'), early = ops('config_versions', 'insert');
+    await ED_DO.publish();
+    return { ms, draft, early, published: ops('config_versions', 'insert'), closed: !ed, applicantWrites: ops('applicants', 'update') + ops('applicants', 'upsert') + ops('applicants', 'insert') };
+  }) };
   console.log(JSON.stringify(r, null, 1)); console.log('errors', errors);
-  process.exit(!landed || errors.length || !r.cfgVersions.insert || !r.cfgVersions.realtime || !r.owner.open || !r.owner.tab || r.owner.denied || !r.otherAdmin.denied || r.otherAdmin.open || r.otherAdmin.tab ? 1 : 0);
+  process.exit(!landed || r.edit.otherEdit || !r.edit.ownerEdit || r.edit.draft !== 1 || r.edit.early || r.edit.published !== 1 || !r.edit.closed || r.edit.applicantWrites || errors.length || !r.cfgVersions.insert || !r.cfgVersions.realtime || !r.owner.open || !r.owner.tab || r.owner.denied || !r.otherAdmin.denied || r.otherAdmin.open || r.otherAdmin.tab ? 1 : 0);
 })();
