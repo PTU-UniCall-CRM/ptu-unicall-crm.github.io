@@ -8,4 +8,5 @@ create table storage.objects (id serial primary key, bucket_id text);
 alter table storage.objects enable row level security;
 create publication supabase_realtime;
 grant usage on schema public, auth to anon, authenticated, service_role;
+alter default privileges in schema public grant execute on functions to service_role; -- Supabase does this on every project
 grant execute on function auth.uid() to anon, authenticated, service_role;
