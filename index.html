@@ -38,9 +38,10 @@
     .nav-group { display: none; }
     .admin-page #workspaceNavigation, .admin-page #kpiStrip, .admin-denied main { display: none; }
     [data-ui-hidden] { display: none !important; }
-    [data-ui-col]:not(.hidden) { display: flex; flex-direction: column; }
+    [data-ui-col]:not(.hidden, [data-ui-hidden]) { display: flex; flex-direction: column; }
     @media (min-width: 1024px) {
-      [data-ui-flow]:not(.hidden) { display: flex !important; flex-flow: row wrap !important; }
+      [data-ui-flow]:not(.hidden, [data-ui-hidden]) { display: flex !important; flex-flow: row wrap !important; }
+      [data-ui-flow] > [data-ui] { flex: 1 1 auto; min-width: min(100%, 98px); }
       [data-ui-flow] > :not([data-ui]) { flex: 0 0 100%; }
       [data-ui-flow=block] { gap: 1rem !important; }
       [data-ui-flow=block] > * { margin-top: 0 !important; }
@@ -1581,7 +1582,7 @@ function t(key, vars) {
       updateStaffSessionUI();
       refreshAllViews();
       if (srv.on) { await startLocalServer(); await loadSharedCfg(); openAdminPage(); refreshAllViews(); }
-      else if (ADMIN_PAGE || PREVIEW) { await loadSharedCfg(); openAdminPage(); refreshAllViews(); }
+      else { await loadSharedCfg(); openAdminPage(); refreshAllViews(); }
     }
 
     // =========================================================================
@@ -8018,8 +8019,8 @@ ${q}`;
         const q = `[data-ui="${k}"]`, g = 'var(--ui-gap,0px)';
         if (k.startsWith('col.')) { if (u.w) wide.push(`[data-ed-col="${k.slice(4)}"]{width:${u.w}px!important;min-width:${u.w}px;white-space:normal!important}`); continue; }
         if (u.w) wide.push(`${q}{width:calc((100% + ${g})*${u.w / 100} - ${g} - .1px)!important;min-width:min(100%,98px)!important;max-width:none!important;flex:none!important}${q}:is(section,aside,:has(h2,h3)){min-width:min(100%,272px)!important}`); // a panel stays usable on a small laptop: it goes to the next line instead
-        if (u.h) wide.push(`${q}:not(button){height:${u.h}px!important;max-height:none!important;overflow:auto!important}button${q}{min-height:${u.h}px!important}${q}>.shadow-sm:only-child{min-height:100%}${q}>textarea{height:calc(100% - 1.75rem)}`);
-        if (u.fs) wide.push(`button${q},button${q} *{font-size:${u.fs * 0.12}px!important}${q}:not(button)>*{zoom:${u.fs / 100}}`);
+        if (u.h) wide.push(`${q}:not(button){height:${u.h}px!important;max-height:none!important;overflow:auto!important}${q}:is(section,aside,:has(h2,h3)){min-height:220px}button${q}{min-height:${Math.min(u.h, 120)}px!important}${q}>.shadow-sm:only-child{min-height:100%}${q}>textarea{height:calc(100% - 1.75rem)}`);
+        if (u.fs) wide.push(`button${q},button${q} *{font-size:${u.fs * 0.12}px!important}${q}:not(button)>*{zoom:${u.fs / 100}}${q} canvas{max-width:100%!important}`);
         if (u.tint) { const [bg, line, ink] = UI_TINT[u.tint]; all.push(`${q},${q}>.shadow-sm:only-child{background-color:${bg}!important;border-color:${line}!important}button${q}{color:${ink}!important}`); }
       }
       return all.join('') + (wide.length ? `@media (min-width:1024px){${wide.join('')}}` : '');
@@ -8175,8 +8176,9 @@ ${q}`;
       parentTitle: 'section', docChecklist: 'section', activityTimeline: 'section', funnelTitle2: 'section', leaderboardTitle: 'section', qaDashboard: 'section', srcTitle: '#anSources', trustTitle: '#anTrust',
       ...Object.fromEntries(['anLeads', 'anCalls', 'anConnect', 'anAvgQa', 'anSla', 'anEnrolled'].map(k => [k, '#anKpis > div'])) };
     // can be renamed, moved and resized, but not removed: the page does not work without them
-    const UI_LOCK = ['fieldName', 'fieldPhone', 'fieldStage', 'screenPopTitle', 'admQueueSub', 'deskTitle', 'docsTitle', 'nextStep', 'saveCallBtn', 'newInquiryBtn'];
-    const UI_KEEP = ['navSignOut', 'close', 'cancel', 'edOpen'];
+    const UI_LOCK = ['fieldName', 'fieldPhone', 'fieldStage', 'screenPopTitle', 'admQueueSub', 'deskTitle', 'docsTitle', 'nextStep', 'saveCallBtn', 'newInquiryBtn',
+      'popToAdmissions', 'docUploaded', 'docBtnVerified', 'docBtnProblem', 'docBtnNa', 'admReplyLbl', 'admContractLbl', 'admSaveNotes', 'admSendRequest', 'admReturn', 'admIssue', 'admAdmit', 'admRejectBtn', 'cfSave'];
+    const UI_KEEP = ['navSignOut', 'close', 'cancel', 'cancelBtn', 'edOpen'];
     const uiBoxesOn = () => !UI_SAFE && (!!ed || Object.keys(cfgUi).some(k => k.startsWith('box.')));
     function uiStamp() {
       if (!uiBoxesOn()) return;
@@ -8215,7 +8217,7 @@ ${q}`;
     }
     // how the page itself lays out this parent, remembered before any change of ours
     function uiBase(p) {
-      if (!p.dataset.uiBase) { const c = getComputedStyle(p); if (c.display === 'none') return ''; p.dataset.uiBase = c.display === 'flex' && c.flexDirection.startsWith('column') ? 'column' : c.display; p.dataset.uiGap = c.display === 'block' ? '16px' : (parseFloat(c.columnGap) || 0) + 'px'; }
+      if (!p.dataset.uiBase) { const off = p.classList.contains('hidden'); p.classList.remove('hidden'); const c = getComputedStyle(p); p.dataset.uiBase = c.display === 'flex' && c.flexDirection.startsWith('column') ? 'column' : c.display; p.dataset.uiGap = c.display === 'block' ? '16px' : (parseFloat(c.columnGap) || 0) + 'px'; if (off) p.classList.add('hidden'); if (p.dataset.uiBase === 'none') { delete p.dataset.uiBase; return ''; } }
       return p.dataset.uiBase;
     }
     function uiCols() {
@@ -8241,6 +8243,16 @@ ${q}`;
       return Object.keys({ ...a, ...b }).filter(k => JSON.stringify(a[k]) !== JSON.stringify(b[k]))
         .map(k => ({ path: k, op: 'edit', before: a[k] ?? null, after: b[k] ?? null }));
     }
+    // what changed between base and mine, put on top of live: someone else's newer settings stay
+    function cfgMerge(live, base, mine) {
+      const next = { ...live }, map = x => x && typeof x === 'object' && !Array.isArray(x);
+      for (const { path: k } of cfgDiff(base, mine)) {
+        if (![live[k], base[k], mine[k]].every(map)) { next[k] = mine[k]; continue; }
+        next[k] = { ...live[k] };
+        for (const { path: i } of cfgDiff(base[k], mine[k])) if (i in mine[k]) next[k][i] = mine[k][i]; else delete next[k][i];
+      }
+      return next;
+    }
     async function cfgInsert(doc, changes, note, headId) {
       const row = { doc, changes, note, author_name: currentStaffProfile?.full_name || currentStaffProfile?.email || '' };
       if (supabaseClient) {
@@ -8261,9 +8273,14 @@ ${q}`;
       else if (srv.on) v = (await srvFetch('/api/settings')).find(r => r.id === 'config_draft')?.value;
       else v = localStorage.getItem(CFG_DRAFT_KEY);
       cfgDraft = (typeof v === 'string' ? JSON.parse(v || 'null') : v) || null;
+      cfgDraftRebase();
     }
-    async function cfgDraftSave(doc) {
-      const value = doc ? JSON.stringify(cleanCfg(doc)) : '';
+    function cfgDraftRebase() { // a draft older than the live settings: only its own changes are kept
+      const head = cfgHist.list[0], from = cfgDraft?.base_version, old = from && head && String(head.id) !== String(from) && cfgHist.list.find(v => String(v.id) === String(from));
+      if (old) cfgDraft = { ...cfgMerge(cleanCfg(head.doc), cleanCfg(old.doc), cleanCfg(cfgDraft)), base_version: head.id };
+    }
+    async function cfgDraftSave(doc, head = cfgHist.list[0]?.id) {
+      const value = doc ? JSON.stringify({ ...cleanCfg(doc), base_version: head || null }) : '';
       if (supabaseClient) { const { error } = await supabaseClient.from('app_settings').upsert({ key: 'config_draft', value }, { onConflict: 'key' }); if (error) throw error; }
       else if (srv.on) await srvFetch('/api/settings/config_draft', { method: 'PUT', body: JSON.stringify({ value }) });
       else localStorage.setItem(CFG_DRAFT_KEY, value);
@@ -8289,7 +8306,7 @@ ${q}`;
       if (ADMIN_PAGE || PREVIEW) try { await cfgDraftLoad(); } catch (e) { console.warn('Draft unavailable', e.message); }
       try {
         let value = null;
-        try { cfgHist.list = await cfgFetchVersions(); } catch (e) { cfgHist.list = []; } // no migration 003 yet: fall back below
+        try { cfgHist.list = await cfgFetchVersions(); cfgDraftRebase(); } catch (e) { if (supabaseClient && !['42P01', 'PGRST205'].includes(e.code)) throw e; cfgHist.list = []; } // no migration 003 yet: fall back below. A lost connection keeps the last known settings
         if (cfgHist.list.length) value = cfgHist.list[0].doc;
         else if (supabaseClient) {
           const { data } = await supabaseClient.from('app_settings').select('value').eq('key', 'config').maybeSingle();
@@ -8312,8 +8329,9 @@ ${q}`;
       let ok = false;
       try {
         const seen = cfgHist.list[0]?.id;
-        cfgHist.list = await cfgFetchVersions();
-        if (cfgHist.list[0]?.id !== seen) throw new Error(t('admStale'));
+        const list = await cfgFetchVersions();
+        if (list[0]?.id !== seen) throw new Error(t('admStale')); // stays refused until the newer settings are loaded
+        cfgHist.list = list;
         await cfgInsert(value, cfgDiff(prev, value), note, seen);
         localStorage.setItem('unicall_config', JSON.stringify(value));
         if (cfgDraft) await cfgDraftSave(null); // published, or replaced by a restore
@@ -9036,9 +9054,9 @@ ${q}`;
     // working copy, so every change is drawn by the normal code. Nothing reaches staff before "Save for everyone" (one config version).
     // =========================================================================
     const ED_I18N = {
-      en: { edRemoved: 'Removed. To bring it back, press “Removed items” below.', edRemove: 'Remove', edTextLess: 'Smaller text', edTextMore: 'Bigger text', edReset: 'Original look', edLook: 'New look: {name}', edSizes: 'New widths', edWidth: 'Drag to change the width', edHeight: 'Drag to change the height', edBoth: 'Drag to change the size', edDragMe: 'Drag to move', edNoColour: 'No colour', edRename: 'Rename', edTryBox: 'Drag the blue dots to make this box bigger or smaller. Drag “Move” to put it in another place. Try it now.', edPhone: 'You can change box sizes on a computer. Phones always show boxes at a size that fits.', edOpen: 'Edit screen', edBar: 'You are editing UniCall', edBarHint: 'Press any box, word or button to change it.', edBarNext: 'Press “Save for everyone” when you are ready.', edStartTitle: 'Change UniCall by pressing on it', edS1: 'Press a box. Drag its blue dots to resize it, drag “Move” to move it, or press “Remove”.', edS2: 'Press a word to give it a new name, then press “Done”.', edS3: 'Press “Save for everyone”. Until then, staff see no change.', edBegin: 'Start', edTry: 'Press “{name}” to try', edNewName: 'New name', edMove: 'Move', edSaved: 'Saved. This is what all staff see now.', edCount: 'Changes: {n}', edHidden: 'Removed items', edUndo: 'Undo', edCancel: 'Cancel', edSave: 'Save for everyone', edSaveTitle: 'Save these changes for all staff?', edBack: 'Keep editing', edCancelQ: 'Throw away your unsaved changes?', edResumed: 'Your unsaved changes are still here.', edBusy: 'Finish the call or the review first, then edit the screen.', edName: 'Name', edOtherLangs: 'Other languages', edHide: 'Remove “{name}”', edShow: 'Bring back', edMoveBack: 'Move back', edMoveNext: 'Move forward', edUp: 'Move up', edDown: 'Move down', edGo: 'Open it', edList: 'Edit this list', edStages: 'Stages', edStage: 'Stage', edColour: 'Colour', edSub: 'Choices inside this stage', edSources: 'Lead sources', edProgrammes: 'Programmes', edProgNote: 'Applicants already saved keep the old programme name.', edQuestion: 'Question', edAddQuestion: 'Add a question', edNewQuestion: 'New question', edKind: 'Answer type', edChoices: 'Choices', edNewChoice: 'New choice', edRequired: 'Must be answered', edButton: 'Button', edAddButton: 'Add a button', edNewButton: 'New button', edDoes: 'What it does', edTpl: 'Message text', edTplNote: 'Words in {{ }} are filled in by UniCall. Keep them as they are.', edSla: 'Reminder times (hours)', edWords: 'Words in this list', edAdd: 'Add', edDel: 'Delete', edDone: 'Done', edNoHidden: 'Nothing is removed.', edNoChanges: 'No changes yet.', edOrder: 'New order of items', edWasHidden: 'Removed: {name}', edWasShown: 'Brought back: {name}', edData: 'This is applicant data. It is changed in normal use, not here.', edEmptyName: 'A name cannot be empty. Use Delete to remove it.' },
-      ru: { edRemoved: 'Убрано. Чтобы вернуть, нажмите «Убранное» внизу.', edRemove: 'Убрать', edTextLess: 'Текст мельче', edTextMore: 'Текст крупнее', edReset: 'Как было', edLook: 'Новый вид: {name}', edSizes: 'Новая ширина', edWidth: 'Потяните, чтобы изменить ширину', edHeight: 'Потяните, чтобы изменить высоту', edBoth: 'Потяните, чтобы изменить размер', edDragMe: 'Потяните, чтобы переместить', edNoColour: 'Без цвета', edRename: 'Переименовать', edTryBox: 'Потяните синие точки, чтобы увеличить или уменьшить блок. Потяните «Переместить», чтобы поставить его в другое место. Попробуйте.', edPhone: 'Размер блоков меняется на компьютере. На телефоне блоки всегда подходят по размеру экрана.', edOpen: 'Изменить экран', edBar: 'Вы редактируете UniCall', edBarHint: 'Нажмите на любой блок, слово или кнопку, чтобы изменить.', edBarNext: 'Когда всё готово, нажмите «Сохранить для всех».', edStartTitle: 'Меняйте UniCall прямо на экране', edS1: 'Нажмите на блок. Тяните синие точки, чтобы изменить размер, тяните «Переместить» или нажмите «Убрать».', edS2: 'Нажмите на слово, напишите новое название и нажмите «Готово».', edS3: 'Нажмите «Сохранить для всех». До этого сотрудники ничего не увидят.', edBegin: 'Начать', edTry: 'Нажмите «{name}», чтобы попробовать', edNewName: 'Новое название', edMove: 'Переместить', edSaved: 'Сохранено. Теперь так видят все сотрудники.', edCount: 'Изменений: {n}', edHidden: 'Убранное', edUndo: 'Отменить шаг', edCancel: 'Выйти без сохранения', edSave: 'Сохранить для всех', edSaveTitle: 'Сохранить эти изменения для всех сотрудников?', edBack: 'Продолжить', edCancelQ: 'Удалить несохранённые изменения?', edResumed: 'Ваши несохранённые изменения на месте.', edBusy: 'Сначала завершите звонок или проверку, затем меняйте экран.', edName: 'Название', edOtherLangs: 'Другие языки', edHide: 'Убрать «{name}»', edShow: 'Вернуть', edMoveBack: 'Переместить назад', edMoveNext: 'Переместить вперёд', edUp: 'Переместить вверх', edDown: 'Переместить вниз', edGo: 'Открыть', edList: 'Изменить этот список', edStages: 'Этапы', edStage: 'Этап', edColour: 'Цвет', edSub: 'Варианты внутри этапа', edSources: 'Источники заявок', edProgrammes: 'Программы', edProgNote: 'У уже сохранённых абитуриентов останется прежнее название программы.', edQuestion: 'Вопрос', edAddQuestion: 'Добавить вопрос', edNewQuestion: 'Новый вопрос', edKind: 'Тип ответа', edChoices: 'Варианты ответа', edNewChoice: 'Новый вариант', edRequired: 'Ответ обязателен', edButton: 'Кнопка', edAddButton: 'Добавить кнопку', edNewButton: 'Новая кнопка', edDoes: 'Что делает', edTpl: 'Текст сообщения', edTplNote: 'Слова в {{ }} UniCall заполняет сам. Не меняйте их.', edSla: 'Время напоминаний (часы)', edWords: 'Слова в этом списке', edAdd: 'Добавить', edDel: 'Удалить', edDone: 'Готово', edNoHidden: 'Ничего не убрано.', edNoChanges: 'Изменений пока нет.', edOrder: 'Новый порядок элементов', edWasHidden: 'Убрано: {name}', edWasShown: 'Возвращено: {name}', edData: 'Это данные абитуриента. Они меняются в обычной работе, а не здесь.', edEmptyName: 'Название не может быть пустым. Чтобы убрать, нажмите «Удалить».' },
-      uz: { edRemoved: 'Olib tashlandi. Qaytarish uchun pastdagi “Olib tashlanganlar”ni bosing.', edRemove: 'Olib tashlash', edTextLess: 'Matnni kichraytirish', edTextMore: 'Matnni kattalashtirish', edReset: 'Avvalgi ko‘rinish', edLook: 'Yangi ko‘rinish: {name}', edSizes: 'Yangi kenglik', edWidth: 'Kenglikni o‘zgartirish uchun torting', edHeight: 'Balandlikni o‘zgartirish uchun torting', edBoth: 'O‘lchamni o‘zgartirish uchun torting', edDragMe: 'Surish uchun torting', edNoColour: 'Rangsiz', edRename: 'Nomini o‘zgartirish', edTryBox: 'Blokni kattalashtirish yoki kichraytirish uchun ko‘k nuqtalarni torting. Boshqa joyga qo‘yish uchun “Surish”ni torting. Hozir sinab ko‘ring.', edPhone: 'Bloklar o‘lchami kompyuterda o‘zgartiriladi. Telefonda bloklar doim ekranga mos bo‘ladi.', edOpen: 'Ekranni o‘zgartirish', edBar: 'Siz UniCall’ni o‘zgartiryapsiz', edBarHint: 'O‘zgartirish uchun istalgan blok, so‘z yoki tugmani bosing.', edBarNext: 'Tayyor bo‘lsa, “Hamma uchun saqlash”ni bosing.', edStartTitle: 'UniCall’ni ekranning o‘zida o‘zgartiring', edS1: 'Blokni bosing. O‘lchamini o‘zgartirish uchun ko‘k nuqtalarni, ko‘chirish uchun “Surish”ni torting yoki “Olib tashlash”ni bosing.', edS2: 'So‘zni bosing, yangi nom yozing va “Tayyor”ni bosing.', edS3: '“Hamma uchun saqlash”ni bosing. Ungacha xodimlar o‘zgarishni ko‘rmaydi.', edBegin: 'Boshlash', edTry: 'Sinab ko‘rish uchun “{name}”ni bosing', edNewName: 'Yangi nom', edMove: 'Surish', edSaved: 'Saqlandi. Endi barcha xodimlar shuni ko‘radi.', edCount: 'O‘zgarishlar: {n}', edHidden: 'Olib tashlanganlar', edUndo: 'Orqaga qaytarish', edCancel: 'Bekor qilish', edSave: 'Hamma uchun saqlash', edSaveTitle: 'Bu o‘zgarishlar barcha xodimlar uchun saqlansinmi?', edBack: 'Davom etish', edCancelQ: 'Saqlanmagan o‘zgarishlar o‘chirilsinmi?', edResumed: 'Saqlanmagan o‘zgarishlaringiz joyida.', edBusy: 'Avval qo‘ng‘iroq yoki tekshiruvni tugating, keyin ekranni o‘zgartiring.', edName: 'Nomi', edOtherLangs: 'Boshqa tillar', edHide: '“{name}”ni olib tashlash', edShow: 'Qaytarish', edMoveBack: 'Orqaga surish', edMoveNext: 'Oldinga surish', edUp: 'Yuqoriga surish', edDown: 'Pastga surish', edGo: 'Ochish', edList: 'Bu ro‘yxatni o‘zgartirish', edStages: 'Bosqichlar', edStage: 'Bosqich', edColour: 'Rangi', edSub: 'Shu bosqich ichidagi variantlar', edSources: 'Ariza manbalari', edProgrammes: 'Dasturlar', edProgNote: 'Avval saqlangan abituriyentlarda dasturning eski nomi qoladi.', edQuestion: 'Savol', edAddQuestion: 'Savol qo‘shish', edNewQuestion: 'Yangi savol', edKind: 'Javob turi', edChoices: 'Variantlar', edNewChoice: 'Yangi variant', edRequired: 'Javob berish shart', edButton: 'Tugma', edAddButton: 'Tugma qo‘shish', edNewButton: 'Yangi tugma', edDoes: 'Nima qiladi', edTpl: 'Xabar matni', edTplNote: '{{ }} ichidagi so‘zlarni UniCall o‘zi to‘ldiradi. Ularni o‘zgartirmang.', edSla: 'Eslatma vaqtlari (soat)', edWords: 'Bu ro‘yxatdagi so‘zlar', edAdd: 'Qo‘shish', edDel: 'O‘chirish', edDone: 'Tayyor', edNoHidden: 'Hech narsa olib tashlanmagan.', edNoChanges: 'Hali o‘zgarish yo‘q.', edOrder: 'Elementlarning yangi tartibi', edWasHidden: 'Olib tashlandi: {name}', edWasShown: 'Qaytarildi: {name}', edData: 'Bu abituriyent ma’lumoti. U bu yerda emas, oddiy ishda o‘zgartiriladi.', edEmptyName: 'Nom bo‘sh bo‘lishi mumkin emas. Olib tashlash uchun “O‘chirish”ni bosing.' }
+      en: { edNoDraft: 'Could not load your unfinished changes. Check the internet and press “Edit screen” again.', edRemoved: 'Removed. To bring it back, press “Removed items” below.', edRemove: 'Remove', edTextLess: 'Smaller text', edTextMore: 'Bigger text', edReset: 'Original look', edLook: 'New look: {name}', edSizes: 'New widths', edWidth: 'Drag to change the width', edHeight: 'Drag to change the height', edBoth: 'Drag to change the size', edDragMe: 'Drag to move', edNoColour: 'No colour', edRename: 'Rename', edTryBox: 'Drag the blue dots to make this box bigger or smaller. Drag “Move” to put it in another place. Try it now.', edPhone: 'You can change box sizes on a computer. Phones always show boxes at a size that fits.', edOpen: 'Edit screen', edBar: 'You are editing UniCall', edBarHint: 'Press any box, word or button to change it.', edBarNext: 'Press “Save for everyone” when you are ready.', edStartTitle: 'Change UniCall by pressing on it', edS1: 'Press a box. Drag its blue dots to resize it, drag “Move” to move it, or press “Remove”.', edS2: 'Press a word to give it a new name, then press “Done”.', edS3: 'Press “Save for everyone”. Until then, staff see no change.', edBegin: 'Start', edTry: 'Press “{name}” to try', edNewName: 'New name', edMove: 'Move', edSaved: 'Saved. This is what all staff see now.', edCount: 'Changes: {n}', edHidden: 'Removed items', edUndo: 'Undo', edCancel: 'Cancel', edSave: 'Save for everyone', edSaveTitle: 'Save these changes for all staff?', edBack: 'Keep editing', edCancelQ: 'Throw away your unsaved changes?', edResumed: 'Your unsaved changes are still here.', edBusy: 'Finish the call or the review first, then edit the screen.', edName: 'Name', edOtherLangs: 'Other languages', edHide: 'Remove “{name}”', edShow: 'Bring back', edMoveBack: 'Move back', edMoveNext: 'Move forward', edUp: 'Move up', edDown: 'Move down', edGo: 'Open it', edList: 'Edit this list', edStages: 'Stages', edStage: 'Stage', edColour: 'Colour', edSub: 'Choices inside this stage', edSources: 'Lead sources', edProgrammes: 'Programmes', edProgNote: 'Applicants already saved keep the old programme name.', edQuestion: 'Question', edAddQuestion: 'Add a question', edNewQuestion: 'New question', edKind: 'Answer type', edChoices: 'Choices', edNewChoice: 'New choice', edRequired: 'Must be answered', edButton: 'Button', edAddButton: 'Add a button', edNewButton: 'New button', edDoes: 'What it does', edTpl: 'Message text', edTplNote: 'Words in {{ }} are filled in by UniCall. Keep them as they are.', edSla: 'Reminder times (hours)', edWords: 'Words in this list', edAdd: 'Add', edDel: 'Delete', edDone: 'Done', edNoHidden: 'Nothing is removed.', edNoChanges: 'No changes yet.', edOrder: 'New order of items', edWasHidden: 'Removed: {name}', edWasShown: 'Brought back: {name}', edData: 'This is applicant data. It is changed in normal use, not here.', edEmptyName: 'A name cannot be empty. Use Delete to remove it.' },
+      ru: { edNoDraft: 'Не удалось загрузить незаконченные изменения. Проверьте интернет и снова нажмите «Изменить экран».', edRemoved: 'Убрано. Чтобы вернуть, нажмите «Убранное» внизу.', edRemove: 'Убрать', edTextLess: 'Текст мельче', edTextMore: 'Текст крупнее', edReset: 'Как было', edLook: 'Новый вид: {name}', edSizes: 'Новая ширина', edWidth: 'Потяните, чтобы изменить ширину', edHeight: 'Потяните, чтобы изменить высоту', edBoth: 'Потяните, чтобы изменить размер', edDragMe: 'Потяните, чтобы переместить', edNoColour: 'Без цвета', edRename: 'Переименовать', edTryBox: 'Потяните синие точки, чтобы увеличить или уменьшить блок. Потяните «Переместить», чтобы поставить его в другое место. Попробуйте.', edPhone: 'Размер блоков меняется на компьютере. На телефоне блоки всегда подходят по размеру экрана.', edOpen: 'Изменить экран', edBar: 'Вы редактируете UniCall', edBarHint: 'Нажмите на любой блок, слово или кнопку, чтобы изменить.', edBarNext: 'Когда всё готово, нажмите «Сохранить для всех».', edStartTitle: 'Меняйте UniCall прямо на экране', edS1: 'Нажмите на блок. Тяните синие точки, чтобы изменить размер, тяните «Переместить» или нажмите «Убрать».', edS2: 'Нажмите на слово, напишите новое название и нажмите «Готово».', edS3: 'Нажмите «Сохранить для всех». До этого сотрудники ничего не увидят.', edBegin: 'Начать', edTry: 'Нажмите «{name}», чтобы попробовать', edNewName: 'Новое название', edMove: 'Переместить', edSaved: 'Сохранено. Теперь так видят все сотрудники.', edCount: 'Изменений: {n}', edHidden: 'Убранное', edUndo: 'Отменить шаг', edCancel: 'Выйти без сохранения', edSave: 'Сохранить для всех', edSaveTitle: 'Сохранить эти изменения для всех сотрудников?', edBack: 'Продолжить', edCancelQ: 'Удалить несохранённые изменения?', edResumed: 'Ваши несохранённые изменения на месте.', edBusy: 'Сначала завершите звонок или проверку, затем меняйте экран.', edName: 'Название', edOtherLangs: 'Другие языки', edHide: 'Убрать «{name}»', edShow: 'Вернуть', edMoveBack: 'Переместить назад', edMoveNext: 'Переместить вперёд', edUp: 'Переместить вверх', edDown: 'Переместить вниз', edGo: 'Открыть', edList: 'Изменить этот список', edStages: 'Этапы', edStage: 'Этап', edColour: 'Цвет', edSub: 'Варианты внутри этапа', edSources: 'Источники заявок', edProgrammes: 'Программы', edProgNote: 'У уже сохранённых абитуриентов останется прежнее название программы.', edQuestion: 'Вопрос', edAddQuestion: 'Добавить вопрос', edNewQuestion: 'Новый вопрос', edKind: 'Тип ответа', edChoices: 'Варианты ответа', edNewChoice: 'Новый вариант', edRequired: 'Ответ обязателен', edButton: 'Кнопка', edAddButton: 'Добавить кнопку', edNewButton: 'Новая кнопка', edDoes: 'Что делает', edTpl: 'Текст сообщения', edTplNote: 'Слова в {{ }} UniCall заполняет сам. Не меняйте их.', edSla: 'Время напоминаний (часы)', edWords: 'Слова в этом списке', edAdd: 'Добавить', edDel: 'Удалить', edDone: 'Готово', edNoHidden: 'Ничего не убрано.', edNoChanges: 'Изменений пока нет.', edOrder: 'Новый порядок элементов', edWasHidden: 'Убрано: {name}', edWasShown: 'Возвращено: {name}', edData: 'Это данные абитуриента. Они меняются в обычной работе, а не здесь.', edEmptyName: 'Название не может быть пустым. Чтобы убрать, нажмите «Удалить».' },
+      uz: { edNoDraft: 'Tugallanmagan o‘zgarishlar yuklanmadi. Internetni tekshirib, tugmani yana bosing.', edRemoved: 'Olib tashlandi. Qaytarish uchun pastdagi “Olib tashlanganlar”ni bosing.', edRemove: 'Olib tashlash', edTextLess: 'Matnni kichraytirish', edTextMore: 'Matnni kattalashtirish', edReset: 'Avvalgi ko‘rinish', edLook: 'Yangi ko‘rinish: {name}', edSizes: 'Yangi kenglik', edWidth: 'Kenglikni o‘zgartirish uchun torting', edHeight: 'Balandlikni o‘zgartirish uchun torting', edBoth: 'O‘lchamni o‘zgartirish uchun torting', edDragMe: 'Surish uchun torting', edNoColour: 'Rangsiz', edRename: 'Nomini o‘zgartirish', edTryBox: 'Blokni kattalashtirish yoki kichraytirish uchun ko‘k nuqtalarni torting. Boshqa joyga qo‘yish uchun “Surish”ni torting. Hozir sinab ko‘ring.', edPhone: 'Bloklar o‘lchami kompyuterda o‘zgartiriladi. Telefonda bloklar doim ekranga mos bo‘ladi.', edOpen: 'Ekranni o‘zgartirish', edBar: 'Siz UniCall’ni o‘zgartiryapsiz', edBarHint: 'O‘zgartirish uchun istalgan blok, so‘z yoki tugmani bosing.', edBarNext: 'Tayyor bo‘lsa, “Hamma uchun saqlash”ni bosing.', edStartTitle: 'UniCall’ni ekranning o‘zida o‘zgartiring', edS1: 'Blokni bosing. O‘lchamini o‘zgartirish uchun ko‘k nuqtalarni, ko‘chirish uchun “Surish”ni torting yoki “Olib tashlash”ni bosing.', edS2: 'So‘zni bosing, yangi nom yozing va “Tayyor”ni bosing.', edS3: '“Hamma uchun saqlash”ni bosing. Ungacha xodimlar o‘zgarishni ko‘rmaydi.', edBegin: 'Boshlash', edTry: 'Sinab ko‘rish uchun “{name}”ni bosing', edNewName: 'Yangi nom', edMove: 'Surish', edSaved: 'Saqlandi. Endi barcha xodimlar shuni ko‘radi.', edCount: 'O‘zgarishlar: {n}', edHidden: 'Olib tashlanganlar', edUndo: 'Orqaga qaytarish', edCancel: 'Bekor qilish', edSave: 'Hamma uchun saqlash', edSaveTitle: 'Bu o‘zgarishlar barcha xodimlar uchun saqlansinmi?', edBack: 'Davom etish', edCancelQ: 'Saqlanmagan o‘zgarishlar o‘chirilsinmi?', edResumed: 'Saqlanmagan o‘zgarishlaringiz joyida.', edBusy: 'Avval qo‘ng‘iroq yoki tekshiruvni tugating, keyin ekranni o‘zgartiring.', edName: 'Nomi', edOtherLangs: 'Boshqa tillar', edHide: '“{name}”ni olib tashlash', edShow: 'Qaytarish', edMoveBack: 'Orqaga surish', edMoveNext: 'Oldinga surish', edUp: 'Yuqoriga surish', edDown: 'Pastga surish', edGo: 'Ochish', edList: 'Bu ro‘yxatni o‘zgartirish', edStages: 'Bosqichlar', edStage: 'Bosqich', edColour: 'Rangi', edSub: 'Shu bosqich ichidagi variantlar', edSources: 'Ariza manbalari', edProgrammes: 'Dasturlar', edProgNote: 'Avval saqlangan abituriyentlarda dasturning eski nomi qoladi.', edQuestion: 'Savol', edAddQuestion: 'Savol qo‘shish', edNewQuestion: 'Yangi savol', edKind: 'Javob turi', edChoices: 'Variantlar', edNewChoice: 'Yangi variant', edRequired: 'Javob berish shart', edButton: 'Tugma', edAddButton: 'Tugma qo‘shish', edNewButton: 'Yangi tugma', edDoes: 'Nima qiladi', edTpl: 'Xabar matni', edTplNote: '{{ }} ichidagi so‘zlarni UniCall o‘zi to‘ldiradi. Ularni o‘zgartirmang.', edSla: 'Eslatma vaqtlari (soat)', edWords: 'Bu ro‘yxatdagi so‘zlar', edAdd: 'Qo‘shish', edDel: 'O‘chirish', edDone: 'Tayyor', edNoHidden: 'Hech narsa olib tashlanmagan.', edNoChanges: 'Hali o‘zgarish yo‘q.', edOrder: 'Elementlarning yangi tartibi', edWasHidden: 'Olib tashlandi: {name}', edWasShown: 'Qaytarildi: {name}', edData: 'Bu abituriyent ma’lumoti. U bu yerda emas, oddiy ishda o‘zgartiriladi.', edEmptyName: 'Nom bo‘sh bo‘lishi mumkin emas. Olib tashlash uchun “O‘chirish”ni bosing.' }
     };
     for (const l of LANGS3) Object.assign(I18N[l], ED_I18N[l]);
 
@@ -9055,9 +9073,9 @@ ${q}`;
     async function edStart() {
       if (ed || !edCan()) return;
       if (uc2.dialer.running || review.dirty) return showToast(t('edBusy'), 'error');
-      try { await cfgDraftLoad(); } catch (e) { cfgDraft = null; console.warn('Draft unavailable', e.message); }
+      try { await cfgDraftLoad(); } catch (e) { return showToast(t('edNoDraft'), 'error'); } // starting without it would overwrite the unfinished work
       const base = getCfg();
-      ed = { base, cfg: cfgDraft ? cleanCfg(cfgDraft) : cleanCfg(base), undo: [], pop: null, drag: null };
+      ed = { base, head: cfgHist.list[0]?.id, cfg: cfgDraft ? cleanCfg(cfgDraft) : cleanCfg(base), undo: [], pop: null, drag: null };
       document.body.classList.add('ed-on');
       document.body.insertAdjacentHTML('beforeend', '<div id="edBar" data-ed-ui role="region"></div><div id="edPop" data-ed-ui role="dialog" class="hidden"></div><div id="edFrame" data-ed-ui class="hidden"></div>');
       edApply();
@@ -9093,7 +9111,7 @@ ${q}`;
     function edSaveDraft() {
       clearTimeout(ed.timer);
       const me = ed;
-      ed.timer = setTimeout(() => { me.saving = cfgDraftSave(me.cfg).catch(e => showToast(`${t('saveFailed')} ${e.message || e}`, 'error')); }, 600);
+      ed.timer = setTimeout(() => { me.saving = cfgDraftSave(me.cfg, me.head).catch(e => showToast(`${t('saveFailed')} ${e.message || e}`, 'error')); }, 600);
     }
     // names in lists: a blank name would silently drop the item in cleanCfg()
     const edCount = c => c.sources.length + c.programmes.length + c.buttons.length + FIELD_ENTITIES.reduce((n, e) => n + c.fields[e].length + c.fields[e].reduce((m, f) => m + f.options.length, 0), 0)
@@ -9220,14 +9238,16 @@ ${q}`;
       if (!el) return;
       sel.el = el;
       const c = edCaps(sel.key, el), u = ed.cfg.ui[sel.key] || {}, left = c.w && !sel.key.startsWith('col.') && uiBase(el.parentElement) !== 'flex' && edMates(el).l, name = sel.key.startsWith('box.') || UI_STATIC().some(x => x[0] === sel.key && x[3]);
-      const sig = [sel.key, currentLang, !!c.w, !!c.h, !!left, u.fs, u.w, u.h, u.tint, edWide()].join();
-      if (f.dataset.sig !== sig && !ed.rz) { // rebuilt only when something on it changes, never while a handle is held
+      const sig = [sel.key, currentLang, !!c.w, !!c.h, !!left, u.fs, u.w, u.h, u.tint, edWide(), edGroup(sel.key).seen.length > 1].join();
+      if (f.dataset.sig !== sig && !ed.rz && !ed.drag?.on) { // rebuilt only when something on it changes, never while a handle is held
         f.dataset.sig = sig;
         const b = (act, label, title) => `<button type="button" data-ed-do="${act}" ${title ? `title="${escapeHtml(t(title))}" aria-label="${escapeHtml(t(title))}"` : ''}>${escapeHtml(label)}</button>`;
         const k = (h, title) => `<button type="button" class="ed-knob" data-ed-h="${h}" title="${escapeHtml(t(title))}" aria-label="${escapeHtml(t(title))}"></button>`;
         f.innerHTML = `<div id="edTools">${edGroup(sel.key).seen.length > 1 ? `<button type="button" data-ed-h="move" title="${escapeHtml(t('edDragMe'))}">✥ ${escapeHtml(t('edMove'))}</button>` : ''}${name ? b('rename', t('edRename')) : ''}${c.fs ? b('textLess', 'A−', 'edTextLess') + b('textMore', 'A+', 'edTextMore') : ''}${c.tint ? b('look', t('edColour')) : ''}${u.w || u.h || u.fs || u.tint ? b('reset', t('edReset')) : ''}${edLocked(sel.key) ? '' : b('rm', t('edRemove'))}</div>${left ? k('l', 'edWidth') : ''}${c.w ? k('r', 'edWidth') : ''}${c.h ? k('b', 'edHeight') : ''}${c.w && c.h ? k('rb', 'edBoth') : ''}`;
       }
-      const r = el.getBoundingClientRect(), tools = document.getElementById('edTools'), set = (o, k, v) => { if (o.style[k] !== v) o.style[k] = v; };
+      const r = el.getBoundingClientRect(), tools = document.getElementById('edTools');
+      if (!tools) return; // drawn when the drag ends
+      const set = (o, k, v) => { if (o.style[k] !== v) o.style[k] = v; };
       set(f, 'left', r.left - 4 + 'px'); set(f, 'top', r.top - 4 + 'px'); set(f, 'width', r.width + 8 + 'px'); set(f, 'height', r.height + 8 + 'px');
       const th = tools.offsetHeight, y = r.top - th - 12 >= 4 ? -th - 10 : Math.max(8 - r.top, r.height > 160 ? 8 : r.height + 12);
       set(tools, 'top', y + 'px'); set(tools, 'left', Math.max(8, Math.min(r.left, innerWidth - tools.offsetWidth - 8)) - r.left + 'px');
@@ -9237,6 +9257,7 @@ ${q}`;
     const ED_SNAP = [20, 25, 100 / 3, 40, 50, 60, 200 / 3, 75, 80, 100];
     function edSizeStart(key, h, x, y) {
       let el = edEl(key);
+      if (!el) return null;
       if (h === 'l') { el = edMates(el).l; if (!el) return null; key = el.dataset.ui; h = 'r'; } // the left dot moves the border with the left neighbour
       const r = el.getBoundingClientRect(), z = { key, h, x, y, w0: r.width, h0: r.height, before: JSON.stringify(ed.cfg), ui: JSON.parse(JSON.stringify(ed.cfg.ui)), widths: {} };
       if (key.startsWith('col.')) return z;
@@ -9246,6 +9267,8 @@ ${q}`;
       const least = x => ((x.matches('section,aside,:has(h2,h3)') ? 272 : 98) + gap) / z.span * 100 + 0.1; // same minimum as uiCss()
       z.p0 = pc(el);
       z.min = Math.min(z.p0, least(el));
+      z.hMin = Math.min(z.h0, el.matches('section,aside,:has(h2,h3)') ? 220 : 40);
+      z.hMax = el.tagName === 'BUTTON' ? 120 : 1600;
       if (flow) { for (const x of p.children) if (x.dataset.ui && edSeen(x)) z.widths[x.dataset.ui] = pc(x); const m = edMates(el).r; if (m) { z.mate = m.dataset.ui; z.mateMin = least(m); z.pair = z.p0 + pc(m); } }
       return z;
     }
@@ -9262,7 +9285,7 @@ ${q}`;
           if (z.mate && z.pair - w >= z.mateMin) edUi(c, z.mate).w = Math.floor((z.pair - w) * 100) / 100; // the neighbour gives or takes the space; too narrow: it goes to the next line
         }
       }
-      if (z.h.includes('b')) edUi(c, z.key).h = Math.max(40, Math.round((z.h0 + dy) / 4) * 4);
+      if (z.h.includes('b')) edUi(c, z.key).h = Math.max(z.hMin, Math.min(z.hMax, Math.round((z.h0 + dy) / 4) * 4));
       ed.cfg.ui = cleanUi(ui);
       cfgUi = ed.cfg.ui;
       applyUiOverrides();
@@ -9306,17 +9329,17 @@ ${q}`;
         if (el) ed.drag = { key: el.dataset.edCol ? 'col.' + el.dataset.edCol : el.dataset.ui, x: e.clientX, y: e.clientY, before: JSON.stringify(ed.cfg), on: false };
         return;
       }
-      const d = ed.drag, z = ed.rz;
+      const d = ed.drag, z = ed.rz, lost = e.type === 'pointermove' && !e.buttons; // the button was let go outside the window
       if (z) {
-        if (e.type === 'pointermove') { edSizeTo(z, e.clientX - z.x, e.clientY - z.y); return; }
+        if (e.type === 'pointermove' && !lost) { edSizeTo(z, e.clientX - z.x, e.clientY - z.y); return; }
         ed.rz = null;
         ed.dropped = true;
         edSizeEnd(z);
         return;
       }
-      if (e.type === 'pointermove') {
+      if (e.type === 'pointermove' && !(d && lost)) {
         if (!d) { const hit = e.target instanceof Element && !e.target.closest('[data-ed-ui]') && edFind(e.target); document.querySelectorAll('.ed-hot').forEach(x => { if (!hit || x !== hit.el) x.classList.remove('ed-hot'); }); if (hit) hit.el.classList.add('ed-hot'); const box = hit && hit.block && hit.block !== ed.sel?.key ? e.target.closest('[data-ui]') : null; document.querySelectorAll('.ed-box').forEach(x => { if (x !== box) x.classList.remove('ed-box'); }); if (box && box !== hit.el) box.classList.add('ed-box'); return; }
-        if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return; const g = edGroup(d.key); if (g.seen.length < 2) { ed.drag = null; return; } d.on = true; edSelect1(d.key, edEl(d.key)); edFlush(); edClosePop(); document.body.classList.add('ed-drag'); }
+        if (!d.on) { if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 7) return; const g = edGroup(d.key); if (g.seen.length < 2) { ed.drag = null; return; } edSelect1(d.key, edEl(d.key)); d.on = true; edFlush(); edClosePop(); document.body.classList.add('ed-drag'); }
         const g = edGroup(d.key), from = g.seen.indexOf(d.key);
         const to = g.els.findIndex(x => { const r = x && x.getBoundingClientRect(); return r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; });
         if (to >= 0 && to !== from && from >= 0) {
@@ -9473,7 +9496,7 @@ ${q}`;
     const ED_DO = {
       close: edClosePop,
       done() { edSelect1(null); edClosePop(); },
-      rename() { const k = ed.sel.key, el = edEl(k), node = k.startsWith('box.') ? edOwnNode(el.querySelector(`[data-i18n="${k.slice(4)}"]`) || el) : null; edOpenPop({ type: 'item', name: k.startsWith('box.') ? 'texts|' + k.slice(4) : 'ui|' + k, node, block: k }, el.getBoundingClientRect()); },
+      rename() { const k = ed.sel.key, el = edEl(k); if (!el) return; const node = k.startsWith('box.') ? edOwnNode(el.querySelector(`[data-i18n="${k.slice(4)}"]`) || el) : null; edOpenPop({ type: 'item', name: k.startsWith('box.') ? 'texts|' + k.slice(4) : 'ui|' + k, node, block: k }, el.getBoundingClientRect()); },
       rm() { const k = ed.sel.key; edSelect1(null); ED_DO.hideKey(k); },
       hideKey(k) { edClosePop(); edSelect1(null); if (edChange(c => { edUi(c, k).hidden = true; })) showToast(t('edRemoved'), 'info'); },
       textLess: () => edText(-1), textMore: () => edText(1),
@@ -9534,13 +9557,14 @@ ${q}`;
         edWait = true;
         try {
           await mine.saving;
+          await loadSharedCfg(); // the newest settings first: only what was edited here goes on top of them
           ed = null; // getCfg() is the live settings again
-          // only what was edited here goes on top of the live settings. shortcut: whole sections; go deeper if a second person ever edits
-          const next = { ...getCfg() };
-          for (const d of cfgDiff(mine.base, mine.cfg)) next[d.path] = mine.cfg[d.path];
-          if (await saveCfg(next, 'Edit screen')) { localStorage.setItem('unicall_ed_known', '1'); edEnd(); showToast(t('edSaved'), 'success'); }
-          else { ed = mine; edApply(); }
-        } finally { edWait = false; }
+          if (await saveCfg(cfgMerge(getCfg(), mine.base, mine.cfg), 'Edit screen')) { localStorage.setItem('unicall_ed_known', '1'); edEnd(); showToast(t('edSaved'), 'success'); return; }
+        } catch (e) { showToast(`${t('saveFailed')} ${e.message || e}`, 'error'); }
+        finally {
+          edWait = false;
+          if (!ed && document.getElementById('edBar')) { ed = mine; edApply(); edTick(); } // not saved: nothing is lost, keep editing
+        }
       }
     };
     function edText(d) {
@@ -9602,7 +9626,7 @@ ${q}`;
       if (e.type === 'click') { if (ed.dropped) { ed.dropped = false; e.preventDefault(); e.stopImmediatePropagation(); return; } return edClick(e); }
       if (e.type === 'mousedown') { if (target.closest('select,input,textarea,button,label,[draggable],[data-ui]')) e.preventDefault(); return; }
       if (e.type === 'keydown') {
-        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopImmediatePropagation(); ED_DO.undo(); return; }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); e.stopImmediatePropagation(); if (!ed.rz && !ed.drag?.on) ED_DO.undo(); return; }
         if (e.key === 'Escape' && (ed.pop || ed.sel)) { e.stopImmediatePropagation(); edClosePop(); edSelect1(null); return; }
         if (['Tab', 'Escape', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.key) || (e.key.startsWith('Arrow') && !target.matches('select,input,textarea'))) return;
         if (['Enter', ' '].includes(e.key) && target.matches('select,input,textarea')) { e.preventDefault(); e.stopImmediatePropagation(); target.click(); return; }
