@@ -3784,6 +3784,13 @@ ${combinedNotes}`;
   "activityTimeline": "Activity timeline",
   "aiError": "AI error:",
   "aiNoKey": "The AI service is not connected, so the knowledge base is shown instead.",
+  "aiErr403": "Sign in again with your staff account to use the AI.",
+  "aiErr429": "Too many AI questions in a short time. Wait a minute and try again.",
+  "aiErr504": "The AI took too long to answer.",
+  "aiErrDown": "The AI PC is not connected right now (switched off or the worker is not running).",
+  "aiErrNet": "No connection to the server. Check the internet.",
+  "aiKbNote": "From the official knowledge base (not written by the AI; the base is in English):",
+  "aiKbNone": "Nothing about this in the knowledge base. Confirm with the Admissions team.",
   "aiQuestionPh": "Ask the AI Copilot about this applicant…",
   "aiThinking": "Thinking…",
   "allOperators": "All operators",
@@ -4260,6 +4267,13 @@ ${combinedNotes}`;
   "activityTimeline": "Лента активности",
   "aiError": "Ошибка ИИ:",
   "aiNoKey": "Сервис ИИ не подключён — показана база знаний.",
+  "aiErr403": "Войдите снова под аккаунтом сотрудника, чтобы использовать ИИ.",
+  "aiErr429": "Слишком много вопросов к ИИ подряд. Подождите минуту.",
+  "aiErr504": "ИИ отвечал слишком долго.",
+  "aiErrDown": "ИИ-компьютер сейчас не подключён (выключен или не запущен воркер).",
+  "aiErrNet": "Нет связи с сервером. Проверьте интернет.",
+  "aiKbNote": "Из официальной базы знаний (не ответ ИИ; база на английском):",
+  "aiKbNone": "В базе знаний об этом ничего нет. Уточните у приёмной комиссии.",
   "aiQuestionPh": "Спросите AI-помощника об абитуриенте…",
   "aiThinking": "Думаю…",
   "allOperators": "Все операторы",
@@ -4736,6 +4750,13 @@ ${combinedNotes}`;
   "activityTimeline": "Faollik tarixi",
   "aiError": "AI xatosi:",
   "aiNoKey": "AI xizmati ulanmagan — bilimlar bazasi ko‘rsatildi.",
+  "aiErr403": "AI dan foydalanish uchun xodim hisobi bilan qayta kiring.",
+  "aiErr429": "AI ga qisqa vaqtda juda ko‘p savol berildi. Bir daqiqa kuting.",
+  "aiErr504": "AI javobi juda uzoq kechdi.",
+  "aiErrDown": "AI kompyuteri hozir ulanmagan (o‘chiq yoki ishchi dastur ishlamayapti).",
+  "aiErrNet": "Serverga ulanish yo‘q. Internetni tekshiring.",
+  "aiKbNote": "Rasmiy bilimlar bazasidan (AI yozmagan; baza inglizcha):",
+  "aiKbNone": "Bazada bu haqda ma’lumot yo‘q. Qabul bo‘limidan aniqlang.",
   "aiQuestionPh": "AI yordamchidan abituriyent haqida so‘rang…",
   "aiThinking": "O‘ylayapman…",
   "allOperators": "Barcha operatorlar",
@@ -7025,10 +7046,27 @@ CALLER QUESTION:
 ${q}`;
       try { out.textContent = await callAi(prompt); }
       catch (err) {
-        out.textContent = err.message === 'NO_AI'
-          ? `${t('aiNoKey')}\n\n${kb.split('\n').slice(0, 4).join('\n')}`
-          : `${t('aiError')} ${err.message}`;
+        // the function's own reason is in the response body; err.message is only the library's generic text
+        const status = err.context && err.context.status;
+        const why = err.message === 'NO_AI' ? 'aiNoKey' : status === 403 ? 'aiErr403' : status === 429 ? 'aiErr429' : status === 504 ? 'aiErr504' : status ? 'aiErrDown' : 'aiErrNet';
+        out.textContent = `${t(why)}\n\n${t('aiKbNote')}\n${aiKbLines(kb, q)}`;
       } finally { btn.disabled = false; }
+    }
+
+    // Answer from the saved official knowledge base when the AI is away: only lines that exist in it, picked by topic words (UZ/RU/EN).
+    const AI_KB_TOPICS = [
+      /sertifikat|сертификат|certificate|ielts|cefr|ingliz|английск|english/i,
+      /stipendiya|стипенд|grant|грант|chegirma|скидк|discount|scholarship/i,
+      /telefon|raqam|телефон|номер|manzil|адрес|contact|phone|email/i,
+      /yo.nalish|fakultet|dastur|программ|направлен|факультет|programme|pharmacy|business/i,
+      /imtihon|экзамен|exam|muddat|срок|deadline|hujjat|документ|document/i
+    ];
+    function aiKbLines(kb, q) {
+      const lines = kb.split('\n').filter(l => l.trim().startsWith('-'));
+      const topics = AI_KB_TOPICS.filter(r => r.test(q));
+      const words = q.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length > 3).map(w => w.slice(0, 5));
+      const hit = lines.filter(l => topics.some(r => r.test(l)) || words.some(w => l.toLowerCase().includes(w))).slice(0, 5);
+      return (hit.length ? hit : [t('aiKbNone')]).join('\n');
     }
 
     // ---- demo data -----------------------------------------------------------
