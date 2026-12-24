@@ -599,11 +599,11 @@
       </div>
 
       <form onsubmit="saveSettings(event)" class="p-5 overflow-y-auto space-y-4 text-xs">
-        <div class="rounded-lg bg-blue-50 border border-blue-200 p-3 text-blue-900">
+        <div id="cfgKeysNote" class="rounded-lg bg-blue-50 border border-blue-200 p-3 text-blue-900">
           <p class="font-semibold">Production mode requires Supabase Auth and an active PTU staff profile. Use Local Demo Mode only with synthetic/test data. Never place a service-role key in this browser.</p>
         </div>
 
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div id="cfgKeysRow" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block font-semibold text-slate-700 mb-1">SUPABASE_URL</label>
             <input id="cfgSupabaseUrl" type="url" placeholder="https://xxxxx.supabase.co" class="w-full px-3 py-2 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500" />
@@ -1445,7 +1445,7 @@ function t(key, vars) {
     async function signInStaff(event) {
       event.preventDefault();
       if (!supabaseClient) {
-        setLoginOverlay(true, 'Supabase is not configured. Open Settings & KB and enter the project URL and anon key first.');
+        setLoginOverlay(true, OFFICIAL ? 'Could not connect to the database. Reload the page and try again.' : 'Supabase is not configured. Open Settings & KB and enter the project URL and anon key first.');
         return;
       }
       const button = document.getElementById('staffLoginSubmit');
@@ -2345,6 +2345,8 @@ ${combinedNotes}`;
     // =========================================================================
     function openSettingsModal() {
       document.getElementById('cfgLocalSection').classList.toggle('hidden', HOSTED);
+      // the official site has the keys built in: staff only sign in with login and password
+      for (const id of ['cfgKeysNote', 'cfgKeysRow']) document.getElementById(id).classList.toggle('hidden', !!OFFICIAL);
       const cfg = getConfig();
       document.getElementById('cfgLocalUrl').value = cfg.localUrl;
       document.getElementById('cfgOperators').value = localStorage.getItem('unicall_operators') || '';
