@@ -8627,9 +8627,84 @@ ${q}`;
       return `<h4 class="text-xs font-bold text-slate-800" data-i18n="ilTitle">${escapeHtml(t('ilTitle'))}</h4>${table(['ilWhen', 'ilRows', 'ilCreated', 'ilMoved', 'ilExisting', 'ilInvalid'].map(k => t(k)), importLog.rows.map(r => [fmtDateTime(r.created_at), r.total, r.created, r.moved, r.existing, r.invalid]))}
         ${(last.problems || []).length ? `<p class="text-xs font-semibold text-amber-800" data-i18n="ilFix">${escapeHtml(t('ilFix'))}</p><ul class="text-xs text-slate-700">${last.problems.map(x => `<li>${escapeHtml(t('ilRow', { n: x.row }))}: ${escapeHtml(why(x.reason))}</li>`).join('')}</ul>` : ''}`;
     }
+    // ---- deep source analytics: valid vs raw, documents, waivers, time to first contact, reconciliation ----
+    function firstContactMs(a) {
+      const t0 = createdMs(a);
+      let best = Infinity;
+      for (const h of (Array.isArray(a.call_history) ? a.call_history : [])) if (isCallEntry(h)) { const ms = new Date(h.timestamp).getTime(); if (ms >= t0 && ms < best) best = ms; }
+      for (const e of (a.workflow_events || [])) if (e && e.kind === 'outreach') { const ms = new Date(e.timestamp).getTime(); if (ms >= t0 && ms < best) best = ms; }
+      return best === Infinity ? null : best;
+    }
+    const medianOf = xs => { if (!xs.length) return null; const s = [...xs].sort((p, q) => p - q), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+    function deepSourceStats(b) {
+      const raw = applicants.filter(a => inRange(createdMs(a), b));
+      const cohort = raw.filter(a => !a.archived);
+      const rank = key => PIPELINE_COLUMNS.find(c => c.key === key).rank;
+      const rows = new Map();
+      for (const a of raw) {
+        const name = sourceOf(a);
+        if (!rows.has(name)) rows.set(name, { name, raw: 0, valid: 0, contacted: 0, docs: 0, contract: 0, admitted: 0, waiver: 0, hours: [] });
+        const r = rows.get(name);
+        r.raw++;
+        if (a.archived) continue;
+        const ok = parsePhone(a.phone_number).valid && (a.phone_status || 'ok') === 'ok';
+        if (ok) r.valid++;
+        const rk = reachedRank(a);
+        if (rk >= rank('contacted')) r.contacted++;
+        if (rk >= rank('docs')) r.docs++;
+        if (rk >= rank('offer')) r.contract++;
+        if (a.stage === 'Admitted' || rk >= rank('signed')) { r.admitted++; if ((a.stage_exceptions || []).length) r.waiver++; }
+        const fc = firstContactMs(a);
+        if (fc !== null) r.hours.push((fc - createdMs(a)) / 3600000);
+      }
+      const list = [...rows.values()].map(r => ({ ...r, ttfc: medianOf(r.hours) })).sort((x, y) => y.raw - x.raw);
+      const years = new Map();
+      for (const a of cohort) { const y = new Date(createdMs(a)).getFullYear(); const o = years.get(y) || { leads: 0, admitted: 0 }; o.leads++; if (a.stage === 'Admitted') o.admitted++; years.set(y, o); }
+      let told = 0, differ = 0;
+      for (const a of cohort) {
+        const h = txt(a.custom_fields?.heard_from || /^Heard about us: (.+)$/m.exec(a.comment || '')?.[1]).trim();
+        if (!h) continue;
+        told++;
+        if (sourceOf({ know_us: h }) !== sourceOf(a)) differ++;
+      }
+      return { raw, cohort, list, years: [...years].sort((x, y) => x[0] - y[0]), told, differ };
+    }
+    function renderDeepSources(b) {
+      const anchor = document.getElementById('anKpis');
+      if (!anchor) return;
+      let box = document.getElementById('anDeep');
+      if (!box) { box = document.createElement('section'); box.id = 'anDeep'; box.className = 'rounded-xl border-2 border-emerald-500 bg-white shadow-sm p-4 space-y-4'; anchor.parentNode.insertBefore(box, anchor); }
+      const s = deepSourceStats(b), L = s.list;
+      const sum = k => L.reduce((n, r) => n + r[k], 0);
+      const active = sum('raw') - s.raw.filter(a => a.archived).length;
+      const addsUp = active === s.cohort.length && sum('valid') <= active;
+      const wrong = s.cohort.length - sum('valid'), arch = s.raw.length - s.cohort.length;
+      const il = importLog.rows && importLog.rows[0];
+      const hrs = v => v === null ? '—' : v < 1 ? Math.round(v * 60) + ' ' + t('deepMin') : (Math.round(v * 10) / 10) + ' ' + t('deepHour');
+      const tile = (label, val, sub) => `<div class="rounded-lg bg-slate-50 border border-slate-200 p-3"><p class="text-[11px] font-medium text-slate-500">${escapeHtml(label)}</p><p class="text-2xl font-extrabold text-slate-900">${escapeHtml(String(val))}</p><p class="text-[11px] text-slate-500">${escapeHtml(sub || '')}</p></div>`;
+      const head = ['leadSource', 'deepRaw', 'deepValid', 'srcContacted', 'deepDocs', 'srcContract', 'anEnrolled', 'deepWaiver', 'deepTtfc', 'srcConversion'].map(k => t(k));
+      const body = L.map(r => [sourceLabel(r.name), r.raw, r.valid, r.contacted, r.docs, r.contract, r.admitted, r.waiver, hrs(r.ttfc), pct(r.valid ? r.admitted / r.valid : null)]);
+      box.innerHTML = `<div class="flex flex-wrap items-center gap-2"><span class="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-extrabold tracking-wide">${escapeHtml(t('deepNew'))}</span><h3 class="text-base font-extrabold text-slate-900">${escapeHtml(t('deepTitle'))}</h3></div>
+        <p class="text-xs text-slate-600">${escapeHtml(t('deepSub'))}</p>
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">${tile(t('deepRaw'), sum('raw'), t('deepRawSub'))}${tile(t('deepValid'), sum('valid'), pct(sum('raw') ? sum('valid') / sum('raw') : null))}${tile(t('deepDocs'), sum('docs'), pct(sum('valid') ? sum('docs') / sum('valid') : null))}${tile(t('deepWaiver'), sum('waiver'), t('deepWaiverSub', { n: sum('admitted') }))}${tile(t('deepTtfc'), hrs(medianOf(L.flatMap(r => r.hours))), t('deepTtfcSub'))}</div>
+        <div class="rounded-lg border ${addsUp ? 'border-emerald-300 bg-emerald-50' : 'border-rose-300 bg-rose-50'} p-3 text-xs"><p class="font-bold ${addsUp ? 'text-emerald-800' : 'text-rose-800'}">${escapeHtml(addsUp ? '✓ ' + t('deepReconOk', { n: s.cohort.length }) : '⚠ ' + t('deepReconBad', { a: active, b: s.cohort.length }))}</p>
+          <p class="text-slate-700 mt-1">${escapeHtml(t('deepReconParts', { raw: s.raw.length, valid: sum('valid'), bad: wrong, arch }))}</p>
+          ${il ? `<p class="text-slate-700 mt-1">${escapeHtml(t('deepReconList', { total: il.total, created: il.created, moved: il.moved, existing: il.existing, invalid: il.invalid }))}</p>` : ''}</div>
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-4"><div class="relative h-64"><canvas id="chDeepShare" role="img" aria-label="${escapeHtml(t('deepChShare'))}"></canvas></div><div class="relative h-64 lg:col-span-2"><canvas id="chDeepSteps" role="img" aria-label="${escapeHtml(t('deepChSteps'))}"></canvas></div></div>
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4"><div class="relative h-56"><canvas id="chDeepTtfc" role="img" aria-label="${escapeHtml(t('deepChTtfc'))}"></canvas></div><div class="relative h-56"><canvas id="chDeepYears" role="img" aria-label="${escapeHtml(t('deepCycle'))}"></canvas></div></div>
+        <div class="overflow-x-auto"><table class="min-w-full text-xs"><thead class="text-slate-500"><tr>${head.map((x, i) => `<th class="px-2 py-1.5 ${i ? 'text-right' : 'text-left'}">${escapeHtml(x)}</th>`).join('')}</tr></thead><tbody class="divide-y divide-slate-100">${body.map(r => `<tr>${r.map((c, i) => `<td class="px-2 py-1.5 ${i ? 'text-right tabular-nums' : 'font-semibold text-slate-800'}">${escapeHtml(String(c))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+        ${s.told ? `<p class="text-xs text-slate-700">${escapeHtml(t('deepTold', { d: s.differ, n: s.told }))}</p>` : ''}
+        <p class="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">${escapeHtml(t('deepTouchNote'))}</p>`;
+      const colors = Object.values(CHART_COLORS), labels = L.map(r => sourceLabel(r.name));
+      upsertChart('chDeepShare', { type: 'doughnut', data: { labels, datasets: [{ data: L.map(r => r.valid), backgroundColor: L.map((_, i) => colors[i % colors.length]) }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: t('deepChShare') }, legend: { position: 'bottom' } } } });
+      upsertChart('chDeepSteps', { type: 'bar', data: { labels, datasets: [['deepValid', 'valid', 'sky'], ['srcContacted', 'contacted', 'blue'], ['deepDocs', 'docs', 'amber'], ['srcContract', 'contract', 'violet'], ['anEnrolled', 'admitted', 'emerald']].map(([k, f, c]) => ({ label: t(k), data: L.map(r => r[f]), backgroundColor: CHART_COLORS[c] })) }, options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: t('deepChSteps') } } } });
+      upsertChart('chDeepTtfc', { type: 'bar', data: { labels, datasets: [{ label: t('deepHour'), data: L.map(r => r.ttfc === null ? 0 : Math.round(r.ttfc * 10) / 10), backgroundColor: CHART_COLORS.rose }] }, options: { indexAxis: 'y', responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false }, title: { display: true, text: t('deepChTtfc') } } } });
+      upsertChart('chDeepYears', { type: 'bar', data: { labels: s.years.map(y => String(y[0])), datasets: [{ label: t('anLeads'), data: s.years.map(y => y[1].leads), backgroundColor: CHART_COLORS.blue }, { label: t('anEnrolled'), data: s.years.map(y => y[1].admitted), backgroundColor: CHART_COLORS.emerald }] }, options: { responsive: true, maintainAspectRatio: false, plugins: { title: { display: true, text: t('deepCycle') } } } });
+    }
     function renderSourceAnalytics(b) {
       const view = document.getElementById('analyticsWorkspace');
       if (!view) return;
+      renderDeepSources(b);
       let box = document.getElementById('anSources');
       if (!box) {
         box = document.createElement('section');
@@ -9143,21 +9218,21 @@ ${q}`;
     })) Object.assign(I18N[lang], add);
 
     for (const [lang, add] of Object.entries({
-      en: { admSave: 'Publish for all staff', srcSpend: 'Spend', srcMonth: 'Spend for month', srcCostNote: 'Spend covers the chosen dates: each month is spread evenly over its days. Costs use the leads of the same dates.', admRouting: 'Automatic rules',
+      en: { deepNew:'NEW',deepTitle:'Deep lead source analytics',deepSub:'Where every applicant came from and how far they got. Counts follow the dates chosen above.',deepRaw:'Raw leads',deepRawSub:'all rows, including merged duplicates',deepValid:'Valid leads',deepDocs:'Documents submitted',deepWaiver:'Admitted with document waiver',deepWaiverSub:'of {n} admitted',deepTtfc:'Time to first contact',deepTtfcSub:'median, from application to first call',deepMin:'min',deepHour:'h',deepReconOk:'All rows add up: the sources total {n} leads.',deepReconBad:'Rows do not add up: sources show {a}, the list has {b}.',deepReconParts:'{raw} raw = {valid} valid + {bad} wrong or missing phone + {arch} merged duplicates.',deepReconList:'Last list import: {total} Excel rows = {created} new + {moved} moved + {existing} already there + {invalid} invalid.',deepChShare:'Share of valid leads by source',deepChSteps:'How far leads got, by source',deepChTtfc:'Median hours to first contact',deepCycle:'Leads by intake year',deepTold:'{d} of {n} applicants told us a different source than the channel they came through.',deepTouchNote:'Not shown yet: later contacts through other channels (first source versus converting channel). They are not stored; this needs a database change that has not been made.', admSave: 'Publish for all staff', srcSpend: 'Spend', srcMonth: 'Spend for month', srcCostNote: 'Spend covers the chosen dates: each month is spread evenly over its days. Costs use the leads of the same dates.', admRouting: 'Automatic rules',
         admRouteNote: 'The first matching rule runs, on a new lead or when a stage changes. It fills empty fields, can pass a lead to Admissions and can add a task. It never changes a stage.', ruleNew: 'New lead', ruleStage: 'Stage becomes {stage}', ruleTask: 'Add a task',
         apTitle: 'UniCall admin page', apDenied: 'Only the owner account can open this page.', apBack: 'Open UniCall', pvBar: 'Preview of unpublished settings. The applicants are real: anything you change here is saved.', pvBack: 'Back to the admin page',
         dfPreview: 'Save draft and preview', dfSaved: 'Draft saved. Staff do not see it.', dfNote: 'You are editing a draft. Staff see the last published settings.', dfDiscard: 'Discard draft', dfDiscardQ: 'Discard the draft and return to the published settings?',
         listBadge: 'Admission list', listBadgeView: 'Admission list · view only', mListViewOnly: 'This applicant belongs to Admissions. Call Center can only view it.',
         lostTitle: 'Reason lost', lostIfNot: 'Reason, if not interested', mLostPick: 'Choose the reason first.', lost_fee: 'Fee too high', lost_other_university: 'Chose another university', lost_not_eligible: 'Not eligible', lost_documents: 'No documents', lost_no_answer: 'Cannot be reached', lost_not_interested: 'Not interested', lost_other: 'Other', lost_unknown: 'Not recorded',
         ilTitle: 'Admission list import', ilWhen: 'Time', ilRows: 'Rows in Excel', ilCreated: 'Added', ilMoved: 'Moved to Admissions', ilExisting: 'Already in UniCall', ilInvalid: 'Not usable', ilFix: 'Rows to check in Excel:', ilRow: 'Row {n}', il_no_phone: 'phone number missing or wrong', il_no_id: 'ID missing', il_duplicate_id: 'the same ID appears twice', il_phone_in_use: 'another applicant already has this phone' },
-      ru: { admSave: 'Опубликовать для всех', srcSpend: 'Расход', srcMonth: 'Расход за месяц', srcCostNote: 'Расход считается за выбранные даты: сумма месяца делится поровну на его дни. Стоимость считается по заявкам за те же даты.', admRouting: 'Автоматические правила',
+      ru: { deepNew:'НОВОЕ',deepTitle:'Глубокая аналитика источников',deepSub:'Откуда пришёл каждый абитуриент и как далеко он дошёл. Данные за выбранные выше даты.',deepRaw:'Всего заявок',deepRawSub:'все строки, включая слитые дубликаты',deepValid:'Годные заявки',deepDocs:'Документы поданы',deepWaiver:'Зачислены без полных документов',deepWaiverSub:'из {n} зачисленных',deepTtfc:'Время до первого контакта',deepTtfcSub:'медиана, от заявки до первого звонка',deepMin:'мин',deepHour:'ч',deepReconOk:'Всё сходится: по источникам {n} заявок.',deepReconBad:'Не сходится: по источникам {a}, в списке {b}.',deepReconParts:'{raw} всего = {valid} годных + {bad} с неверным или пустым телефоном + {arch} слитых дубликатов.',deepReconList:'Последний импорт списка: {total} строк Excel = {created} новых + {moved} перенесено + {existing} уже были + {invalid} с ошибкой.',deepChShare:'Доля годных заявок по источникам',deepChSteps:'Как далеко дошли заявки, по источникам',deepChTtfc:'Медиана часов до первого контакта',deepCycle:'Заявки по годам набора',deepTold:'{d} из {n} абитуриентов назвали источник, отличный от канала, через который пришли.',deepTouchNote:'Пока не показано: повторные контакты через другие каналы (первый источник и канал, приведший к зачислению). Они не сохраняются; нужно изменение базы данных, оно ещё не сделано.', admSave: 'Опубликовать для всех', srcSpend: 'Расход', srcMonth: 'Расход за месяц', srcCostNote: 'Расход считается за выбранные даты: сумма месяца делится поровну на его дни. Стоимость считается по заявкам за те же даты.', admRouting: 'Автоматические правила',
         admRouteNote: 'Срабатывает первое подходящее правило: для новой заявки или при смене этапа. Оно заполняет пустые поля, может передать заявку в приёмную комиссию и добавить задачу. Этап правило не меняет.', ruleNew: 'Новая заявка', ruleStage: 'Этап становится: {stage}', ruleTask: 'Добавить задачу',
         apTitle: 'Страница администратора UniCall', apDenied: 'Эту страницу может открыть только владелец.', apBack: 'Открыть UniCall', pvBar: 'Предпросмотр неопубликованных настроек. Абитуриенты настоящие: все изменения здесь сохраняются.', pvBack: 'Вернуться на страницу администратора',
         dfPreview: 'Сохранить черновик и посмотреть', dfSaved: 'Черновик сохранён. Сотрудники его не видят.', dfNote: 'Вы редактируете черновик. Сотрудники видят последние опубликованные настройки.', dfDiscard: 'Удалить черновик', dfDiscardQ: 'Удалить черновик и вернуться к опубликованным настройкам?',
         listBadge: 'Список приёма', listBadgeView: 'Список приёма · только просмотр', mListViewOnly: 'Этот абитуриент закреплён за приёмной комиссией. Колл-центр может только просматривать.',
         lostTitle: 'Причина потери', lostIfNot: 'Причина, если не интересно', mLostPick: 'Сначала выберите причину.', lost_fee: 'Высокая стоимость', lost_other_university: 'Выбрал другой вуз', lost_not_eligible: 'Не подходит по требованиям', lost_documents: 'Нет документов', lost_no_answer: 'Не удаётся связаться', lost_not_interested: 'Не интересно', lost_other: 'Другое', lost_unknown: 'Не указана',
         ilTitle: 'Импорт списка приёма', ilWhen: 'Время', ilRows: 'Строк в Excel', ilCreated: 'Добавлено', ilMoved: 'Передано в приёмную комиссию', ilExisting: 'Уже в UniCall', ilInvalid: 'Не подходит', ilFix: 'Строки, которые нужно проверить в Excel:', ilRow: 'Строка {n}', il_no_phone: 'нет номера телефона или он неверный', il_no_id: 'нет ID', il_duplicate_id: 'один и тот же ID встречается дважды', il_phone_in_use: 'этот телефон уже есть у другого абитуриента' },
-      uz: { admSave: 'Barcha xodimlar uchun e’lon qilish', srcSpend: 'Xarajat', srcMonth: 'Oylik xarajat', srcCostNote: 'Xarajat tanlangan sanalar bo‘yicha hisoblanadi: oylik summa kunlarga teng bo‘linadi. Narxlar shu sanalardagi murojaatlar bo‘yicha.', admRouting: 'Avtomatik qoidalar',
+      uz: { deepNew:'YANGI',deepTitle:'Manbalar bo‘yicha chuqur tahlil',deepSub:'Har bir abituriyent qayerdan kelgani va qaysi bosqichgacha yetgani. Yuqorida tanlangan sanalar bo‘yicha.',deepRaw:'Barcha arizalar',deepRawSub:'barcha qatorlar, birlashtirilgan dublikatlar bilan',deepValid:'Yaroqli arizalar',deepDocs:'Hujjatlar topshirilgan',deepWaiver:'To‘liq hujjatsiz qabul qilinganlar',deepWaiverSub:'{n} qabul qilingandan',deepTtfc:'Birinchi aloqagacha vaqt',deepTtfcSub:'median, arizadan birinchi qo‘ng‘iroqqacha',deepMin:'daq',deepHour:'soat',deepReconOk:'Hammasi mos: manbalar bo‘yicha {n} ta ariza.',deepReconBad:'Mos kelmadi: manbalarda {a}, ro‘yxatda {b}.',deepReconParts:'{raw} jami = {valid} yaroqli + {bad} noto‘g‘ri yoki bo‘sh telefon + {arch} birlashtirilgan dublikat.',deepReconList:'Oxirgi ro‘yxat importi: {total} Excel qatori = {created} yangi + {moved} ko‘chirilgan + {existing} avval bor + {invalid} xato.',deepChShare:'Yaroqli arizalar ulushi (manba bo‘yicha)',deepChSteps:'Arizalar qaysi bosqichgacha yetdi (manba bo‘yicha)',deepChTtfc:'Birinchi aloqagacha median soat',deepCycle:'Qabul yillari bo‘yicha arizalar',deepTold:'{n} abituriyentdan {d} nafari kelgan kanalidan boshqa manbani aytdi.',deepTouchNote:'Hali ko‘rsatilmaydi: boshqa kanallar orqali keyingi aloqalar (birinchi manba va qabulga olib kelgan kanal). Ular saqlanmaydi; ma‘lumotlar bazasini o‘zgartirish kerak, bu hali qilinmagan.', admSave: 'Barcha xodimlar uchun e’lon qilish', srcSpend: 'Xarajat', srcMonth: 'Oylik xarajat', srcCostNote: 'Xarajat tanlangan sanalar bo‘yicha hisoblanadi: oylik summa kunlarga teng bo‘linadi. Narxlar shu sanalardagi murojaatlar bo‘yicha.', admRouting: 'Avtomatik qoidalar',
         admRouteNote: 'Birinchi mos qoida ishlaydi: yangi murojaatda yoki bosqich o‘zgarganda. U bo‘sh maydonlarni to‘ldiradi, murojaatni Qabul komissiyasiga o‘tkazishi va vazifa qo‘shishi mumkin. Bosqichni o‘zgartirmaydi.', ruleNew: 'Yangi murojaat', ruleStage: 'Bosqich: {stage} bo‘lganda', ruleTask: 'Vazifa qo‘shish',
         apTitle: 'UniCall admin sahifasi', apDenied: 'Bu sahifani faqat egasi ocha oladi.', apBack: 'UniCall’ni ochish', pvBar: 'E’lon qilinmagan sozlamalar ko‘rinishi. Talabgorlar haqiqiy: bu yerdagi har bir o‘zgarish saqlanadi.', pvBack: 'Admin sahifasiga qaytish',
         dfPreview: 'Qoralamani saqlab ko‘rish', dfSaved: 'Qoralama saqlandi. Xodimlar uni ko‘rmaydi.', dfNote: 'Siz qoralamani tahrirlayapsiz. Xodimlar oxirgi e’lon qilingan sozlamalarni ko‘radi.', dfDiscard: 'Qoralamani o‘chirish', dfDiscardQ: 'Qoralama o‘chirilib, e’lon qilingan sozlamalarga qaytilsinmi?',
