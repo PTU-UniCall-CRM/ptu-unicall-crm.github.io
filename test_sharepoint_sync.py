@@ -170,6 +170,24 @@ class SharepointSync(unittest.TestCase):
             out = sp.run({"SHAREPOINT_EXCEL_PATH": str(path), "SHAREPOINT_SHEETS": "Sheet1,Rejected"}, dry=True)
         self.assertEqual((out["rows"], out["created"], out["stages"], out["problems"]), (3, 2, {"New Application": 1, "Rejected": 1}, {"duplicate_id": 1, "rejected_sheet_conflict": 1}))
 
+    def test_live_check_sees_the_database_but_writes_nothing_and_a_batch_can_be_undone(self):
+        path = make_book([["1", "30/11/2026", "Ali", "A", "998901110001", "X", "ID 1", "-", ""],
+                          ["2", "30/11/2026", "Vali", "B", "998901110002", "X", "ID 2", "-", ""]])
+        calls = []
+
+        def fake_rest(env, query, method="GET", body=None, prefer=""):
+            calls.append((method, query))
+            if method == "GET":
+                return [{"id": "u1", "applicant_id": "ID 1", "normalized_phone": "+998901110001", "archived": False}] if "offset=0" in query else []
+            return [{"id": "u2"}]
+        with mock.patch.object(sp, "rest", fake_rest):
+            out = sp.run({"SHAREPOINT_EXCEL_PATH": str(path), "SHAREPOINT_SHEETS": "Sheet1", "SHAREPOINT_BATCH": "b1"}, dry=True, live=True)
+            self.assertEqual((out["created"], out["existing"]), (1, 1))  # ID 1 is already in UniCall
+            self.assertEqual([m for m, _ in calls if m != "GET"], [])
+            self.assertEqual(sp.undo({}, "b1"), 1)
+        self.assertEqual(calls[-1][0], "DELETE")
+        self.assertIn("import_batch=eq.b1", calls[-1][1])
+
     def test_wrong_sheet_name_fails_loudly(self):
         with self.assertRaises(ValueError):
             sp.run({"SHAREPOINT_EXCEL_PATH": str(make_book([])), "SHAREPOINT_SHEETS": "Nope"}, dry=True)

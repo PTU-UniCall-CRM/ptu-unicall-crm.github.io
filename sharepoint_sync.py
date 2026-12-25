@@ -284,11 +284,12 @@ def sheet_names(env: dict[str, str], dry: bool = False) -> list[str]:
     return [n.strip() for n in wanted.split(",") if n.strip()]
 
 
-def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
-    """One pass. With dry=True nothing is read from or written to the database; the result also carries counts per stage."""
+def run(env: dict[str, str], dry: bool = False, live: bool = False) -> dict[str, Any]:
+    """One pass. With dry=True nothing is written; the database is read only with live=True (real numbers: IDs and phones UniCall already has).
+    The result also carries counts per stage."""
     path = Path(env["SHAREPOINT_EXCEL_PATH"])
     rows = read_all(path, sheet_names(env, dry))
-    ids, phones = (set(), {}) if dry else existing_keys(env)
+    ids, phones = existing_keys(env) if live or not dry else (set(), {})
     fresh: list[dict[str, Any]] = []
     file_ids = {clean(r.get("id")) for r in rows}
     existing = invalid = moved = 0
@@ -331,7 +332,8 @@ def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
         lead = phones.get(rec["normalized_phone"])
         if lead is not None:
             if should_move(lead, file_ids):
-                move_to_admissions(env, lead["id"], rec)
+                if not dry:
+                    move_to_admissions(env, lead["id"], rec)
                 lead["workflow_owner"] = "admissions"
                 lead["custom_fields"] = {"admission_list_id": rec["applicant_id"]}
                 moved += 1
@@ -341,6 +343,8 @@ def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
                 if (lead.get("custom_fields") or {}).get("admission_list_id") != rec["applicant_id"]:
                     problems.append({**where, "reason": "phone_in_use"})
             continue
+        if env.get("SHAREPOINT_BATCH"):
+            rec["custom_fields"]["import_batch"] = env["SHAREPOINT_BATCH"]  # lets --undo remove exactly this load
         ids.add(rec["applicant_id"])
         phones[rec["normalized_phone"]] = rec
         fresh.append(rec)
@@ -349,7 +353,7 @@ def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
             month = rec["application_date"][:7]
             new_by_month[month] = new_by_month.get(month, 0) + 1
     if dry:
-        return {"rows": len(rows), "created": len(fresh), "existing": existing, "invalid": invalid, "stages": stages,
+        return {"rows": len(rows), "created": len(fresh), "moved": moved, "existing": existing, "invalid": invalid, "stages": stages,
                 "intake_list": sum(1 for r in fresh if r["custom_fields"].get("intake")), "new_by_month": dict(sorted(new_by_month.items())),
                 "problems": {r: sum(1 for p in problems if p["reason"] == r) for r in sorted({p["reason"] for p in problems})}}
     for start in range(0, len(fresh), 50):
@@ -375,7 +379,36 @@ def load_env() -> dict[str, str]:
     return env
 
 
+def backup(env: dict[str, str], target: str) -> int:
+    """Every applicant row as JSON, written before a one-time load."""
+    rows: list[Any] = []
+    while True:
+        page = rest(env, f"applicants?select=*&order=id&limit=1000&offset={len(rows)}")
+        rows += page
+        if len(page) < 1000:
+            break
+    Path(target).write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+    return len(rows)
+
+
+def undo(env: dict[str, str], batch: str) -> int:
+    """Delete the applicants created by one load (custom_fields.import_batch). Leads that were moved to Admissions come back from the backup."""
+    if not batch:
+        sys.exit("Give the batch name.")
+    gone = rest(env, "applicants?custom_fields-%3E%3Eimport_batch=eq." + urllib.parse.quote(batch) + "&select=id", "DELETE", prefer="return=representation")
+    return len(gone or [])
+
+
 if __name__ == "__main__":
+    for flag in ("--backup", "--undo"):
+        if flag in sys.argv:
+            settings = load_env()
+            arg = sys.argv[sys.argv.index(flag) + 1]
+            print(("rows saved: " if flag == "--backup" else "rows deleted: ") + str((backup if flag == "--backup" else undo)(settings, arg)))
+            sys.exit(0)
+    if "--dry-run" in sys.argv and "--live" in sys.argv:
+        print(json.dumps(run(load_env(), dry=True, live=True), indent=1))
+        sys.exit(0)
     if "--dry-run" in sys.argv:
         args = [a for a in sys.argv[1:] if not a.startswith("--")]
         print(json.dumps(run({**os.environ, "SHAREPOINT_EXCEL_PATH": args[0] if args else os.environ.get("SHAREPOINT_EXCEL_PATH", "")}, dry=True), indent=1))
