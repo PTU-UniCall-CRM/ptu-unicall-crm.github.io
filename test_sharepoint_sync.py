@@ -1,4 +1,5 @@
 import tempfile
+from datetime import datetime
 import unittest
 from pathlib import Path
 from unittest import mock
@@ -31,7 +32,7 @@ class SharepointSync(unittest.TestCase):
     def test_new_rows_go_to_admissions_and_keep_the_answer(self):
         rec = sp.build_record({"name": "Ali", "phone number": "998901110009", "id": "ID 9", "know us": "Instagram"})
         self.assertEqual((rec["workflow_owner"], rec["admission_status"], rec["know_us"]), ("admissions", "In review", "Website"))
-        self.assertEqual((rec["custom_fields"], rec["workflow_tasks"][0]["to_team"]), ({"admission_list_id": "ID 9", "heard_from": "Instagram"}, "admissions"))
+        self.assertEqual((rec["custom_fields"], rec["workflow_tasks"][0]["to_team"]), ({"admission_list_id": "ID 9", "heard_from": "Instagram", "heard_group": "Instagram"}, "admissions"))
 
     def test_lead_from_another_channel_moves_to_admissions_once(self):
         path = make_book([["1", "30/11/2026", "Ali", "A", "998901110001", "X", "ID 1", "-", "Friend"]])
@@ -86,7 +87,7 @@ class SharepointSync(unittest.TestCase):
         self.assertEqual((out["rows"], out["created"], out["moved"], out["existing"], out["invalid"]), (5, 1, 0, 3, 1))
         self.assertEqual(len(log), 1)
         self.assertEqual(log[0]["total"], sum(log[0][k] for k in ("created", "moved", "existing", "invalid")))
-        self.assertEqual(log[0]["problems"], [{"row": 4, "reason": "phone_in_use"}, {"row": 5, "reason": "no_phone"}, {"row": 6, "reason": "duplicate_id"}])
+        self.assertEqual(log[0]["problems"], [{"sheet": "Sheet1", "row": 4, "reason": "phone_in_use"}, {"sheet": "Sheet1", "row": 5, "reason": "no_phone"}, {"sheet": "Sheet1", "row": 6, "reason": "duplicate_id"}])
         self.assertEqual(posted[0]["applicant_id"], "ID 2")
         self.assertEqual(path.read_bytes(), before)
 
@@ -100,6 +101,39 @@ class SharepointSync(unittest.TestCase):
         self.assertEqual(book["Sheet2"]["B2"].value, "Contacted")
         self.assertEqual(book["Sheet1"]["C2"].value, "Ali")
         self.assertTrue(path.with_suffix(".xlsx.bak").exists())
+
+    def test_status_comes_from_contract_and_comment(self):
+        stage = lambda **kw: sp.map_status(kw)["stage"]
+        self.assertEqual(stage(contract="Paid "), "Admitted")
+        self.assertEqual((stage(contract="paid 2 year"), stage(contract="Signed "), stage(contract="sent"), stage(contract="waiting")), ("Admitted", "Contract Sent", "Contract Sent", "Contract Sent"))
+        self.assertEqual((stage(contract="inner exam19-may"), stage(reply="Inner exam 7 july")), ("Exam/Interview", "Exam/Interview"))
+        self.assertEqual((stage(contract="not pass"), stage(contract="sent", comment="reject.chose another university")), ("Rejected", "Rejected"))
+        self.assertEqual((stage(contract="", comment="-"), stage()), ("New Application", "New Application"))
+        rec = sp.build_record({"name": "A", "phone number": "998901110001", "id": "ID 1", "contract": "sent", "comment": "reject. chose another university"})
+        self.assertEqual((rec["workflow_owner"], rec["custom_fields"]["_lost"], rec["admission_notes"]), ("completed", "other_university", "[Rejection] chose another university"))
+        self.assertEqual(rec["workflow_tasks"], [])
+
+    def test_dates_and_junk(self):
+        self.assertEqual((sp.iso_date("4/13/2026"), sp.iso_date("30/11/2026"), sp.iso_date(39617), sp.iso_date("soon")), ("2026-04-13", "2026-11-30", "2008-06-18", ""))
+        self.assertEqual(sp.iso_date(None, today=False), "")
+        rec = sp.build_record({"phone number": "998901110001", "id": "ID 1", "postal code": "0", "home number": "-1", "date of birth": datetime(2009, 9, 7)})
+        self.assertEqual((rec["postal_code"], rec["home_number"], rec["date_of_birth"]), ("", "", "2009-09-07"))
+
+    def test_dry_run_reads_every_sheet_and_touches_nothing(self):
+        path = make_book([["1", "30/11/2026", "Ali", "A", "998901110001", "X", "ID 1", "-", ""]])
+        book = openpyxl.load_workbook(path)
+        rejected = book.create_sheet("Rejected")
+        rejected.append(["N", "Application date", "Name", "Phone number", "ID", "Conditional offer", "Comment"])
+        rejected.append(["1", "30/11/2026", "Vali", "998901110002", "ID 2", "Friends", "9-grade"])
+        rejected.append(["2", "30/11/2026", "Same", "998901110001", "ID 1", "", ""])
+        book.save(path)
+        with mock.patch.object(sp, "rest", side_effect=AssertionError("no database in a dry run")):
+            out = sp.run({"SHAREPOINT_EXCEL_PATH": str(path), "SHAREPOINT_SHEETS": "Sheet1,Rejected"}, dry=True)
+        self.assertEqual((out["rows"], out["created"], out["stages"], out["problems"]), (3, 2, {"New Application": 1, "Rejected": 1}, {"duplicate_id": 1}))
+
+    def test_wrong_sheet_name_fails_loudly(self):
+        with self.assertRaises(ValueError):
+            sp.run({"SHAREPOINT_EXCEL_PATH": str(make_book([])), "SHAREPOINT_SHEETS": "Nope"}, dry=True)
 
 
 if __name__ == "__main__":

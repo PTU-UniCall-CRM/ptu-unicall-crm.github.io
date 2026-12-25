@@ -1,13 +1,17 @@
 """Main admission list (SharePoint / OneDrive .xlsx) -> UniCall applicants.
 
-Reads ONLY the sheet SHAREPOINT_SHEET1 (default "Sheet1") from a temporary copy, so the master file is never locked or changed by the
-import. New rows become applicants (stage New Application, source "Website") and go straight to the Admissions desk. A lead that came
+Reads the sheets named in SHAREPOINT_SHEETS (a dry run suggests All,Rejected,IFY,IFYS,Bio; the first sheet wins per ID, so "All" comes first).
+Without it a live run reads only SHAREPOINT_SHEET1 (default "Sheet1"), so new code never loads the whole list on its own from a temporary copy, so the master file is never locked or changed by the import.
+New rows become applicants (source "Website") and go straight to the Admissions desk. Their stage comes from the Contract / Comment
+columns (see map_status): paid = Admitted, signed or sent = Contract Sent, inner exam = Exam/Interview, "reject" or not passed = Rejected,
+everything else = New Application. The Rejected sheet is imported as Rejected. A lead that came
 another way (same phone, ID not in the file) and is still untouched with Call Center moves to Admissions too: blank fields are filled,
 its source is kept. Other rows whose ID or phone already exist are skipped. Each changed result is written to import_log
 (rows = created + moved + existing + invalid, plus the rows that need attention). UniCall data is never overwritten. Optional WRITE_SHEET2=1 writes a status table (stage, operator, callback) to the sheet
 SHAREPOINT_SHEET2 (default "Sheet2") after a backup copy; Sheet1 is not touched.
 
     python sharepoint_sync.py          # one run, prints the result
+    python sharepoint_sync.py --dry-run [file.xlsx]  # counts only: reads the file, needs no database, writes nothing
     python sharepoint_sync.py --watch  # repeat every SHAREPOINT_INTERVAL seconds (default 60)
 """
 
@@ -23,7 +27,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
 
@@ -40,7 +44,7 @@ COLUMNS = {
     "disability": "disability", "country": "country", "city": "city", "district": "district", "street": "street",
     "home number": "home_number", "postal code": "postal_code", "extra documents": "extra_documents", "know us": "know_us",
 }
-EMPTY = {"", "-", "—", "none", "null", "n/a"}
+EMPTY = {"", "-", "-1", "0", "—", "none", "null", "n/a"}  # "0" and "-1" are filler left by the sheet formulas
 
 
 def clean(value: Any) -> str:
@@ -48,16 +52,21 @@ def clean(value: Any) -> str:
     return "" if text.lower() in EMPTY else text
 
 
-def iso_date(value: Any) -> str:
+def iso_date(value: Any, today: bool = True) -> str:
+    """ISO date, or "" for text that is not a date. An empty cell gives today when `today` is set."""
     if isinstance(value, datetime):
         return value.date().isoformat()
+    if isinstance(value, (int, float)) and 20000 < value < 80000:  # Excel serial number
+        return (datetime(1899, 12, 30) + timedelta(days=int(value))).date().isoformat()
     text = clean(value)
-    for fmt in ("%d/%m/%Y", "%d.%m.%Y", "%Y-%m-%d"):
+    if not text:
+        return datetime.now(timezone.utc).date().isoformat() if today else ""
+    for fmt in ("%d/%m/%Y", "%d.%m.%Y", "%Y-%m-%d", "%m/%d/%Y", "%Y-%m-%d %H:%M:%S"):  # d/m first; m/d only when the day is above 12
         try:
             return datetime.strptime(text, fmt).date().isoformat()
         except ValueError:
             pass
-    return datetime.now(timezone.utc).date().isoformat()
+    return ""
 
 
 def normalize_phone(value: Any) -> str:
@@ -76,10 +85,70 @@ def read_rows(path: Path, sheet_name: str) -> list[dict[str, Any]]:
         try:
             sheet = book[sheet_name]
             rows = sheet.iter_rows(values_only=True)
-            header = [str(h or "").strip().lower() for h in next(rows, [])]
+            header = [str(h or "").strip().lower().rstrip("_") for h in next(rows, [])]
             return [{**dict(zip(header, row)), "_row": n} for n, row in enumerate(rows, 2) if any(c not in (None, "") for c in row)]
         finally:
             book.close()
+
+
+def read_all(path: Path, names: list[str]) -> list[dict[str, Any]]:
+    """Rows of every wanted sheet that exists, in the order given. Raises when none exists, so a wrong sheet name is never silent."""
+    with tempfile.TemporaryDirectory() as tmp:
+        copy = Path(tmp) / "copy.xlsx"
+        shutil.copyfile(path, copy)
+        book = openpyxl.load_workbook(copy, read_only=True)
+        found = [n for n in names if n in book.sheetnames]
+        sheets = list(book.sheetnames)
+        book.close()
+    if not found:
+        raise ValueError(f"None of the sheets {names} exists in {path.name}; it has {sheets}. Set SHAREPOINT_SHEETS in .env.")
+    rows: list[dict[str, Any]] = []
+    for name in found:
+        for row in read_rows(path, name):
+            row["_sheet"] = name
+            if name.lower() == "rejected":  # this sheet's "Conditional offer" column holds know-us and its "Comment" holds the reason
+                row["know us"], row["_reject"] = row.get("conditional offer"), True
+            rows.append(row)
+    return rows
+
+
+REASONS = (("other_university", ("another uni", "other uni", "chose", "textile", "another plans", "other plans", "boshqa")),
+           ("fee", ("fee", "money", "expens", "price", "tuition", "pul")),
+           ("not_eligible", ("grade", "not pass", "failed", "age", "ielts", "english")),
+           ("no_answer", ("no answer", "not answer", "raqami", "unreachable")),
+           ("not_interested", ("not interested", "no interest", "don't want", "doesn")))
+
+
+def lost_reason(text: str) -> str:
+    low = text.lower()
+    return next((key for key, words in REASONS if any(w in low for w in words)), "other")
+
+
+def map_status(row: dict[str, Any]) -> dict[str, str]:
+    """UniCall stage for a row of the admission list, from its Contract, Comment and Reply text."""
+    contract, comment, reply = (clean(row.get(k)).lower() for k in ("contract", "comment", "reply"))
+    if row.get("_reject") or comment.startswith("reject") or "not pass" in contract:
+        reason = re.sub(r"^reject\w*[\s.:,-]*", "", clean(row.get("comment")), flags=re.I) if not row.get("_reject") else clean(row.get("comment"))
+        reason = reason or ("Did not pass the inner exam" if "not pass" in contract else "")
+        return {"stage": "Rejected", "admission_status": "Rejected", "workflow_owner": "completed", "lost": lost_reason(reason), "reason": reason}
+    if "paid" in contract:
+        return {"stage": "Admitted", "admission_status": "Admitted", "workflow_owner": "completed"}
+    if "exam" in contract or "exam" in reply:
+        return {"stage": "Exam/Interview", "admission_status": "In review", "workflow_owner": "admissions"}
+    if contract.startswith("sign") or contract in ("sent", "send", "waiting"):
+        return {"stage": "Contract Sent", "admission_status": "Contract issued", "workflow_owner": "admissions"}
+    return {"stage": "New Application", "admission_status": "In review", "workflow_owner": "admissions"}
+
+
+HEARD = (("Instagram", ("instagram", "ads", "reklama", "реклам")), ("School presentation", ("presentation", "school", "maktab", "principal", "teacher")),
+         ("Friends", ("friend", "sister", "brother", "father", "mother", "relative", "family", "student", "do'st", "tanish")),
+         ("Campus tour", ("campus", "tour")), ("Telegram", ("telegram",)), ("Seminar / marketers", ("seminar", "market")),
+         ("Website", ("website", "web", "google")))
+
+
+def heard_group(text: str) -> str:
+    low = text.lower()
+    return next((name for name, words in HEARD if any(w in low for w in words)), "Other" if low else "")
 
 
 def admission_task(key: str, message: str, now: str) -> dict[str, str]:
@@ -95,14 +164,22 @@ def build_record(row: dict[str, Any]) -> dict[str, Any] | None:
         return None
     heard = clean(row.get("know us"))
     now = datetime.now(timezone.utc).isoformat()
+    status = map_status(row)
+    fresh = status["stage"] == "New Application"
+    rec["date_of_birth"] = iso_date(row.get("date of birth"), today=False) or rec["date_of_birth"]
     rec.update(
         application_date=iso_date(row.get("application date")), phone_number=clean(row.get("phone number")), normalized_phone=phone,
-        know_us=SOURCE, comment=("Heard about us: " + heard) if heard else "", stage="New Application", priority="Normal",
-        workflow_owner="admissions", admission_status="In review", custom_fields={"admission_list_id": rec["applicant_id"], **({"heard_from": heard} if heard else {})},
-        workflow_tasks=[admission_task(rec["applicant_id"], "Imported from the main admission list", now)],
+        know_us=SOURCE, comment=("Heard about us: " + heard) if heard else "", stage=status["stage"], priority="Normal",
+        workflow_owner=status["workflow_owner"], admission_status=status["admission_status"],
+        custom_fields={"admission_list_id": rec["applicant_id"], **({"heard_from": heard, "heard_group": heard_group(heard)} if heard else {}),
+                       **({"_lost": status["lost"]} if "lost" in status else {})},
+        workflow_tasks=[admission_task(rec["applicant_id"], "Imported from the main admission list", now)] if fresh else [],
         workflow_events=[{"id": "xl-" + rec["applicant_id"], "timestamp": now, "actor": "Admission list",
-                          "team": "call_center", "kind": "lead", "action": "Imported from the main admission list", "note": ""}],
+                          "team": "call_center", "kind": "lead", "action": "Imported from the main admission list",
+                          "note": "" if fresh else "Stage taken from the list: " + status["stage"]}],
     )
+    if status.get("reason") is not None and status["stage"] == "Rejected":
+        rec["admission_notes"] = "[Rejection] " + (status["reason"] or "Rejected in the main admission list")
     return rec
 
 
@@ -190,24 +267,44 @@ def write_log(env: dict[str, str], path: Path, out: dict[str, int], problems: li
         print("import log not written:", exc.code, flush=True)  # migration 005 not applied yet: the import itself still counts
 
 
-def run(env: dict[str, str]) -> dict[str, int]:
+def sheet_names(env: dict[str, str], dry: bool = False) -> list[str]:
+    # A live run keeps reading only Sheet1 until SHAREPOINT_SHEETS is set on purpose, so updating the code never loads the whole list by itself.
+    wanted = env.get("SHAREPOINT_SHEETS") or ("All,Rejected,IFY,IFYS,Bio" if dry else env.get("SHAREPOINT_SHEET1") or "Sheet1")
+    return [n.strip() for n in wanted.split(",") if n.strip()]
+
+
+def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
+    """One pass. With dry=True nothing is read from or written to the database; the result also carries counts per stage."""
     path = Path(env["SHAREPOINT_EXCEL_PATH"])
-    rows = read_rows(path, env.get("SHAREPOINT_SHEET1", "Sheet1"))
-    ids, phones = existing_keys(env)
+    rows = read_all(path, sheet_names(env, dry))
+    ids, phones = (set(), {}) if dry else existing_keys(env)
     fresh: list[dict[str, Any]] = []
     file_ids = {clean(r.get("id")) for r in rows}
     existing = invalid = moved = 0
     problems: list[dict[str, Any]] = []  # row numbers and reasons only, no personal data
     seen: set[str] = set()
+    passports: set[str] = set()
+    stages: dict[str, int] = {}
     for row in rows:
         rec = build_record(row)
+        where = {"sheet": row["_sheet"], "row": row["_row"]}
         if rec is None:
             invalid += 1
-            problems.append({"row": row["_row"], "reason": "no_id" if not clean(row.get("id")) else "no_phone"})
+            problems.append({**where, "reason": "no_id" if not clean(row.get("id")) else "no_phone"})
             continue
+        if clean(row.get("application date")) and not isinstance(row.get("application date"), (datetime, int, float)) and not iso_date(row.get("application date"), today=False):
+            problems.append({**where, "reason": "bad_date"})
         if rec["applicant_id"] in seen:
-            problems.append({"row": row["_row"], "reason": "duplicate_id"})
+            problems.append({**where, "reason": "duplicate_id"})
+            existing += 1  # a repeat of an ID already read (an earlier sheet wins)
+            continue
         seen.add(rec["applicant_id"])
+        passport = rec["passport_series_number"].upper().replace(" ", "")
+        if passport and passport in passports:
+            problems.append({**where, "reason": "duplicate_passport"})
+        passports.add(passport)
+        if rec["stage"] == "Rejected" and "paid" in clean(row.get("contract")).lower():
+            problems.append({**where, "reason": "paid_but_rejected"})  # the reject comment wins; staff must look
         if rec["applicant_id"] in ids:
             existing += 1
             continue
@@ -222,14 +319,18 @@ def run(env: dict[str, str]) -> dict[str, int]:
                 existing += 1
                 # Someone else already has this phone: not imported, so staff must look at it.
                 if (lead.get("custom_fields") or {}).get("admission_list_id") != rec["applicant_id"]:
-                    problems.append({"row": row["_row"], "reason": "phone_in_use"})
+                    problems.append({**where, "reason": "phone_in_use"})
             continue
         ids.add(rec["applicant_id"])
         phones[rec["normalized_phone"]] = rec
         fresh.append(rec)
+        stages[rec["stage"]] = stages.get(rec["stage"], 0) + 1
+    if dry:
+        return {"rows": len(rows), "created": len(fresh), "existing": existing, "invalid": invalid, "stages": stages,
+                "problems": {r: sum(1 for p in problems if p["reason"] == r) for r in sorted({p["reason"] for p in problems})}}
     for start in range(0, len(fresh), 50):
         rest(env, "applicants?on_conflict=applicant_id", "POST", fresh[start:start + 50], "resolution=ignore-duplicates,return=minimal")
-    out = {"rows": len(rows), "created": len(fresh), "moved": moved, "existing": existing, "invalid": invalid, "sheet2": 0}
+    out = {"rows": len(rows), "created": len(fresh), "moved": moved, "existing": existing, "invalid": invalid, "sheet2": 0}  # stages: see dry run
     write_log(env, path, out, problems)
     if env.get("WRITE_SHEET2") == "1":
         out["sheet2"] = write_sheet2(env, path, rows, env.get("SHAREPOINT_SHEET2", "Sheet2"))
@@ -251,6 +352,10 @@ def load_env() -> dict[str, str]:
 
 
 if __name__ == "__main__":
+    if "--dry-run" in sys.argv:
+        args = [a for a in sys.argv[1:] if not a.startswith("--")]
+        print(json.dumps(run({**os.environ, "SHAREPOINT_EXCEL_PATH": args[0] if args else os.environ.get("SHAREPOINT_EXCEL_PATH", "")}, dry=True), indent=1))
+        sys.exit(0)
     settings = load_env()
     while True:
         try:
