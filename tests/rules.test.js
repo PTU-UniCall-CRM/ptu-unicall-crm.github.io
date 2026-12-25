@@ -120,6 +120,15 @@ const { open } = require('./lib');
   });
   assert.deepStrictEqual(r2, { viewOnly: [null, true], returned: true, newRule: ['admissions', 'In review', 'Call parents', 'admissions'], stageRule: ['Normal', 'Urgent', 2], spend: [100, 0],
     noReason: 'Docs Submitted', reject: ['Rejected', 'fee'], langs: true, log: [true, false, false], draft: [false, false] });
+  // engine in the page follows the database: source ignores case, a new lead keeps a priority other than Normal; Call Center is no owner; unusable rules are flagged
+  assert.deepStrictEqual(await page.evaluate(() => {
+    const keep = cfgRouting, c = cleanCfg({ routing: [{ on: 'new', when: { source: 'Instagram' }, set: { priority: 'High' } }, { on: 'new', when: { source: 'Website' }, set: { workflow_owner: 'call_center', priority: 'Low' } }] });
+    cfgRouting = c.routing;
+    const a = applyRouting({ know_us: 'instagram', priority: 'Normal' }, null), b = applyRouting({ know_us: 'instagram', priority: 'Urgent' }, null);
+    cfgRouting = keep;
+    const w = (on, set) => rbWarnings({ routing: [] }, { enabled: true, on, when: { stage: '', source: '', programme: '', priority: '' }, set: { workflow_owner: '', priority: '', operator_name: '', task: '', ...set } }, 0, { prog: [], ops: [] }).length;
+    return [a.priority, b.priority, c.routing[1].set.workflow_owner, rbActs({ set: { workflow_owner: 'call_center', priority: '', operator_name: '', task: '' } }).length, w('new', {}), w('stage', { task: 'x' }), w('new', { task: 'x' })];
+  }), ['High', 'Urgent', '', 0, 1, 1, 0]);
   const go = async q => { await page.goto(page.url().split('?')[0] + q); await page.waitForFunction(() => typeof uc2 !== 'undefined' && uc2.shellReady && applicants.length > 0); };
   await go('?preview=1');
   assert.deepStrictEqual(await page.evaluate(() => [getCfg().programmes, JSON.parse(localStorage.getItem('unicall_config')).programmes.includes('Draft programme'), document.getElementById('pageBar').textContent.includes(t('pvBar'))]), [['Draft programme'], false, true]);
