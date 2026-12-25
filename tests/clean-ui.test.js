@@ -101,9 +101,9 @@ const assert = require('assert');
 
   // roles
   const tabs = role => page.evaluate(r => { currentStaffRole = r; renderWorkspaceNavigation(); return [...document.querySelectorAll('#workspaceNavigation [role=tab]:not(.hidden)')].map(b => b.id.replace('workspaceTab', '')); }, role);
-  assert.deepStrictEqual(await tabs('call_center'), ['Call', 'Pipeline', 'Inbox', 'navReview', 'Dialer']);
-  assert.deepStrictEqual(await tabs('admissions'), ['Admission', 'Pipeline', 'Inbox', 'navReview']);
-  assert.strictEqual((await tabs('admin')).length, 8);
+  assert.deepStrictEqual(await tabs('call_center'), ['Call', 'Visits', 'Pipeline', 'Inbox', 'navReview', 'Dialer', 'Intake']);
+  assert.deepStrictEqual(await tabs('admissions'), ['Admission', 'Pipeline', 'Inbox', 'navReview', 'Intake']);
+  assert.strictEqual((await tabs('admin')).length, 10);
 
   // languages: labels change, nothing is cut off in the sidebar
   const seen = new Set();
