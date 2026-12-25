@@ -106,14 +106,19 @@ def read_all(path: Path, names: list[str]) -> list[dict[str, Any]]:
     for name in found:
         for row in read_rows(path, name):
             row["_sheet"] = name
-            if name.lower() == "rejected":  # this sheet's "Conditional offer" column holds know-us and its "Comment" holds the reason
-                row["know us"], row["_reject"] = row.get("conditional offer"), True
+            if name.lower() == "rejected":
+                # The sheet has no "Know us" header and the columns after "Home number" are shifted differently from row to row:
+                # [postal code,] know-us, reason...
+                tail = [t for t in (clean(row.get(k)) for k in ("postal code", "conditional offer", "comment", "столбец1", "столбец2")) if t]
+                postal = tail.pop(0) if tail and tail[0].isdigit() else ""
+                row.update({"postal code": postal, "know us": tail[0] if tail else "", "comment": " ".join(tail[1:]), "_reject": True})
             rows.append(row)
     return rows
 
 
-REASONS = (("other_university", ("another uni", "other uni", "chose", "textile", "another plans", "other plans", "boshqa")),
-           ("fee", ("fee", "money", "expens", "price", "tuition", "pul")),
+REASONS = (("other_university", ("another uni", "other uni", "chose", "textile", "another plans", "other plans", "boshqa", "abroad", "china", "narxoz", "tsue", "uzswlu",
+                                  "khorezm", "samarkand", "andijan", "khorizmi", "dtm", "diplomac", "university", "institute", "college", "british")),
+           ("fee", ("grant", "scholarship", "fee", "money", "expens", "price", "tuition", "pul")),
            ("not_eligible", ("grade", "not pass", "failed", "age", "ielts", "english")),
            ("no_answer", ("no answer", "not answer", "raqami", "unreachable")),
            ("not_interested", ("not interested", "no interest", "don't want", "doesn")))
@@ -127,10 +132,12 @@ def lost_reason(text: str) -> str:
 def map_status(row: dict[str, Any]) -> dict[str, str]:
     """UniCall stage for a row of the admission list, from its Contract, Comment and Reply text."""
     contract, comment, reply = (clean(row.get(k)).lower() for k in ("contract", "comment", "reply"))
-    if row.get("_reject") or comment.startswith("reject") or "not pass" in contract:
+    if any(w in contract for w in ("refund", "grant", "retake")) or contract in ("inner pass",) or re.fullmatch(r"[\d\-: ]+", contract):
+        return {"stage": "New Application", "admission_status": "In review", "workflow_owner": "admissions", "review": contract}  # unclear: held back
+    if row.get("_reject") or comment.startswith("reject") or "not pass" in contract or "reject" in contract:
         reason = re.sub(r"^reject\w*[\s.:,-]*", "", clean(row.get("comment")), flags=re.I) if not row.get("_reject") else clean(row.get("comment"))
         reason = reason or ("Did not pass the inner exam" if "not pass" in contract else "")
-        return {"stage": "Rejected", "admission_status": "Rejected", "workflow_owner": "completed", "lost": lost_reason(reason), "reason": reason}
+        return {"stage": "Rejected", "admission_status": "Rejected", "workflow_owner": "completed", "reason": reason, **({"lost": lost_reason(reason)} if reason else {})}  # no reason written = left unknown
     if "paid" in contract:
         return {"stage": "Admitted", "admission_status": "Admitted", "workflow_owner": "completed"}
     if "exam" in contract or "exam" in reply:
@@ -285,6 +292,8 @@ def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
     seen: set[str] = set()
     passports: set[str] = set()
     stages: dict[str, int] = {}
+    first_stage: dict[str, str] = {}
+    new_by_month: dict[str, int] = {}
     for row in rows:
         rec = build_record(row)
         where = {"sheet": row["_sheet"], "row": row["_row"]}
@@ -292,13 +301,20 @@ def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
             invalid += 1
             problems.append({**where, "reason": "no_id" if not clean(row.get("id")) else "no_phone"})
             continue
+        if map_status(row).get("review"):  # unclear Contract text (refund, grant, retake ...): staff decide, so it is not imported
+            problems.append({**where, "reason": "contract_review"})
+            invalid += 1
+            continue
         if clean(row.get("application date")) and not isinstance(row.get("application date"), (datetime, int, float)) and not iso_date(row.get("application date"), today=False):
             problems.append({**where, "reason": "bad_date"})
         if rec["applicant_id"] in seen:
             problems.append({**where, "reason": "duplicate_id"})
+            if row.get("_reject") and first_stage.get(rec["applicant_id"]) not in (None, "Rejected"):
+                problems.append({**where, "reason": "rejected_sheet_conflict"})  # the earlier sheet wins; staff decide
             existing += 1  # a repeat of an ID already read (an earlier sheet wins)
             continue
         seen.add(rec["applicant_id"])
+        first_stage[rec["applicant_id"]] = rec["stage"]
         passport = rec["passport_series_number"].upper().replace(" ", "")
         if passport and passport in passports:
             problems.append({**where, "reason": "duplicate_passport"})
@@ -325,14 +341,17 @@ def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
         phones[rec["normalized_phone"]] = rec
         fresh.append(rec)
         stages[rec["stage"]] = stages.get(rec["stage"], 0) + 1
+        if rec["stage"] == "New Application":
+            month = rec["application_date"][:7]
+            new_by_month[month] = new_by_month.get(month, 0) + 1
     if dry:
-        return {"rows": len(rows), "created": len(fresh), "existing": existing, "invalid": invalid, "stages": stages,
+        return {"rows": len(rows), "created": len(fresh), "existing": existing, "invalid": invalid, "stages": stages, "new_by_month": dict(sorted(new_by_month.items())),
                 "problems": {r: sum(1 for p in problems if p["reason"] == r) for r in sorted({p["reason"] for p in problems})}}
     for start in range(0, len(fresh), 50):
         rest(env, "applicants?on_conflict=applicant_id", "POST", fresh[start:start + 50], "resolution=ignore-duplicates,return=minimal")
     out = {"rows": len(rows), "created": len(fresh), "moved": moved, "existing": existing, "invalid": invalid, "sheet2": 0}  # stages: see dry run
     write_log(env, path, out, problems)
-    if env.get("WRITE_SHEET2") == "1":
+    if env.get("WRITE_SHEET2") == "1" and len(sheet_names(env)) == 1:  # a multi-sheet load never edits the workbook
         out["sheet2"] = write_sheet2(env, path, rows, env.get("SHAREPOINT_SHEET2", "Sheet2"))
     return out
 

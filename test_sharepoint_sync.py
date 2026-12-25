@@ -113,6 +113,34 @@ class SharepointSync(unittest.TestCase):
         self.assertEqual((rec["workflow_owner"], rec["custom_fields"]["_lost"], rec["admission_notes"]), ("completed", "other_university", "[Rejection] chose another university"))
         self.assertEqual(rec["workflow_tasks"], [])
 
+    def test_unclear_contract_text_is_held_back_and_reasons_are_grouped(self):
+        for text in ("refund", "paid (need to refund)", "grant", "inner pass", "cefr retake in june", "2026-08-04 00:00:00"):
+            self.assertTrue(sp.map_status({"contract": text}).get("review"), text)
+        self.assertEqual(sp.map_status({"contract": "paid (reject)"})["stage"], "Rejected")
+        self.assertEqual([sp.lost_reason(t) for t in ("wants only grant", "dtm good score", "study abroad", "9-grade", "he is getting married")],
+                         ["fee", "other_university", "other_university", "not_eligible", "other"])
+        self.assertNotIn("lost", sp.map_status({"comment": "reject"}))
+        path = make_book([["1", "30/11/2026", "Ali", "A", "998901110001", "X", "ID 1", "-", ""]])
+        book = openpyxl.load_workbook(path)
+        book.active.cell(1, 10, "Contract")
+        book.active.cell(2, 10, "refund")
+        book.save(path)
+        out = sp.run({"SHAREPOINT_EXCEL_PATH": str(path), "SHAREPOINT_SHEETS": "Sheet1"}, dry=True)
+        self.assertEqual((out["created"], out["invalid"], out["problems"]), (0, 1, {"contract_review": 1}))
+
+    def test_rejected_sheet_with_shifted_columns(self):
+        path = make_book([])
+        book = openpyxl.load_workbook(path)
+        sheet = book.create_sheet("Rejected")
+        sheet.append(["N", "Phone number", "ID", "Home number", "Postal code", "Conditional offer", "Comment", "Столбец1"])
+        sheet.append(["1", "998901110001", "ID 1", "3", None, "Maktabdan", "10-grade", None])
+        sheet.append(["2", "998901110002", "ID 2", "16", "School visit", "9-grade", None, None])
+        sheet.append(["3", "998901110003", "ID 3", "5", "100100", "Friends", "chose another university", None])
+        book.save(path)
+        rows = sp.read_all(path, ["Rejected"])
+        self.assertEqual([(r["know us"], r["comment"], r["postal code"]) for r in rows],
+                         [("Maktabdan", "10-grade", ""), ("School visit", "9-grade", ""), ("Friends", "chose another university", "100100")])
+
     def test_dates_and_junk(self):
         self.assertEqual((sp.iso_date("4/13/2026"), sp.iso_date("30/11/2026"), sp.iso_date(39617), sp.iso_date("soon")), ("2026-04-13", "2026-11-30", "2008-06-18", ""))
         self.assertEqual(sp.iso_date(None, today=False), "")
@@ -129,7 +157,7 @@ class SharepointSync(unittest.TestCase):
         book.save(path)
         with mock.patch.object(sp, "rest", side_effect=AssertionError("no database in a dry run")):
             out = sp.run({"SHAREPOINT_EXCEL_PATH": str(path), "SHAREPOINT_SHEETS": "Sheet1,Rejected"}, dry=True)
-        self.assertEqual((out["rows"], out["created"], out["stages"], out["problems"]), (3, 2, {"New Application": 1, "Rejected": 1}, {"duplicate_id": 1}))
+        self.assertEqual((out["rows"], out["created"], out["stages"], out["problems"]), (3, 2, {"New Application": 1, "Rejected": 1}, {"duplicate_id": 1, "rejected_sheet_conflict": 1}))
 
     def test_wrong_sheet_name_fails_loudly(self):
         with self.assertRaises(ValueError):
