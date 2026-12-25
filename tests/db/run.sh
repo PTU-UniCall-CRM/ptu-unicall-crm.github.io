@@ -31,10 +31,14 @@ for pass in 1 2; do
   run supabase/migrations/003_admin_config.sql
   run supabase/migrations/005_lead_rules.sql
   run supabase/migrations/006_ai_requests.sql
+  run supabase/migrations/007_school_visits.sql
 done
 run tests/db/assert.sql
 run tests/db/rules_assert.sql
 run tests/db/ai_assert.sql
+run tests/db/visits_assert.sql
+run supabase/rollback/007_school_visits.sql
+run supabase/migrations/007_school_visits.sql
 run supabase/rollback/006_ai_requests.sql
 run supabase/migrations/006_ai_requests.sql
 run supabase/rollback/001_cloud_pipeline.sql
