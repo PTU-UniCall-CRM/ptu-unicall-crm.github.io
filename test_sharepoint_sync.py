@@ -141,6 +141,17 @@ class SharepointSync(unittest.TestCase):
         self.assertEqual([(r["know us"], r["comment"], r["postal code"]) for r in rows],
                          [("Maktabdan", "10-grade", ""), ("School visit", "9-grade", ""), ("Friends", "chose another university", "100100")])
 
+    def test_old_intake_rows_are_listed_apart_and_closed_ones_are_not(self):
+        base = {"name": "A", "phone number": "998901110001", "id": "ID 1"}
+        new = sp.build_record(base, "2026")
+        self.assertEqual((new["custom_fields"]["intake"], new["workflow_tasks"], new["stage"]), ("2026", [], "New Application"))
+        sent = sp.build_record({**base, "contract": "sent"}, "2026")
+        self.assertEqual((sent["custom_fields"]["intake"], sent["stage"]), ("2026", "Contract Sent"))
+        for closed in ({"contract": "paid"}, {"comment": "reject"}):
+            self.assertNotIn("intake", sp.build_record({**base, **closed}, "2026")["custom_fields"])
+        self.assertNotIn("intake", sp.build_record(base)["custom_fields"])  # no label, no list: the live sync is unchanged
+        self.assertEqual(len(sp.build_record(base)["workflow_tasks"]), 1)
+
     def test_dates_and_junk(self):
         self.assertEqual((sp.iso_date("4/13/2026"), sp.iso_date("30/11/2026"), sp.iso_date(39617), sp.iso_date("soon")), ("2026-04-13", "2026-11-30", "2008-06-18", ""))
         self.assertEqual(sp.iso_date(None, today=False), "")

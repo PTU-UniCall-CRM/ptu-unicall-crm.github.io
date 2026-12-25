@@ -11,6 +11,7 @@ its source is kept. Other rows whose ID or phone already exist are skipped. Each
 SHAREPOINT_SHEET2 (default "Sheet2") after a backup copy; Sheet1 is not touched.
 
     python sharepoint_sync.py          # one run, prints the result
+    SHAREPOINT_INTAKE=2026 python sharepoint_sync.py   # one-time load of an old intake: unfinished rows go to the "2026 intake" list
     python sharepoint_sync.py --dry-run [file.xlsx]  # counts only: reads the file, needs no database, writes nothing
     python sharepoint_sync.py --watch  # repeat every SHAREPOINT_INTERVAL seconds (default 60)
 """
@@ -163,8 +164,10 @@ def admission_task(key: str, message: str, now: str) -> dict[str, str]:
             "message": message, "priority": "Normal", "status": "open", "created_at": now, "created_by": "Admission list"}
 
 
-def build_record(row: dict[str, Any]) -> dict[str, Any] | None:
-    """One applicants record, or None when the row has no usable phone or ID."""
+def build_record(row: dict[str, Any], intake: str = "") -> dict[str, Any] | None:
+    """One applicants record, or None when the row has no usable phone or ID.
+    With `intake` (e.g. "2026") a row that is not finished (not Admitted / Rejected) is marked custom_fields.intake and gets no admission task:
+    UniCall keeps it out of the daily queues and counts and shows it in the "2026 intake" list."""
     rec = {db: clean(row.get(header)) for header, db in COLUMNS.items() if db not in ("application_date", "know_us")}
     phone = normalize_phone(row.get("phone number"))
     if not phone or not rec["applicant_id"]:
@@ -172,14 +175,15 @@ def build_record(row: dict[str, Any]) -> dict[str, Any] | None:
     heard = clean(row.get("know us"))
     now = datetime.now(timezone.utc).isoformat()
     status = map_status(row)
-    fresh = status["stage"] == "New Application"
+    old = bool(intake) and status["stage"] not in ("Admitted", "Rejected")
+    fresh = status["stage"] == "New Application" and not old
     rec["date_of_birth"] = iso_date(row.get("date of birth"), today=False) or rec["date_of_birth"]
     rec.update(
         application_date=iso_date(row.get("application date")), phone_number=clean(row.get("phone number")), normalized_phone=phone,
         know_us=SOURCE, comment=("Heard about us: " + heard) if heard else "", stage=status["stage"], priority="Normal",
         workflow_owner=status["workflow_owner"], admission_status=status["admission_status"],
         custom_fields={"admission_list_id": rec["applicant_id"], **({"heard_from": heard, "heard_group": heard_group(heard)} if heard else {}),
-                       **({"_lost": status["lost"]} if "lost" in status else {})},
+                       **({"_lost": status["lost"]} if "lost" in status else {}), **({"intake": intake} if old else {})},
         workflow_tasks=[admission_task(rec["applicant_id"], "Imported from the main admission list", now)] if fresh else [],
         workflow_events=[{"id": "xl-" + rec["applicant_id"], "timestamp": now, "actor": "Admission list",
                           "team": "call_center", "kind": "lead", "action": "Imported from the main admission list",
@@ -295,7 +299,7 @@ def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
     first_stage: dict[str, str] = {}
     new_by_month: dict[str, int] = {}
     for row in rows:
-        rec = build_record(row)
+        rec = build_record(row, env.get("SHAREPOINT_INTAKE", ""))
         where = {"sheet": row["_sheet"], "row": row["_row"]}
         if rec is None:
             invalid += 1
@@ -345,7 +349,8 @@ def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
             month = rec["application_date"][:7]
             new_by_month[month] = new_by_month.get(month, 0) + 1
     if dry:
-        return {"rows": len(rows), "created": len(fresh), "existing": existing, "invalid": invalid, "stages": stages, "new_by_month": dict(sorted(new_by_month.items())),
+        return {"rows": len(rows), "created": len(fresh), "existing": existing, "invalid": invalid, "stages": stages,
+                "intake_list": sum(1 for r in fresh if r["custom_fields"].get("intake")), "new_by_month": dict(sorted(new_by_month.items())),
                 "problems": {r: sum(1 for p in problems if p["reason"] == r) for r in sorted({p["reason"] for p in problems})}}
     for start in range(0, len(fresh), 50):
         rest(env, "applicants?on_conflict=applicant_id", "POST", fresh[start:start + 50], "resolution=ignore-duplicates,return=minimal")
