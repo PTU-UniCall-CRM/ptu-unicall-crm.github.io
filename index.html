@@ -1894,7 +1894,7 @@ function t(key, vars) {
       document.getElementById('popIelts').textContent = c.ielts || '—';
       document.getElementById('popFee').textContent = c.fee_type || '—';
       document.getElementById('popWhereStudy').textContent = c.where_study || '—';
-      document.getElementById('popKnowUs').textContent = c.know_us || '—';
+      document.getElementById('popKnowUs').textContent = sourceLabel(sourceOf(c));
 
       document.getElementById('popDocBadges').innerHTML = renderDocBadgesHtml(c);
 
@@ -1909,7 +1909,7 @@ function t(key, vars) {
       document.getElementById('formReply').value = c.reply || '';
       document.getElementById('formContract').value = c.contract || '';
       document.getElementById('formNotes').value = '';
-      setSourceField(c.know_us ? sourceOf(c) : '');
+      setSourceField(c.know_us || '');
       document.getElementById('formSource').disabled = !!c.know_us && userRole() !== 'admin';
       callFormBase = { id: c.id, ...callFormValues() };
 
@@ -6527,48 +6527,6 @@ ${kb}`;
       schoolVisits = rows.concat(localVisits()).sort((x, y) => String(y.visit_date).localeCompare(String(x.visit_date)));
       return schoolVisits;
     }
-    function buildVisitsShell() {
-      const inp = 'px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white';
-      return `<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
-        <div class="flex flex-wrap items-end gap-2">
-          <label class="text-[10px] text-slate-500"><span data-i18n="visDate">${escapeHtml(t('visDate'))}</span><input id="visDate" type="date" class="block mt-1 ${inp}"/></label>
-          <label class="text-[10px] text-slate-500 flex-1 min-w-[12rem]"><span data-i18n="visSchool">${escapeHtml(t('visSchool'))}</span><input id="visSchool" list="schoolList" maxlength="200" class="block mt-1 w-full ${inp}"/></label>
-          <label class="text-[10px] text-slate-500"><span data-i18n="visVisitors">${escapeHtml(t('visVisitors'))}</span><input id="visVisitors" type="number" min="0" max="100000" class="block mt-1 w-24 ${inp}"/></label>
-          <label class="text-[10px] text-slate-500"><span data-i18n="visForms">${escapeHtml(t('visForms'))}</span><input id="visForms" type="number" min="0" max="100000" class="block mt-1 w-24 ${inp}"/></label>
-          <button type="button" data-act="visitAdd" data-i18n="visAdd" class="px-3 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold">${escapeHtml(t('visAdd'))}</button>
-        </div>
-        <p id="visTotal" class="text-xs font-semibold text-slate-700"></p>
-        <div class="overflow-x-auto"><table class="w-full text-xs"><thead><tr class="text-left text-slate-500 border-b border-slate-200"><th class="py-1.5 pr-3">${escapeHtml(t('visDate'))}</th><th class="pr-3">${escapeHtml(t('visSchool'))}</th><th class="pr-3">${escapeHtml(t('visVisitors'))}</th><th class="pr-3">${escapeHtml(t('visForms'))}</th><th class="pr-3">${escapeHtml(t('visRate'))}</th><th>${escapeHtml(t('visApplicants'))}</th></tr></thead><tbody id="visBody" class="divide-y divide-slate-100"></tbody></table></div>
-      </div>`;
-    }
-    function renderVisits() {
-      const body = document.getElementById('visBody'); if (!body) return;
-      const date = document.getElementById('visDate');
-      if (!date.value) date.value = new Date().toISOString().slice(0, 10);
-      const pct = (f, v) => v ? Math.round(100 * f / v) : 0;
-      const inUni = name => applicants.filter(a => !a.archived && String(a.custom_fields?.school || '').trim().toLowerCase() === name.trim().toLowerCase()).length;
-      body.innerHTML = schoolVisits.map(v => `<tr><td class="py-1.5 pr-3 whitespace-nowrap">${escapeHtml(String(v.visit_date))}</td><td class="pr-3">${escapeHtml(v.school)}</td><td class="pr-3">${Number(v.visitors)}</td><td class="pr-3">${Number(v.forms_filled)}</td><td class="pr-3">${pct(v.forms_filled, v.visitors)}%</td><td>${inUni(v.school)}</td></tr>`).join('')
-        || `<tr><td colspan="6" class="py-6 text-center text-slate-400">${escapeHtml(t('visEmpty'))}</td></tr>`;
-      const v = schoolVisits.reduce((x, r) => x + Number(r.visitors), 0), f = schoolVisits.reduce((x, r) => x + Number(r.forms_filled), 0);
-      document.getElementById('visTotal').textContent = t('visTotal', { n: schoolVisits.length, v, f, p: pct(f, v) });
-      fillSchoolList(true);
-    }
-    async function addSchoolVisit() {
-      const g = id => document.getElementById(id).value;
-      const row = { visit_date: g('visDate'), school: g('visSchool').trim(), visitors: parseInt(g('visVisitors'), 10), forms_filled: parseInt(g('visForms') || '0', 10) };
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(row.visit_date) || !row.school || row.school.length > 200 || !(row.visitors >= 0) || !(row.forms_filled >= 0) || row.forms_filled > row.visitors || row.visitors > 100000) { showToast(t('visNeed'), 'error'); return; }
-      let saved = false;
-      if (supabaseClient) {
-        const { error } = await supabaseClient.from('school_visits').insert({ ...row, created_by: currentStaffProfile?.full_name || '' });
-        saved = !error;
-        if (error) showToast(t('visLocal'), 'error');
-      }
-      if (!saved) { const rows = localVisits(); rows.unshift({ ...row, id: 'local-' + Date.now() }); localStorage.setItem(VISITS_KEY, JSON.stringify(rows.slice(0, 500))); }
-      else showToast(t('visSaved'), 'success');
-      ['visSchool', 'visVisitors', 'visForms'].forEach(id => { document.getElementById(id).value = ''; });
-      await loadSchoolVisits(); renderVisits(); renderWorkspaceNavigation();
-    }
-
     function buildIntakeShell() {
       return `<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 space-y-3">
         <p class="text-xs text-slate-600" data-i18n="intakeHint">${escapeHtml(t('intakeHint'))}</p>
@@ -7244,7 +7202,7 @@ ${kb}`;
     function ensureWorkspaces() {
       const main = document.querySelector('main');
       if (!main) return;
-      for (const [id, builder] of [['dialerWorkspace', buildDialerShell], ['analyticsWorkspace', buildAnalyticsShell], ['visitsWorkspace', buildVisitsShell], ['intakeWorkspace', buildIntakeShell]]) {
+      for (const [id, builder] of [['dialerWorkspace', buildDialerShell], ['analyticsWorkspace', buildAnalyticsShell], ['intakeWorkspace', buildIntakeShell]]) {
         let sec = document.getElementById(id);
         if (!sec) { sec = document.createElement('section'); sec.id = id; sec.className = 'workspace-view hidden space-y-4'; main.appendChild(sec); }
         sec.innerHTML = builder();
@@ -7738,7 +7696,6 @@ ${q}`;
       return el;
     }
     const CLICK = {
-      visitAdd: addSchoolVisit,
       intakeMove: el => intakeMove(el.dataset.id),
       admTabGo: el => setAdmTab(el.dataset.tab),
       callTabGo: el => {
@@ -7933,7 +7890,6 @@ ${q}`;
     const WS_DEFS = [
       { key: 'call', tab: 'workspaceTabCall', view: 'callCenterWorkspace', badge: 'callWorkspaceBadge', icon: 'headset', label: 'navCall', textId: 'workspaceTabCallText', roles: ['call_center', 'admin'] },
       { key: 'dialer', tab: 'workspaceTabDialer', view: 'dialerWorkspace', badge: 'dialerWorkspaceBadge', icon: 'zap', label: 'wsDialer', more: true, textId: 'workspaceTabDialerText', roles: ['call_center', 'admin'] },
-      { key: 'visits', tab: 'workspaceTabVisits', view: 'visitsWorkspace', badge: 'visitsWorkspaceBadge', icon: 'school', label: 'wsVisits', textId: 'workspaceTabVisitsText', roles: ['call_center', 'admin'] },
       { key: 'admission', tab: 'workspaceTabAdmission', view: 'admissionWorkspace', badge: 'admissionWorkspaceBadge', icon: 'clipboard-check', label: 'wsAdm', textId: 'workspaceTabAdmissionText', roles: ['admissions', 'admin'] },
       { key: 'pipeline', tab: 'workspaceTabPipeline', view: 'pipelineWorkspace', badge: 'pipelineWorkspaceBadge', icon: 'users', label: 'navApplicants', textId: 'workspaceTabPipelineText', roles: ['call_center', 'admissions', 'admin'] },
       { key: 'inbox', tab: 'workspaceTabInbox', view: 'igWorkspace', badge: 'igWorkspaceBadge', icon: 'instagram', label: 'navInbox', textId: 'workspaceTabInboxText', roles: ['call_center', 'admissions', 'admin'] },
@@ -7952,7 +7908,6 @@ ${q}`;
       return {
         call: act.filter(a => a.workflow_owner === 'call_center' && !isClosed(a)).length,
         dialer: isCallCenterRole() ? dialerQueue().length : 0,
-        visits: schoolVisits.length,
         intake: intakeApplicants.length,
         admission: act.filter(a => a.workflow_owner === 'admissions' && !isClosed(a)).length,
         pipeline: act.length,
@@ -7985,7 +7940,7 @@ ${q}`;
       document.getElementById('navReview').setAttribute('aria-selected', reviewing);
       document.getElementById('reviewBadge').textContent = unreviewed;
       document.getElementById('reviewBadge').classList.toggle('alert', unreviewed > 0);
-      if (!visible[currentWorkspace]) currentWorkspace = (WS_DEFS.find(w => visible[w.key]) || WS_DEFS[3]).key;
+      if (!visible[currentWorkspace]) currentWorkspace = (WS_DEFS.find(w => visible[w.key]) || WS_DEFS[2]).key;
       for (const w of WS_DEFS) {
         const tab = document.getElementById(w.tab), view = document.getElementById(w.view);
         if (!tab || !view) continue;
@@ -8029,7 +7984,6 @@ ${q}`;
       if (key === 'admission') renderAdmissionWorkspace();
       if (key === 'pipeline') { renderApplicants(); renderSystemInsights(); }
       if (key === 'dialer') renderDialer();
-      if (key === 'visits') loadSchoolVisits().then(renderVisits);
       if (key === 'intake') renderIntake();
       if (key === 'inbox') renderInbox();
       if (key === 'analytics') renderAnalytics();
@@ -8066,6 +8020,8 @@ ${q}`;
       // Source is first-touch: only an admin may change it once set (the DB trigger enforces the same).
       if (prior && listViewOnly(prior)) throw new Error(t('mListViewOnly'));
       if (prior && txt(prior.know_us) && userRole() !== 'admin') record.know_us = prior.know_us;
+      if (prior && userRole()==='admin' && record.know_us && record.know_us!==prior.know_us)
+        record.custom_fields = {...prior.custom_fields,...record.custom_fields,verified_source:record.know_us};
       if (currentStaffRole !== 'admissions') {
         const p = parsePhone(record.phone_number);
         record.normalized_phone = p.digits;
@@ -8668,8 +8624,17 @@ ${q}`;
     const DEFAULT_SOURCES = ['Instagram', 'Telegram', 'Campus visit', 'School visit', 'Phone call', 'Website', 'Friend referral', 'Education fair', 'Walk-in', 'Other', 'Instagram Ads'];
     const DEFAULT_PROGRAMMES = ['International Foundation Year', 'Pre-Foundation', 'MSci Pharmacy', 'BSc Biochemistry', 'BSc Biomedical Science', 'Industrial Pharmacy and Cosmetics', 'Biopharmaceuticals and Biotechnologies', 'Business Management', 'Business Data Analytics'];
     // written by name by the Instagram/Telegram Worker, Lead Ads, the ptu.uz form and list sync, and the call form: always in the list, only their shown name changes
-    const AUTO_SOURCES = ['Instagram', 'Telegram', 'Phone call', 'Website', 'Other', 'Instagram Ads'];
-    const SOURCE_ALIASES = [[/instagram ads|lead ?ads?|facebook|meta ads/i, 'Instagram Ads'], [/instagram|^ig\b/i, 'Instagram'], [/telegram|телеграм/i, 'Telegram'], [/campus|open day/i, 'Campus visit'], [/school (visit|fair)|staff visit/i, 'School visit'], [/phone/i, 'Phone call'], [/web|site|сайт/i, 'Website'], [/friend|referr|do‘st/i, 'Friend referral'], [/fair/i, 'Education fair']];
+    const AUTO_SOURCES = ['Admission list', 'Facebook', 'Facebook Ads', 'Meta Ads', 'Unknown', 'Instagram', 'Telegram', 'Phone call', 'Website', 'Other', 'Instagram Ads'];
+    const SOURCE_ALIASES = [
+      [/^(instagram|ig) (ads?|lead ads?|реклама)$/i,'Instagram Ads'],
+      [/^(facebook|fb) (ads?|lead ads?)$/i,'Facebook Ads'], [/^meta (ads?|lead ads?)$/i,'Meta Ads'],
+      [/^(instagram( dm| direct)?|ig|инстаграм)$/i,'Instagram'], [/^(facebook|fb|фейсбук)$/i,'Facebook'],
+      [/^(telegram( channel| bot| dm)?|tg|телеграм)$/i,'Telegram'],
+      [/^(campus( visit| tour)?|open day)$/i,'Campus visit'], [/^(school (visit|fair|presentation)|staff visit to school)$/i,'School visit'],
+      [/^(phone( call| inquiry)?|telephone|telefon|телефон)$/i,'Phone call'],
+      [/^(web|website|site|ptu\.uz|сайт|sayt)$/i,'Website'], [/^(friends?|friend referral|referral|do[‘’']st)$/i,'Friend referral'],
+      [/^(education fair|fair)$/i,'Education fair']
+    ];
 
     const LANGS3 = ['uz', 'ru', 'en'];
     const cleanLabel = (o, n = 40) => Object.fromEntries(LANGS3.map(l => [l, String((o && o[l]) || '').trim().slice(0, n)]));
@@ -9112,12 +9077,14 @@ ${q}`;
 
     function sourceOf(a) {
       const raw = String(a.know_us || '').trim();
-      if (!raw) return 'Other';
+      if (a.custom_fields?.admission_list_id && (!raw || /^website$/i.test(raw)) &&
+          !a.custom_fields?.verified_source && !a.custom_fields?.preserved_first_touch) return 'Admission list';
+      if (!raw) return 'Unknown';
       const names = getCfg().sources.map(s => s.name);
       const exact = names.find(n => n.toLowerCase() === raw.toLowerCase());
       if (exact) return exact;
       const hit = SOURCE_ALIASES.find(([re]) => re.test(raw));
-      return hit ? hit[1] : 'Other';
+      return hit ? hit[1] : 'Unknown';
     }
     let cfgSources = [];
     const sourceDefault = (name, l) => { const i = DEFAULT_SOURCES.indexOf(name); return i < 0 ? name : I18N[l]['src_' + i]; };
@@ -9225,7 +9192,7 @@ ${q}`;
         const h = txt(a.custom_fields?.heard_from || /^Heard about us: (.+)$/m.exec(a.comment || '')?.[1]).trim();
         if (!h) continue;
         told++;
-        if (sourceOf({ know_us: h }) !== sourceOf(a)) differ++;
+        if (!['Unknown','Admission list'].includes(sourceOf(a)) && sourceOf({ know_us: h }) !== 'Unknown' && sourceOf({ know_us: h }) !== sourceOf(a)) differ++;
       }
       return { raw, cohort, list, years: [...years].sort((x, y) => x[0] - y[0]), told, differ };
     }
@@ -9282,7 +9249,7 @@ ${q}`;
       for (const a of cohort) {
         const raw = txt(a.custom_fields?.heard_from || /^Heard about us: (.+)$/m.exec(a.comment || '')?.[1]).trim();
         if (!raw) continue;
-        const name = sourceOf({ know_us: raw }), key = name === 'Other' ? raw : sourceLabel(name);
+        const name = sourceOf({ know_us: raw }), key = ['Other','Unknown'].includes(name) ? raw : sourceLabel(name);
         heard.set(key, (heard.get(key) || 0) + 1);
       }
       const lostOf = a => a.custom_fields?._lost || (a.stage === 'Rejected' ? 'unknown' : '');

@@ -2,7 +2,7 @@
 
 Reads the sheets named in SHAREPOINT_SHEETS (a dry run suggests All,Rejected,IFY,IFYS,Bio; the first sheet wins per ID, so "All" comes first).
 Without it a live run reads only SHAREPOINT_SHEET1 (default "Sheet1"), so new code never loads the whole list on its own from a temporary copy, so the master file is never locked or changed by the import.
-New rows become applicants (source "Website") and go straight to the Admissions desk. Their stage comes from the Contract / Comment
+New rows become applicants (source "Admission list") and go straight to the Admissions desk. Their stage comes from the Contract / Comment
 columns (see map_status): paid = Admitted, signed or sent = Contract Sent, inner exam = Exam/Interview, "reject" or not passed = Rejected,
 everything else = New Application. The Rejected sheet is imported as Rejected. A lead that came
 another way (same phone, ID not in the file) and is still untouched with Call Center moves to Admissions too: blank fields are filled,
@@ -34,7 +34,7 @@ from typing import Any
 
 import openpyxl
 
-SOURCE = "Website"  # canonical UniCall source for rows that come from the ptu.uz application form
+SOURCE = "Admission list"  # intake channel; heard_from remains separate
 # Excel header (lower case) -> applicants column. "ID" is the applicant_id, "Phone number" also fills normalized_phone.
 COLUMNS = {
     "application date": "application_date", "name": "name", "last name": "last_name", "middle name": "middle_name",
@@ -148,10 +148,10 @@ def map_status(row: dict[str, Any]) -> dict[str, str]:
     return {"stage": "New Application", "admission_status": "In review", "workflow_owner": "admissions"}
 
 
-HEARD = (("Instagram", ("instagram", "ads", "reklama", "реклам")), ("School presentation", ("presentation", "school", "maktab", "principal", "teacher")),
+HEARD = (("Instagram", ("instagram", "инстаграм")), ("Facebook", ("facebook",)), ("Telegram", ("telegram", "телеграм")), ("School presentation", ("presentation", "school", "maktab", "principal", "teacher")),
          ("Friends", ("friend", "sister", "brother", "father", "mother", "relative", "family", "student", "do'st", "tanish")),
-         ("Campus tour", ("campus", "tour")), ("Telegram", ("telegram",)), ("Seminar / marketers", ("seminar", "market")),
-         ("Website", ("website", "web", "google")))
+         ("Campus tour", ("campus", "tour")), ("Advertising", ("ads", "reklama", "реклам")), ("Seminar / marketers", ("seminar", "market")),
+         ("Website", ("website", "web", "сайт", "sayt")))
 
 
 def heard_group(text: str) -> str:
@@ -183,7 +183,7 @@ def build_record(row: dict[str, Any], intake: str = "") -> dict[str, Any] | None
         know_us=SOURCE, comment=("Heard about us: " + heard) if heard else "", stage=status["stage"], priority="Normal",
         workflow_owner=status["workflow_owner"], admission_status=status["admission_status"],
         custom_fields={"admission_list_id": rec["applicant_id"], **({"heard_from": heard, "heard_group": heard_group(heard)} if heard else {}),
-                       **({"_lost": status["lost"]} if "lost" in status else {}), **({"intake": intake} if old else {})},
+                       **({"_lost": status["lost"]} if "lost" in status else {}), **({"admission_year": intake} if intake else {}), **({"intake": intake} if old else {})},
         workflow_tasks=[admission_task(rec["applicant_id"], "Imported from the main admission list", now)] if fresh else [],
         workflow_events=[{"id": "xl-" + rec["applicant_id"], "timestamp": now, "actor": "Admission list",
                           "team": "call_center", "kind": "lead", "action": "Imported from the main admission list",
@@ -215,6 +215,9 @@ def existing_keys(env: dict[str, str]) -> tuple[set[str], dict[str, dict[str, An
                          f"&order=id&limit=1000&offset={offset}")
         for item in page:
             ids.add(item["applicant_id"])
+            linked = (item.get("custom_fields") or {}).get("admission_list_id")
+            if linked:
+                ids.add(linked)
             if item["normalized_phone"] and phones.get(item["normalized_phone"], {"archived": True}).get("archived"):
                 phones[item["normalized_phone"]] = item
         if len(page) < 1000:
@@ -236,7 +239,7 @@ def move_to_admissions(env: dict[str, str], lead_id: str, rec: dict[str, Any]) -
     patch = {db: rec[db] for db in COLUMNS.values() if db not in ("applicant_id", "know_us") and rec.get(db) and not old.get(db)}
     patch.update(
         workflow_owner="admissions", admission_status="In review",
-        custom_fields={**rec["custom_fields"], **(old.get("custom_fields") or {}), "admission_list_id": rec["applicant_id"]},
+        custom_fields={**rec["custom_fields"], **(old.get("custom_fields") or {}), "preserved_first_touch": bool(old.get("know_us")), "admission_list_id": rec["applicant_id"]},
         workflow_tasks=[admission_task(rec["applicant_id"], note, now), *(old.get("workflow_tasks") or [])],
         workflow_events=[{"id": "xl-" + rec["applicant_id"], "timestamp": now, "actor": "Admission list", "team": "call_center",
                           "kind": "lead", "action": "Moved to Admissions: found in the main admission list", "note": note},
@@ -322,6 +325,8 @@ def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
         passport = rec["passport_series_number"].upper().replace(" ", "")
         if passport and passport in passports:
             problems.append({**where, "reason": "duplicate_passport"})
+            existing += 1
+            continue
         passports.add(passport)
         if rec["stage"] == "Rejected" and "paid" in clean(row.get("contract")).lower():
             problems.append({**where, "reason": "paid_but_rejected"})  # the reject comment wins; staff must look
@@ -330,7 +335,7 @@ def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
             continue
         lead = phones.get(rec["normalized_phone"])
         if lead is not None:
-            if should_move(lead, file_ids):
+            if not env.get("SHAREPOINT_INTAKE") and not env.get("CLOUD_READ_ONLY_MATCHES") and should_move(lead, file_ids):
                 move_to_admissions(env, lead["id"], rec)
                 lead["workflow_owner"] = "admissions"
                 lead["custom_fields"] = {"admission_list_id": rec["applicant_id"]}

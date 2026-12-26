@@ -27,11 +27,11 @@ class SharepointSync(unittest.TestCase):
     def test_record_mapping(self):
         rec = sp.build_record({"application date": "30/11/2026", "name": "Ali", "phone number": "998509941039", "id": "ID 1", "reply": "-", "know us": "From my father"})
         self.assertEqual((rec["application_date"], rec["normalized_phone"], rec["phone_number"], rec["reply"]), ("2026-11-30", "998509941039", "998509941039", ""))
-        self.assertEqual((rec["know_us"], rec["comment"], rec["stage"]), ("Website", "Heard about us: From my father", "New Application"))
+        self.assertEqual((rec["know_us"], rec["comment"], rec["stage"]), ("Admission list", "Heard about us: From my father", "New Application"))
 
     def test_new_rows_go_to_admissions_and_keep_the_answer(self):
         rec = sp.build_record({"name": "Ali", "phone number": "998901110009", "id": "ID 9", "know us": "Instagram"})
-        self.assertEqual((rec["workflow_owner"], rec["admission_status"], rec["know_us"]), ("admissions", "In review", "Website"))
+        self.assertEqual((rec["workflow_owner"], rec["admission_status"], rec["know_us"]), ("admissions", "In review", "Admission list"))
         self.assertEqual((rec["custom_fields"], rec["workflow_tasks"][0]["to_team"]), ({"admission_list_id": "ID 9", "heard_from": "Instagram", "heard_group": "Instagram"}, "admissions"))
 
     def test_lead_from_another_channel_moves_to_admissions_once(self):
@@ -93,7 +93,7 @@ class SharepointSync(unittest.TestCase):
 
     def test_sheet2_written_after_backup(self):
         path = make_book([["1", "30/11/2026", "Ali", "A", "998901110001", "X", "ID 1", "-", ""]])
-        found = [{"applicant_id": "ID 1", "stage": "Contacted", "operator_name": "Aziza", "priority": "High", "callback_date": None, "last_contact_at": None, "know_us": "Website"}]
+        found = [{"applicant_id": "ID 1", "stage": "Contacted", "operator_name": "Aziza", "priority": "High", "callback_date": None, "last_contact_at": None, "know_us": "Admission list"}]
         with mock.patch.object(sp, "rest", lambda *a, **k: found):
             n = sp.write_sheet2({}, path, sp.read_rows(path, "Sheet1"), "Sheet2")
         self.assertEqual(n, 1)

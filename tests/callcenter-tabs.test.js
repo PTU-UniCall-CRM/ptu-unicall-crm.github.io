@@ -30,20 +30,8 @@ const log = (...a) => console.log(...a);
     const r = await page.evaluate(id => ({ s: getApplicantById(id).custom_fields.school, opt: [...document.querySelectorAll('#schoolList option')].map(o => o.value) }), id);
     if (r.s !== 'Test school 7' || !r.opt.includes('Test school 7')) throw new Error(JSON.stringify(r));
   });
-  await T('school visits: bad rows are refused, a good one is listed with totals and offered as a school name', async () => {
-    await page.evaluate(() => switchWorkspace('visits'));
-    await page.waitForSelector('#visBody');
-    await page.fill('#visSchool', 'Bukhara school'); await page.fill('#visVisitors', '10'); await page.fill('#visForms', '11');
-    await page.click('[data-act=visitAdd]'); await page.waitForTimeout(200);
-    if (await page.evaluate(() => schoolVisits.length) !== 0) throw new Error('forms above visitors accepted');
-    await page.fill('#visForms', '4');
-    await page.click('[data-act=visitAdd]'); await page.waitForTimeout(300);
-    const r = await page.evaluate(() => ({ rows: document.querySelectorAll('#visBody tr').length, total: document.getElementById('visTotal').textContent, opt: [...document.querySelectorAll('#schoolList option')].map(o => o.value) }));
-    if (r.rows !== 1 || !/1 visits? · 10 visitors · 4 forms \(40%\)/.test(r.total) || !r.opt.includes('Bukhara school')) throw new Error(JSON.stringify(r));
-  });
-  await T('admissions cannot open school visits', async () => {
-    const roles = await page.evaluate(() => WS_DEFS.find(w => w.key === 'visits').roles);
-    if (roles.includes('admissions')) throw new Error(roles.join());
+  await T('school visits removed without removing school field', async () => {
+    if (await page.evaluate(() => WS_DEFS.some(w=>w.key==='visits') || !!document.querySelector('#workspaceTabVisits,#visitsWorkspace'))) throw Error('Visits panel present');
   });
   const miss = await page.evaluate(() => [...window.__missing]);
   log('MISSING', JSON.stringify(miss));
