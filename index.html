@@ -7426,6 +7426,79 @@ ${kb}`;
     }
 
     // ---- extended copilot (used by the legacy panel and the dialer) -----------
+    // Per-session memory only. Do not cache applicant prompts or follow-up drafts.
+    const quickAnswers = new WeakMap();
+    function officialFact(kb, q, lang) {
+      const normalize = s => s.toLowerCase().trim().replace(/[?!.]+$/, '').replace(/\s+/g,' ');
+      const query = normalize(q);
+      const labels = [
+        ['Admissions phone', /^(phone|phone number|admissions phone|admissions phone number|telefon|telefon raqami|телефон|номер телефона)$/],
+        ['Email', /^(email|e-mail|email address|почта|электронная почта|elektron pochta)$/],
+        ['Website', /^(website|official website|сайт|rasmiy sayt|sayt)$/],
+        ['Apply online', /^(apply online|application link|ссылка на заявку|ariza havolasi)$/]
+      ];
+      const lines = kb.split(/\r?\n/).map(s=>s.trim());
+      const exact = lines.filter(s=>s.startsWith('- ['+lang+'] ') && s.includes(' => ') &&
+        normalize(s.slice(7,s.indexOf(' => '))) === query);
+      if (exact.length) return exact.length===1 ? exact[0].split(' => ').slice(1).join(' => ').trim() : '';
+      const label = labels.find(([,test])=>test.test(query))?.[0];
+      if (!label) return '';
+      const prefix = '- ' + label + ': ';
+      const hits = lines.filter(s=>s.startsWith(prefix));
+      if (hits.length!==1 || /confirm|pending|unverified/i.test(hits[0])) return '';
+      const value = hits[0].slice(prefix.length).trim();
+      return lang==='en' ? value : value.split(/\s+\(/)[0];
+    }
+
+    async function liveCopilot(db,prompt,show,active) {
+      const fail = status => { throw Object.assign(new Error('Copilot'),{context:{status}}); };
+      const rpc = async (name,args) => {
+        const {data,error}=await db.rpc(name,args);
+        if(error) fail(error.code==='42501'?403:error.code==='54000'?429:502);
+        return data;
+      };
+      const id=await rpc('ask_ai',{p_prompt:prompt});
+      const start=Date.now();
+      let previous='';
+      while(active() && Date.now()-start<110000) {
+        await new Promise(resolve=>setTimeout(resolve,previous?300:400));
+        if(!active()) return '';
+        const row=await rpc('ai_answer',{p_id:id});
+        if(!active()) return '';
+        if(row?.status==='done' && row.reply?.trim()) return row.reply;
+        if(row?.status==='waiting' && Date.now()-start>15000) fail(502);
+        if(!['waiting','working'].includes(row?.status)) fail(502);
+        if(row.status==='working' && row.reply && row.reply!==previous) {
+          previous=row.reply;
+          show(previous+' ▍');
+        }
+      }
+      if(active()) fail(504);
+      return '';
+    }
+
+    async function quickCopilot(prompt,kb,q,applicant,show,active) {
+      const user=currentStaffProfile, db=supabaseClient;
+      if(!db || !user?.is_active || !user.user_id || user.role==='pending') return callAi(prompt);
+      if(prompt.length>40000) throw Object.assign(new Error('Prompt too long'),{context:{status:400}});
+      if(applicant) return liveCopilot(db,prompt,show,active);
+      const fact=officialFact(kb,q,currentLang);
+      if(fact) return fact;
+      let cache=quickAnswers.get(user);
+      if(!cache || cache.db!==db || cache.kb!==kb) {
+        cache={db,kb,items:new Map()};
+        quickAnswers.set(user,cache);
+      }
+      const hit=cache.items.get(prompt);
+      if(hit && hit.until>Date.now()) return hit.reply;
+      const reply=await liveCopilot(db,prompt,show,active);
+      if(reply && active() && reply.length<=4096) {
+        if(cache.items.size>=32) cache.items.delete(cache.items.keys().next().value);
+        cache.items.set(prompt,{until:Date.now()+300000,reply});
+      }
+      return reply;
+    }
+
     async function askCopilot(inputId = 'aiQuestionInput', outId = 'aiAnswerBox', btnId = 'aiAskBtn', applicant = null) {
       const q = document.getElementById(inputId)?.value.trim();
       if (!q) return;
@@ -7445,8 +7518,13 @@ ${kb}
 
 CALLER QUESTION:
 ${q}`;
-      try { out.textContent = await callAi(prompt); }
+      const staff=currentStaffProfile, lang=currentLang, client=supabaseClient;
+      const active=()=>staff===currentStaffProfile && lang===currentLang && client===supabaseClient &&
+        out.isConnected && (!applicant || uc2.dialerAiFor===applicant.id) && getConfig().kb===kb;
+      const show=value=>{if(active()) out.textContent=value;};
+      try { show(await quickCopilot(prompt,kb,q,applicant,show,active)); }
       catch (err) {
+        if(!active()) return;
         // the function's own reason is in the response body; err.message is only the library's generic text
         const status = err.context && err.context.status;
         const why = err.message === 'NO_AI' ? 'aiNoKey' : status === 403 ? 'aiErr403' : status === 429 ? 'aiErr429' : status === 504 ? 'aiErr504' : status ? 'aiErrDown' : 'aiErrNet';

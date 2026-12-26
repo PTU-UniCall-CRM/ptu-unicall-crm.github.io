@@ -5,6 +5,7 @@
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import sys
 import tempfile
@@ -91,13 +92,76 @@ def run_one(db) -> bool:
     return True
 
 
+# In-memory only, scoped to the staff member and the exact rendered prompt.
+_recent_answers = {}
+
+def progressive_answer(db, row):
+    """Stream on this RTX host only. The normal final RPC remains authoritative."""
+    import httpx
+    import json
+    prompt = row["prompt"]
+    if (db is None or not prompt.startswith("You are an expert University Admission Call Center Copilot.")
+            or os.getenv("REMOTE_AI_URL", "").rstrip("/") not in ("http://localhost:8000", "http://127.0.0.1:8000")):
+        return agent.remote_ai_client.chat(prompt)
+    payload = {"model": "unicall-local", "messages": [{"role":"user","content":prompt}],
+               "stream":True, "think":False, "keep_alive":-1}
+    answer, last, writes = "", 0.0, 0
+    try:
+        with httpx.stream("POST", "http://127.0.0.1:11434/api/chat", json=payload,
+                          timeout=90, trust_env=False) as response:
+            response.raise_for_status()
+            for line in response.iter_lines():
+                if not line:
+                    continue
+                item = json.loads(line)
+                if item.get("error"):
+                    break
+                answer += item.get("message", {}).get("content", "")
+                if item.get("done"):
+                    if answer.strip() and item.get("done_reason") != "length":
+                        return answer.strip()
+                    break
+                if answer.strip() and writes < 20 and time.monotonic()-last >= 0.45:
+                    try:
+                        db.table("ai_requests").update({"reply":answer}, returning="minimal").eq(
+                            "id",row["id"]).eq("status","working").execute()
+                        writes += 1
+                        last = time.monotonic()
+                    except Exception:
+                        writes = 20  # final answer still travels via finish_ai_request
+                        agent.log.warning("Copilot partial updates unavailable")
+    except (httpx.HTTPError, ValueError, KeyError):
+        pass
+    return agent.remote_ai_client.chat(prompt)
+
+
+def fast_answer(row, db=None):
+    prompt = row["prompt"]
+    if not (row.get("asked_by") and prompt.startswith("You are an expert University Admission Call Center Copilot.")
+            and "CALLER QUESTION:" in prompt and "APPLICANT CONTEXT" not in prompt):
+        return progressive_answer(db, row)
+    key = (row["asked_by"], hashlib.sha256(prompt.encode()).digest())
+    now = time.monotonic()
+    for old in list(_recent_answers):
+        if _recent_answers[old][0] <= now:
+            del _recent_answers[old]
+    if key in _recent_answers:
+        return _recent_answers[key][1]
+    reply = progressive_answer(db, row)
+    if isinstance(reply, str) and reply.strip() and len(reply) <= 4096:
+        if len(_recent_answers) >= 64:
+            del _recent_answers[next(iter(_recent_answers))]
+        _recent_answers[key] = (time.monotonic() + 300, reply)
+    return reply
+
+
 def answer_one(db) -> bool:
     """Answer one Copilot question (migration 006). False when nobody is waiting."""
     asked = db.rpc("claim_ai_request", {}).execute().data
     if not asked:
         return False
     try:
-        ok, reply = True, agent.remote_ai_client.chat(asked[0]["prompt"])
+        ok, reply = True, fast_answer(asked[0], db)
     except Exception as exc:  # noqa: BLE001 - the asker is told; the question is never logged
         ok, reply = False, ""
         agent.log.error("Copilot question failed: %s", type(exc).__name__)
@@ -107,18 +171,22 @@ def answer_one(db) -> bool:
 
 def answer_forever(connect) -> None:
     """Own thread and connection: a long call analysis must not keep staff waiting."""
+    active_until = 0.0
     db, down = None, False
     while True:
         try:
             db = db or connect()
             busy = answer_one(db)
+            if busy:
+                active_until = time.monotonic() + 30
             down = False
         except Exception as exc:  # noqa: BLE001 - network errors pass; log the first, not one every 2 seconds
             if not down:
                 agent.log.error("Copilot queue error, retrying: %s: %s", type(exc).__name__, exc)
             db, busy, down = None, False, True
         if not busy:
-            time.sleep(agent.POLL_SECONDS if down else CHAT_POLL_SECONDS)
+            delay = 0.25 if time.monotonic() < active_until else CHAT_POLL_SECONDS
+            time.sleep(agent.POLL_SECONDS if down else delay)
 
 
 def main() -> int:
