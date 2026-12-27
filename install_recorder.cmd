@@ -12,8 +12,8 @@ if not defined PY (
 )
 if not exist "%APP%" mkdir "%APP%"
 echo Downloading UniCall recorder...
-curl -fsSL -o "%TEMP%\unicall.zip" "https://github.com/PTU-UniCall-CRM/ptu-unicall-crm.github.io/archive/%UNICALL_REF%.zip" || goto fail
-tar -xf "%TEMP%\unicall.zip" -C "%APP%" --strip-components=1 || goto fail
+"%SystemRoot%\System32\curl.exe" -fsSL -o "%TEMP%\unicall.zip" "https://github.com/PTU-UniCall-CRM/ptu-unicall-crm.github.io/archive/%UNICALL_REF%.zip" || goto fail
+"%SystemRoot%\System32\tar.exe" -xf "%TEMP%\unicall.zip" -C "%APP%" --strip-components=1 || goto fail
 del "%TEMP%\unicall.zip"
 cd /d "%APP%" || goto fail
 if not exist ".venv\Scripts\python.exe" %PY% -m venv .venv || goto fail
