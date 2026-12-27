@@ -120,7 +120,7 @@ class Outbox:
         row = current()
         path = Path(row["original_file_path"])
         recorded = datetime.fromisoformat(row["created_at"])
-        object_path = f"{recorded:%Y/%m}/{recording_id}{path.suffix.lower()}"
+        object_path = f"{storage.folder}{recorded:%Y/%m}/{recording_id}{path.suffix.lower()}"
         mime = agent.MIME_BY_EXT.get(path.suffix.lower(), "application/octet-stream")
         if row["upload_status"] in ("queued", "uploading"):
             if not path.exists():
@@ -137,7 +137,7 @@ class Outbox:
             self.update(recording_id, upload_status="integrity_verified")
             row = current()
         meta = json.loads(row["meta"])
-        db.rpc("register_recording", {"p": {
+        db.rpc(storage.register, {"p": {
             "recording_id": recording_id, "source_hash": row["sha256"], "file_name": meta.get("file_name", path.name),
             "source_machine": agent.SOURCE_MACHINE, "call_type": row["call_type"], "capture_source": row["capture_source"],
             "recorded_at": row["created_at"], "audio_bucket": agent.AUDIO_BUCKET, "audio_path": row["cloud_storage_path"],
@@ -160,7 +160,9 @@ class Outbox:
 
 
 class Storage:
-    """Supabase Storage with the service key: resumable (TUS) above 6 MB, one request below."""
+    """Supabase Storage with the service key: resumable (TUS) above 6 MB, one request below. recorder.py signs in as staff instead."""
+
+    folder, register, upsert = "", "register_recording", "true"
 
     def __init__(self, url: str, key: str, bucket: str, client: httpx.Client | None = None):
         self.base = url.rstrip("/") + "/storage/v1"
@@ -168,11 +170,18 @@ class Storage:
         self.client = client or httpx.Client(timeout=120)
         self.headers = {"Authorization": f"Bearer {key}", "apikey": key}
 
+    @staticmethod
+    def _stored(response: httpx.Response) -> bool:
+        """Without upsert a repeated upload is refused as a duplicate (HTTP 400 with statusCode 409): the checksum decides next."""
+        return response.status_code == 409 or (response.status_code == 400 and '"409"' in response.text)
+
     def upload(self, path: Path, name: str, mime: str, resume_url: str, remember) -> None:
         size = path.stat().st_size
         if size <= CHUNK:
             response = self.client.post(f"{self.base}/object/{self.bucket}/{name}", content=path.read_bytes(),
-                                        headers={**self.headers, "content-type": mime, "x-upsert": "true"})
+                                        headers={**self.headers, "content-type": mime, "x-upsert": self.upsert})
+            if self._stored(response):
+                return
             response.raise_for_status()
             return
         tus = {**self.headers, "Tus-Resumable": "1.0.0"}
@@ -185,7 +194,9 @@ class Storage:
             values = {"bucketName": self.bucket, "objectName": name, "contentType": mime}
             meta = ",".join(f"{k} {base64.b64encode(v.encode()).decode()}" for k, v in values.items())
             created = self.client.post(f"{self.base}/upload/resumable",
-                                       headers={**tus, "Upload-Length": str(size), "Upload-Metadata": meta, "x-upsert": "true"})
+                                       headers={**tus, "Upload-Length": str(size), "Upload-Metadata": meta, "x-upsert": self.upsert})
+            if self._stored(created):
+                return
             created.raise_for_status()
             url, offset = created.headers["Location"], 0
             remember(url)
