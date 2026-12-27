@@ -4045,6 +4045,8 @@ ${combinedNotes}`;
   "shNotePh": "Type a note, press Enter",
   "shOpen": "Open",
   "shCount": "{n} leads",
+  "shEnglish": "Level of English",
+  "shGrade": "School grade",
   "shSaved": "Saved",
   "dispositionLogged": "{d} logged for {name}",
   "docChecklist": "Document checklist",
@@ -4610,6 +4612,8 @@ ${combinedNotes}`;
   "shNotePh": "Введите заметку, нажмите Enter",
   "shOpen": "Открыть",
   "shCount": "Лидов: {n}",
+  "shEnglish": "Уровень английского",
+  "shGrade": "Класс",
   "shSaved": "Сохранено",
   "dispositionLogged": "{d}: записано для {name}",
   "docChecklist": "Чек-лист документов",
@@ -5175,6 +5179,8 @@ ${combinedNotes}`;
   "shNotePh": "Izoh yozing, Enter bosing",
   "shOpen": "Ochish",
   "shCount": "Lidlar: {n}",
+  "shEnglish": "Ingliz tili darajasi",
+  "shGrade": "Maktab sinfi",
   "shSaved": "Saqlandi",
   "dispositionLogged": "{d}: {name} uchun saqlandi",
   "docChecklist": "Hujjatlar ro‘yxati",
@@ -6675,6 +6681,7 @@ ${kb}`;
     }
     // ---- Sheet view: every lead of the queue on one screen, edited in place like the team's Google Sheet ----
     function toLocalInput(iso) { const d = iso ? new Date(iso) : null; return d && !Number.isNaN(d.getTime()) ? `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}` : ''; }
+    const SHEET_GRADES = ['8', '9', '10', '11', 'Older'];
     function sheetNote(a) { const h = (Array.isArray(a.call_history) ? a.call_history : []).find(x => txt(x.note)); return h ? txt(h.note) : ''; }
     function renderDialerSheet(queue) {
       const d = uc2.dialer, box = document.getElementById('dialerSheet');
@@ -6687,18 +6694,20 @@ ${kb}`;
       const last = a => { const ms = lastContactMs(a); return ms ? fmtDateTime(new Date(ms).toISOString()) : '—'; };
       const cell = 'px-2 py-1.5 align-middle';
       const field = 'w-full px-1.5 py-1 text-xs border border-transparent hover:border-slate-300 focus:border-blue-500 rounded outline-none bg-transparent focus:bg-white';
-      body.innerHTML = `<div class="overflow-auto max-h-[70vh]"><table class="min-w-full text-xs"><thead class="sticky top-0 z-10 bg-slate-50 text-slate-500 text-left"><tr>${['colApplicant', 'colPhone', 'shSource', 'colFaculty', 'fieldStage', 'shLast', 'shNote', 'shNext', 'shStaff'].map(k => `<th class="${cell} font-semibold whitespace-nowrap">${escapeHtml(t(k))}</th>`).join('')}<th></th></tr></thead>
+      body.innerHTML = `<div class="overflow-auto max-h-[70vh]"><table class="min-w-full text-xs"><thead class="sticky top-0 z-10 bg-slate-50 text-slate-500 text-left"><tr>${['colApplicant', 'colPhone', 'shSource', 'shGrade', 'shEnglish', 'colFaculty', 'fieldStage', 'shLast', 'shNote', 'shNext', 'shStaff'].map(k => `<th class="${cell} font-semibold whitespace-nowrap">${escapeHtml(t(k))}</th>`).join('')}<th></th></tr></thead>
         <tbody class="divide-y divide-slate-100">${rows.map(a => { const id = escapeHtml(a.id); return `<tr class="hover:bg-blue-50/40" data-row="${id}">
           <td class="${cell} font-bold text-slate-900 whitespace-nowrap"><button type="button" data-act="sheetOpen" data-id="${id}" class="text-left hover:text-blue-700">${isHotLead(a) ? '🔥 ' : ''}${escapeHtml(fullName(a))}</button></td>
           <td class="${cell} font-mono text-[11px] whitespace-nowrap">${escapeHtml(formatPhone(a.phone_number))}</td>
           <td class="${cell} whitespace-nowrap">${escapeHtml(sourceOf(a))}</td>
+          <td class="${cell}"><select data-act="sheetGrade" data-id="${id}" aria-label="${escapeHtml(t('shGrade'))}" class="${field} w-20"><option value=""></option>${SHEET_GRADES.map(g => `<option ${a.custom_fields?.grade === g ? 'selected' : ''}>${g}</option>`).join('')}</select></td>
+          <td class="${cell}"><input type="text" data-act="sheetEnglish" data-id="${id}" value="${escapeHtml(a.custom_fields?.english || '')}" aria-label="${escapeHtml(t('shEnglish'))}" class="${field} w-24"/></td>
           <td class="${cell} max-w-[160px] truncate">${escapeHtml(a.faculty_type || '—')}</td>
           <td class="${cell}">${stageSelectHtml(a)}</td>
           <td class="${cell} whitespace-nowrap">${escapeHtml(last(a))}</td>
           <td class="${cell} min-w-[220px]"><input type="text" data-act="sheetNote" data-id="${id}" value="${escapeHtml(sheetNote(a))}" placeholder="${escapeHtml(t('shNotePh'))}" aria-label="${escapeHtml(t('shNote'))}" class="${field}"/></td>
           <td class="${cell}"><input type="datetime-local" data-act="sheetNext" data-id="${id}" value="${toLocalInput(a.callback_date)}" aria-label="${escapeHtml(t('shNext'))}" class="${field} ${a.callback_date && new Date(a.callback_date) < new Date() ? 'text-rose-600 font-bold' : ''}"/></td>
           <td class="${cell} whitespace-nowrap">${escapeHtml(a.operator_name || '—')}</td>
-          <td class="${cell}"><button type="button" data-act="sheetOpen" data-id="${id}" class="px-2 py-1 rounded-md border border-slate-300 hover:bg-slate-50 font-semibold">${escapeHtml(t('shOpen'))}</button></td></tr>`; }).join('') || `<tr><td colspan="10" class="p-6 text-center text-slate-400">${escapeHtml(t('dialerEmpty'))}</td></tr>`}</tbody></table>
+          <td class="${cell}"><button type="button" data-act="sheetOpen" data-id="${id}" class="px-2 py-1 rounded-md border border-slate-300 hover:bg-slate-50 font-semibold">${escapeHtml(t('shOpen'))}</button></td></tr>`; }).join('') || `<tr><td colspan="12" class="p-6 text-center text-slate-400">${escapeHtml(t('dialerEmpty'))}</td></tr>`}</tbody></table>
         ${queue.length > rows.length ? `<button type="button" data-act="sheetMore" class="w-full py-2 text-xs font-bold text-blue-700 hover:bg-blue-50">${escapeHtml(t('shMore', { n: queue.length - rows.length }))}</button>` : ''}</div>`;
     }
     async function sheetSave(id, patch, note) {
@@ -7887,6 +7896,8 @@ ${q}`;
       attachAudio: el => attachLocalAudio(el.dataset.rec, el.files && el.files[0]),
       dialerFilter: el => { uc2.dialer.filter = el.value; renderDialer(); },
       sheetNote: el => sheetSave(el.dataset.id, {}, el.value.trim()),
+      sheetGrade: el => { const a = getApplicantById(el.dataset.id); if (a) sheetSave(a.id, { custom_fields: { ...(a.custom_fields || {}), grade: el.value } }); },
+      sheetEnglish: el => { const a = getApplicantById(el.dataset.id); if (a) sheetSave(a.id, { custom_fields: { ...(a.custom_fields || {}), english: el.value.trim() } }); },
       sheetNext: el => sheetSave(el.dataset.id, { callback_date: el.value ? new Date(el.value).toISOString() : null }),
       dialerCbChoice: el => document.getElementById('dialerCbCustom').classList.toggle('hidden', el.value !== 'custom'),
       dialerAuto: el => { uc2.dialer.auto = el.checked; localStorage.setItem('unicall_auto_advance', el.checked ? '1' : '0'); },
