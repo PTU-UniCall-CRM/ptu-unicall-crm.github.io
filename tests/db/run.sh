@@ -33,6 +33,7 @@ for pass in 1 2; do
   run supabase/migrations/006_ai_requests.sql
   run supabase/migrations/007_school_visits.sql
   run supabase/migrations/009_staff_recordings.sql
+  run supabase/migrations/010_source_change.sql
 done
 run tests/db/assert.sql
 run tests/db/rules_assert.sql
@@ -41,6 +42,9 @@ run tests/db/visits_assert.sql
 run tests/db/recordings_assert.sql
 run supabase/rollback/009_staff_recordings.sql
 run supabase/migrations/009_staff_recordings.sql
+run tests/db/source_assert.sql
+run supabase/rollback/010_source_change.sql
+run supabase/migrations/010_source_change.sql
 run supabase/rollback/007_school_visits.sql
 run supabase/migrations/007_school_visits.sql
 run supabase/rollback/006_ai_requests.sql

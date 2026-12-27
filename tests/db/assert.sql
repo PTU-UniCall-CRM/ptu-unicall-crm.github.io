@@ -158,13 +158,15 @@ select pg_temp.ok((select count(*) = 0 from custom_values), 'admin deletes custo
 set test.uid = '00000000-0000-0000-0000-00000000000a';
 update applicants set custom_fields = '{"k":"v"}' where id = '11111111-1111-1111-1111-111111111111';
 select pg_temp.ok((select custom_fields = '{"k":"v"}' from applicants), 'admissions writes custom_fields');
--- lead source is set once; document gates need a written, append-only reason
+-- a source change needs its history entry; document gates need a written, append-only reason
 reset role;
 set test.uid = '00000000-0000-0000-0000-00000000000f';
 insert into applicants (id, applicant_id, name, know_us) values ('22222222-2222-2222-2222-222222222222', 'W-1', 'W', 'Instagram');
 set role authenticated;
 set test.uid = '00000000-0000-0000-0000-00000000000c';
-select pg_temp.expect_error($q$update applicants set know_us = 'Website' where applicant_id = 'W-1'$q$, 'set once');
+update applicants set know_us = 'Website' where applicant_id = 'W-1';
+select pg_temp.ok((select know_us = 'Website' and custom_fields #>> '{source_changes,0,from}' = 'Instagram' and custom_fields #>> '{source_changes,0,reason}' = '' from applicants where applicant_id = 'W-1'), 'call center may change the source; the database writes the history');
+update applicants set know_us = 'Instagram' where applicant_id = 'W-1';
 select pg_temp.expect_error($q$update applicants set stage_exceptions = '[{}]' where applicant_id = 'W-1'$q$, 'Call Center cannot');
 set test.uid = '00000000-0000-0000-0000-00000000000a';
 select pg_temp.expect_error($q$update applicants set stage = 'Contract Sent', reply = 'Confirmed' where applicant_id = 'W-1'$q$, 'written reason');
