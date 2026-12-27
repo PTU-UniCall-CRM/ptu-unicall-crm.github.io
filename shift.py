@@ -10,6 +10,8 @@ import sys
 import time
 from pathlib import Path
 
+import psutil
+
 import recording_agent as agent
 
 ROOT = Path(__file__).resolve().parent
@@ -54,7 +56,8 @@ def start(timeout: float = 30) -> int:
     agent.STOP_FILE.unlink(missing_ok=True)
     state = {"bridge": spawn("microsip_bridge.py")}
     if os.getenv("LOCAL_API_TOKEN", "").strip():
-        state["server"] = spawn("local_server.py")
+        pid = spawn("local_server.py")
+        state["server"] = {"pid": pid, "created": psutil.Process(pid).create_time()}
     if os.getenv("TELEGRAM_API_ID", "").strip():
         state["telegram"] = spawn("telegram_caller.py", "listen")  # exits on the stop file; logs if not signed in
     STATE.write_text(json.dumps(state), encoding="utf-8")
@@ -78,9 +81,14 @@ def stop(timeout: float = 600) -> int:
         state = json.loads(STATE.read_text(encoding="utf-8"))
     except (OSError, ValueError):
         state = {}
-    if state.get("server"):  # the local API holds no unsaved data; the image filter guards against a reused PID
-        subprocess.run(["taskkill", "/F", "/FI", f"PID eq {int(state['server'])}", "/FI", "IMAGENAME eq python*"],
-                       capture_output=True, check=False)
+    server = state.get("server")
+    if isinstance(server, dict):
+        try:
+            process = psutil.Process(server["pid"])
+            if process.create_time() == server["created"] and str(ROOT / "local_server.py") in process.cmdline():
+                process.terminate()
+        except psutil.NoSuchProcess:
+            pass
     STATE.unlink(missing_ok=True)
     if running():
         print("The watcher is still busy; it will stop when the current file is done.")

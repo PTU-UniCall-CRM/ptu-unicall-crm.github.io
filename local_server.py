@@ -146,6 +146,8 @@ def put_row(table: str, row: dict[str, Any]) -> dict[str, Any]:
             row["updated_at"] = utc_now()  # the server's clock is the version number
         if old and table == "applicants":
             row = _merge(old[0], row)
+        elif old and table == "custom_values":
+            row["data"] = {**old[0]["data"], **row["data"]}
         elif old and table == "calls":
             row = _guard_call(old[0], row)
         row.setdefault("created_at", utc_now())

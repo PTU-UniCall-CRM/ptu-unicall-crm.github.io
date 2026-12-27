@@ -151,12 +151,12 @@ class Outbox:
     def reconcile(self, db) -> None:
         """Mirror the cloud pipeline status of anything not finished yet."""
         open_ids = [r["recording_id"] for r in self.rows(
-            "upload_status = 'registered' and cloud_status not in ('awaiting_review', 'failed_terminal')")][:100]
-        if not open_ids:
-            return
-        response = db.table("call_recordings").select("recording_id,pipeline_status").in_("recording_id", open_ids).execute()
-        for item in response.data or []:
-            self.update(item["recording_id"], cloud_status=item["pipeline_status"])
+            "upload_status = 'registered' and cloud_status not in ('awaiting_review', 'failed_terminal')")]
+        for start in range(0, len(open_ids), 100):
+            batch = open_ids[start:start + 100]
+            response = db.table("call_recordings").select("recording_id,pipeline_status").in_("recording_id", batch).execute()
+            for item in response.data or []:
+                self.update(item["recording_id"], cloud_status=item["pipeline_status"])
 
 
 class Storage:

@@ -1,5 +1,9 @@
 # UniCall handoff
 
+## Audit fixes based on 67ce0ac
+
+Apply migration 008 before deploying the updated CRM and AI proxy. Deploy the worker and desktop scripts through their normal release process. Historical intake imports use year-qualified application IDs and retain the workbook ID in custom fields. Existing rows are recognized through their saved intake metadata. Regular transfers require a unique phone candidate and matching passport. The local publishing helper and conversion watcher have separate folder-only fixes.
+
 ## Verified at 5c2e412
 
 The public GitHub Pages CRM matched index.html after normalizing line endings. The Pages workflow publishes index.html and admin.html. Keep the private RTX control panel outside this repository.

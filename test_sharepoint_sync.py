@@ -36,7 +36,11 @@ class SharepointSync(unittest.TestCase):
 
     def test_lead_from_another_channel_moves_to_admissions_once(self):
         path = make_book([["1", "30/11/2026", "Ali", "A", "998901110001", "X", "ID 1", "-", "Friend"]])
-        lead = {"id": "u1", "applicant_id": "ID 270001", "normalized_phone": "998901110001", "workflow_owner": "call_center",
+        book = openpyxl.load_workbook(path)
+        book.active.cell(1, 10, "Passport series and number")
+        book.active.cell(2, 10, "DOC-1")
+        book.save(path)
+        lead = {"passport_series_number": "doc-1", "updated_at": "2026-01-01T00:00:00Z", "id": "u1", "applicant_id": "ID 270001", "normalized_phone": "998901110001", "workflow_owner": "call_center",
                 "admission_status": "Not started", "stage": "Contacted", "archived": False, "know_us": "Instagram", "name": "Alisher",
                 "workflow_tasks": [], "workflow_events": []}
         writes = []
@@ -46,7 +50,8 @@ class SharepointSync(unittest.TestCase):
                 return []
             if method != "GET":
                 writes.append((method, body))
-                return None
+                self.assertIn("updated_at=eq.", query)
+                return [{"id": lead["id"]}]
             return [dict(lead)]
 
         env = {"SHAREPOINT_EXCEL_PATH": str(path), "SUPABASE_URL": "https://x", "SUPABASE_SERVICE_ROLE_KEY": "k"}
@@ -59,6 +64,24 @@ class SharepointSync(unittest.TestCase):
             self.assertNotIn("name", patch)  # already filled in UniCall
             lead.update(workflow_owner="call_center", admission_status="In review")  # returned by Admissions
             self.assertEqual((sp.run(env)["moved"], len(writes)), (0, 1))
+
+    def test_same_sheet_rejected_before_database_access(self):
+        path = make_book([])
+        before = path.read_bytes()
+        with self.assertRaises(ValueError):
+            sp.run({"SHAREPOINT_EXCEL_PATH": str(path), "WRITE_SHEET2": "1", "SHAREPOINT_SHEET2": "sheet1"})
+        self.assertEqual(path.read_bytes(), before)
+
+    def test_year_scoped_keys_and_ambiguous_phones(self):
+        old = {"applicant_id": "ID 1", "normalized_phone": "123", "custom_fields": {"admission_year": "2026", "admission_list_id": "ID 1"}}
+        with mock.patch.object(sp, "rest", return_value=[old]):
+            ids, phones = sp.existing_keys({"SHAREPOINT_INTAKE": "2027"})
+        self.assertIn("2026:ID 1", ids)
+        self.assertNotIn("2027:ID 1", ids)
+        self.assertNotIn("123", phones)
+        with mock.patch.object(sp, "rest", return_value=[old, dict(old, applicant_id="other")]):
+            _, phones = sp.existing_keys({})
+        self.assertFalse(sp.same_passport(phones["123"], {"passport_series_number": "DOC-1"}))
 
     def test_rows_without_phone_or_id_are_skipped(self):
         self.assertIsNone(sp.build_record({"name": "A", "phone number": "12", "id": "ID 2"}))
@@ -78,7 +101,7 @@ class SharepointSync(unittest.TestCase):
                 return log.append(body) if method == "POST" else log[-1:]
             if method == "POST":
                 posted.extend(body)
-                return None
+                return [{"applicant_id": r["applicant_id"]} for r in body]
             return [{"applicant_id": "ID 1", "normalized_phone": "998901110001"}, {"applicant_id": "OTHER", "normalized_phone": "998901110003"}]
 
         with mock.patch.object(sp, "rest", fake_rest):
