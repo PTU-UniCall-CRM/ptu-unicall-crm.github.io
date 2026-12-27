@@ -49,6 +49,16 @@ calls will keep retrying. VB-Cable calls longer than an hour are split into two 
 
 `start_shift.bat` / `stop_shift.bat` (`python shift.py status` shows queue counts).
 
+## 4b. Operators' own PCs (no secret key)
+Send the operator only `install_recorder.cmd`. It installs to `%USERPROFILE%\PTU_UniCall`, connects MicroSIP, asks for the person's own
+UniCall account and starts with Windows (`recorder.py`). Run `supabase/migrations/009_staff_recordings.sql` first.
+- Any active staff account may send its own calls. The name on a recording comes from the account, not from the PC. An account switched off
+  in UniCall can no longer send; calls wait on the PC.
+- MicroSIP must be installed and opened once. Automatic recording and the folder are set by hand in MicroSIP (the installer shows how).
+- Only MicroSIP calls. Telegram and mobile calls are not recorded.
+- Never copy the `.env` of the call-centre PC to an operator. To update, run `install_recorder.cmd` again and restart Windows.
+- Check: `.venv\Scripts\python.exe recorder.py status`. Audio also stays on that PC in `data\Archive\spool` (see Retention).
+
 ## Monitoring and recovery
 - `select * from pipeline_metrics;` counts queued, processing, failed, awaiting review, approved, rejected, retries, latency.
 - PC logs: `LOG_DIR\recording_agent.jsonl` (phone numbers are masked). Uploads: `outbox` table in `processed_calls.db`.

@@ -42,3 +42,7 @@ eval/last_report.json
 *.bak
 _backup_audit_fixes/
 .claude/
+
+# recorder.py on an operator's PC: session, queue and call audio
+/data/
+/Recordings/

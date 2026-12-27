@@ -6,6 +6,7 @@ University admissions CRM + AI call center for PTU (Uzbekistan). Staff: `call_ce
 - `index.html`: the whole web app (single file, GitHub Pages). **This is the source of truth.** One classic `<script>`; sections are marked with banner comments (`grep -n "UC2-" index.html` lists the 2026 modules: core, actions, views, intel, dialer, analytics, import, shell, nav).
 - `supabase_setup.sql`: schema, RLS, triggers, indexes, `call-audio` bucket. **Must stay idempotent** (run it twice on a scratch Postgres before finishing).
 - `recording_agent.py`: Windows watcher (analysis through `remote_ai_client.py`, SQLite ledger `processed_calls.db`, retries, rotating JSON logs).
+- `recorder.py` + `install_recorder.cmd`: MicroSIP recorder for operators' own PCs. Signs in with the person's UniCall account (`009_staff_recordings.sql`); never put the service-role key there. Tests: `test_recorder.py`, `tests/db/recordings_assert.sql`.
 - `excel_sync.py`: two-way OneDrive `.xlsx` sync with `local_srm.db` (run by `local_server.py`).
 - `local_server.py`: local-only FastAPI + SQLite backend (`local_srm.db`, same field names as the SQL). `microsip_bridge.py` + `hooks/`: MicroSIP capture. Setup: `INTEGRATION_SETUP.md`.
 - `remote_ai_client.py`: client for the RTX 5070 PC; `rtx_server/`: what runs there (Whisper + Ollama, `setup_rtx.ps1`). No cloud AI anywhere: never add Gemini or another hosted model.
