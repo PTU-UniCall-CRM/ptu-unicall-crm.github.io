@@ -28,7 +28,11 @@ Deno.serve(async (req) => {
     if (data?.status === 'done') return reply(200, { text: data.reply });
     if (data?.status === 'failed' || data?.status === 'gone') return reply(502, { error: 'The AI PC could not answer' });
     // nobody picked it up: cloud_worker.py is not running, so let the browser use its built-in texts now
-    if (data?.status === 'waiting' && Date.now() - start > 15_000) return reply(502, { error: 'The AI PC is not connected' });
+    if (data?.status === 'waiting' && Date.now() - start > 15_000) {
+      await db.rpc('cancel_ai_request', { p_id: id });
+      return reply(502, { error: 'The AI PC is not connected' });
+    }
   }
+  await db.rpc('cancel_ai_request', { p_id: id });
   return reply(504, { error: 'The AI PC took too long' });
 });

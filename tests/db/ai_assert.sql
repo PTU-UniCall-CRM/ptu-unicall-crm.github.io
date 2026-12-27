@@ -29,5 +29,11 @@ select pg_temp.ok((select public.ai_answer(id) ->> 'status' = 'gone' from t_ai),
 select public.ask_ai('q') from generate_series(1, 5);
 select pg_temp.denied($q$select public.ask_ai('q')$q$, 'a sixth question at once');
 reset role;
+update public.ai_requests set created_at = now() - interval '3 minutes', status = 'working';
+set role authenticated;
+select public.ask_ai('back online');
+select public.merge_custom_values('call', 'audit-test', '{"hidden":"keep"}');
+select pg_temp.ok(public.merge_custom_values('call','audit-test','{"visible":1}') = '{"hidden":"keep","visible":1}'::jsonb, 'custom field merge');
+reset role;
 truncate public.ai_requests;
 do $$ begin raise warning 'AI QUEUE ASSERTIONS PASSED'; end $$;

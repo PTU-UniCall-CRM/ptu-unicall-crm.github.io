@@ -5,7 +5,7 @@ Without it a live run reads only SHAREPOINT_SHEET1 (default "Sheet1"), so new co
 New rows become applicants (source "Admission list") and go straight to the Admissions desk. Their stage comes from the Contract / Comment
 columns (see map_status): paid = Admitted, signed or sent = Contract Sent, inner exam = Exam/Interview, "reject" or not passed = Rejected,
 everything else = New Application. The Rejected sheet is imported as Rejected. A lead that came
-another way (same phone, ID not in the file) and is still untouched with Call Center moves to Admissions too: blank fields are filled,
+another way (unique phone match, matching passport, ID not in the file) and is still untouched with Call Center moves to Admissions too: blank fields are filled,
 its source is kept. Other rows whose ID or phone already exist are skipped. Each changed result is written to import_log
 (rows = created + moved + existing + invalid, plus the rows that need attention). UniCall data is never overwritten. Optional WRITE_SHEET2=1 writes a status table (stage, operator, callback) to the sheet
 SHAREPOINT_SHEET2 (default "Sheet2") after a backup copy; Sheet1 is not touched.
@@ -87,6 +87,8 @@ def read_rows(path: Path, sheet_name: str) -> list[dict[str, Any]]:
             sheet = book[sheet_name]
             rows = sheet.iter_rows(values_only=True)
             header = [str(h or "").strip().lower().rstrip("_") for h in next(rows, [])]
+            if not {"id", "phone number"}.issubset(header):
+                raise ValueError(f"Missing ID or phone number header in {sheet_name}")
             return [{**dict(zip(header, row)), "_row": n} for n, row in enumerate(rows, 2) if any(c not in (None, "") for c in row)]
         finally:
             book.close()
@@ -191,6 +193,8 @@ def build_record(row: dict[str, Any], intake: str = "") -> dict[str, Any] | None
     )
     if status.get("reason") is not None and status["stage"] == "Rejected":
         rec["admission_notes"] = "[Rejection] " + (status["reason"] or "Rejected in the main admission list")
+    if intake:
+        rec["applicant_id"] = f"{intake}:{rec['applicant_id']}"
     return rec
 
 
@@ -211,18 +215,29 @@ def existing_keys(env: dict[str, str]) -> tuple[set[str], dict[str, dict[str, An
     phones: dict[str, dict[str, Any]] = {}
     offset = 0
     while True:
-        page = rest(env, "applicants?select=id,applicant_id,normalized_phone,workflow_owner,admission_status,stage,archived,custom_fields"
+        page = rest(env, "applicants?select=id,applicant_id,normalized_phone,passport_series_number,workflow_owner,admission_status,stage,archived,custom_fields"
                          f"&order=id&limit=1000&offset={offset}")
         for item in page:
+            fields = item.get("custom_fields") or {}
+            year = fields.get("admission_year") or fields.get("intake")
+            linked = fields.get("admission_list_id")
             ids.add(item["applicant_id"])
-            linked = (item.get("custom_fields") or {}).get("admission_list_id")
             if linked:
-                ids.add(linked)
-            if item["normalized_phone"] and phones.get(item["normalized_phone"], {"archived": True}).get("archived"):
-                phones[item["normalized_phone"]] = item
+                ids.add(f"{year}:{linked}" if year else linked)
+            if year and linked and env.get("SHAREPOINT_INTAKE") and year != env["SHAREPOINT_INTAKE"]:
+                continue
+            phone = item["normalized_phone"]
+            if phone:
+                phones[phone] = item if phone not in phones else {"ambiguous": True}
         if len(page) < 1000:
             return ids, phones
         offset += 1000
+
+
+def same_passport(lead: dict[str, Any], rec: dict[str, Any]) -> bool:
+    def normalized(row):
+        return "".join(clean(row.get("passport_series_number")).upper().split())
+    return bool(normalized(rec)) and normalized(rec) == normalized(lead)
 
 
 def should_move(lead: dict[str, Any], file_ids: set[str]) -> bool:
@@ -232,8 +247,13 @@ def should_move(lead: dict[str, Any], file_ids: set[str]) -> bool:
             and lead.get("stage") not in ("Contract Sent", "Admitted", "Rejected"))
 
 
-def move_to_admissions(env: dict[str, str], lead_id: str, rec: dict[str, Any]) -> None:
-    old = rest(env, f"applicants?select=*&id=eq.{lead_id}")[0]
+def move_to_admissions(env: dict[str, str], lead_id: str, rec: dict[str, Any]) -> bool:
+    records = rest(env, f"applicants?select=*&id=eq.{lead_id}")
+    if not records:
+        return False
+    old = records[0]
+    if not old.get("updated_at") or not should_move(old, {rec["applicant_id"]}) or old.get("normalized_phone") != rec["normalized_phone"] or not same_passport(old, rec):
+        return False
     now = datetime.now(timezone.utc).isoformat()
     note = f"Also in the main admission list as {rec['applicant_id']} ({rec['name']} {rec['last_name']})"
     patch = {db: rec[db] for db in COLUMNS.values() if db not in ("applicant_id", "know_us") and rec.get(db) and not old.get(db)}
@@ -245,18 +265,32 @@ def move_to_admissions(env: dict[str, str], lead_id: str, rec: dict[str, Any]) -
                           "kind": "lead", "action": "Moved to Admissions: found in the main admission list", "note": note},
                          *(old.get("workflow_events") or [])])
     # The filters stop this from undoing a hand-over made since the row was read.
-    rest(env, f"applicants?id=eq.{lead_id}&workflow_owner=eq.call_center&admission_status=eq.Not%20started", "PATCH", patch, "return=minimal")
+    version = urllib.parse.quote(old["updated_at"], safe="")
+    return bool(rest(env, f"applicants?id=eq.{lead_id}&updated_at=eq.{version}&select=id", "PATCH", patch, "return=representation"))
+
+
+def validate_output_sheet(env, output):
+    if output.casefold() in {name.casefold() for name in sheet_names(env)}:
+        raise ValueError("Status output must use a separate worksheet")
 
 
 def write_sheet2(env: dict[str, str], path: Path, rows: list[dict[str, Any]], sheet_name: str) -> int:
+    validate_output_sheet(env, sheet_name)
+    original = path.stat()
+    prefix = env.get("SHAREPOINT_INTAKE", "")
     ids = [clean(r.get("id")) for r in rows if clean(r.get("id"))]
     found: dict[str, dict[str, Any]] = {}
     for start in range(0, len(ids), 100):
-        chunk = ",".join(urllib.parse.quote('"' + i + '"') for i in ids[start:start + 100])
-        select = "applicant_id,stage,operator_name,priority,callback_date,last_contact_at,know_us"
+        batch = ids[start:start + 100]
+        keys = batch + [f"{prefix}:{key}" for key in batch] if prefix else batch
+        chunk = ",".join(urllib.parse.quote('"' + key + '"') for key in keys)
+        select = "applicant_id,stage,operator_name,priority,callback_date,last_contact_at,know_us,custom_fields"
         for item in rest(env, f"applicants?select={select}&applicant_id=in.({chunk})") or []:
-            found[item["applicant_id"]] = item
-    shutil.copyfile(path, path.with_suffix(".xlsx.bak"))
+            fields = item.get("custom_fields") or {}
+            if prefix and (fields.get("admission_year") or fields.get("intake")) != prefix:
+                continue
+            key = fields.get("admission_list_id") if prefix else item["applicant_id"]
+            found[key or item["applicant_id"]] = item
     book = openpyxl.load_workbook(path)
     sheet = book[sheet_name] if sheet_name in book.sheetnames else book.create_sheet(sheet_name)
     sheet.delete_rows(1, sheet.max_row)
@@ -265,7 +299,17 @@ def write_sheet2(env: dict[str, str], path: Path, rows: list[dict[str, Any]], sh
         a = found.get(applicant_id)
         if a:
             sheet.append([applicant_id, a["stage"], a["operator_name"], a["priority"], a.get("callback_date") or "", a.get("last_contact_at") or "", a["know_us"]])
-    book.save(path)
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        candidate = Path(tmp) / "output.xlsx"
+        book.save(candidate)
+        book.close()
+        backup = Path(tmp) / "backup.xlsx"
+        shutil.copyfile(path, backup)
+        current = path.stat()
+        if (current.st_mtime_ns, current.st_size) != (original.st_mtime_ns, original.st_size):
+            raise PermissionError("Workbook changed during sync")
+        backup.replace(path.with_suffix(".xlsx.bak"))
+        candidate.replace(path)
     return len(found)
 
 
@@ -290,6 +334,8 @@ def sheet_names(env: dict[str, str], dry: bool = False) -> list[str]:
 def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
     """One pass. With dry=True nothing is read from or written to the database; the result also carries counts per stage."""
     path = Path(env["SHAREPOINT_EXCEL_PATH"])
+    if not dry and env.get("WRITE_SHEET2") == "1":
+        validate_output_sheet(env, env.get("SHAREPOINT_SHEET2", "Sheet2"))
     rows = read_all(path, sheet_names(env, dry))
     ids, phones = (set(), {}) if dry else existing_keys(env)
     fresh: list[dict[str, Any]] = []
@@ -335,8 +381,11 @@ def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
             continue
         lead = phones.get(rec["normalized_phone"])
         if lead is not None:
-            if not env.get("SHAREPOINT_INTAKE") and not env.get("CLOUD_READ_ONLY_MATCHES") and should_move(lead, file_ids):
-                move_to_admissions(env, lead["id"], rec)
+            if not env.get("SHAREPOINT_INTAKE") and not env.get("CLOUD_READ_ONLY_MATCHES") and should_move(lead, file_ids) and same_passport(lead, rec):
+                if not move_to_admissions(env, lead["id"], rec):
+                    problems.append({**where, "reason": "concurrent_change"})
+                    existing += 1
+                    continue
                 lead["workflow_owner"] = "admissions"
                 lead["custom_fields"] = {"admission_list_id": rec["applicant_id"]}
                 moved += 1
@@ -357,9 +406,14 @@ def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
         return {"rows": len(rows), "created": len(fresh), "existing": existing, "invalid": invalid, "stages": stages,
                 "intake_list": sum(1 for r in fresh if r["custom_fields"].get("intake")), "new_by_month": dict(sorted(new_by_month.items())),
                 "problems": {r: sum(1 for p in problems if p["reason"] == r) for r in sorted({p["reason"] for p in problems})}}
+    created = 0
     for start in range(0, len(fresh), 50):
-        rest(env, "applicants?on_conflict=applicant_id", "POST", fresh[start:start + 50], "resolution=ignore-duplicates,return=minimal")
-    out = {"rows": len(rows), "created": len(fresh), "moved": moved, "existing": existing, "invalid": invalid, "sheet2": 0}  # stages: see dry run
+        batch = fresh[start:start + 50]
+        inserted = rest(env, "applicants?on_conflict=applicant_id&select=applicant_id", "POST", batch,
+                        "resolution=ignore-duplicates,return=representation")
+        created += len(inserted)
+        existing += len(batch) - len(inserted)
+    out = {"rows": len(rows), "created": created, "moved": moved, "existing": existing, "invalid": invalid, "sheet2": 0}  # stages: see dry run
     write_log(env, path, out, problems)
     if env.get("WRITE_SHEET2") == "1" and len(sheet_names(env)) == 1:  # a multi-sheet load never edits the workbook
         out["sheet2"] = write_sheet2(env, path, rows, env.get("SHAREPOINT_SHEET2", "Sheet2"))

@@ -7429,23 +7429,28 @@ ${kb}`;
         return data;
       };
       const id=await rpc('ask_ai',{p_prompt:prompt});
-      const start=Date.now();
-      let previous='';
-      while(active() && Date.now()-start<110000) {
-        await new Promise(resolve=>setTimeout(resolve,previous?300:400));
-        if(!active()) return '';
-        const row=await rpc('ai_answer',{p_id:id});
-        if(!active()) return '';
-        if(row?.status==='done' && row.reply?.trim()) return row.reply;
-        if(row?.status==='waiting' && Date.now()-start>15000) fail(502);
-        if(!['waiting','working'].includes(row?.status)) fail(502);
-        if(row.status==='working' && row.reply && row.reply!==previous) {
-          previous=row.reply;
-          show(previous+' ▍');
+      let completed=false;
+      try {
+        const start=Date.now();
+        let previous='';
+        while(active() && Date.now()-start<110000) {
+          await new Promise(resolve=>setTimeout(resolve,previous?300:400));
+          if(!active()) return '';
+          const row=await rpc('ai_answer',{p_id:id});
+          if(!active()) return '';
+          if(row?.status==='done' && row.reply?.trim()) { completed=true; return row.reply; }
+          if(row?.status==='waiting' && Date.now()-start>15000) fail(502);
+          if(!['waiting','working'].includes(row?.status)) fail(502);
+          if(row.status==='working' && row.reply && row.reply!==previous) {
+            previous=row.reply;
+            show(previous+' ▍');
+          }
         }
+        if(active()) fail(504);
+        return '';
+      } finally {
+        if(!completed) await Promise.resolve(db.rpc('cancel_ai_request',{p_id:id})).catch(() => {});
       }
-      if(active()) fail(504);
-      return '';
     }
 
     async function quickCopilot(prompt,kb,q,applicant,show,active) {
@@ -9057,7 +9062,18 @@ ${q}`;
     async function cvLoad() {
       if (!supabaseClient && !srv.on) return;
       try {
-        const rows = supabaseClient ? (await supabaseClient.from('custom_values').select('*').limit(5000)).data : await srvFetch('/api/custom_values'); // shortcut: first 5000 rows only, page it beyond that
+        const rows = [];
+        if (supabaseClient) {
+          let offset = 0;
+          while (true) {
+            const { data, error } = await supabaseClient.from('custom_values').select('*')
+              .order('entity').order('record_id').range(offset, offset + 499);
+            if (error) throw error;
+            if (!data.length) break;
+            rows.push(...data);
+            offset += data.length;
+          }
+        } else rows.push(...await srvFetch('/api/custom_values'));
         for (const k of Object.keys(cv)) delete cv[k];
         for (const r of rows || []) cv[r.entity + ':' + r.record_id] = r.data || {};
       } catch (e) { console.warn('Custom values unavailable', e.message); } // migration 003 not applied yet
@@ -9065,9 +9081,14 @@ ${q}`;
     async function cvSave(entity, id, data) {
       const key = entity + ':' + id;
       try {
-        if (supabaseClient) { const { error } = await supabaseClient.from('custom_values').upsert({ entity, record_id: String(id), data }); if (error) throw error; }
-        else if (srv.on) await srvFetch('/api/custom_values/' + encodeURIComponent(key), { method: 'PUT', body: JSON.stringify({ entity, record_id: String(id), data }) });
-        cv[key] = data;
+        if (supabaseClient) {
+          const result = await supabaseClient.rpc('merge_custom_values', { p_entity: entity, p_id: String(id), p_changes: data });
+          if (result.error) throw result.error;
+          cv[key] = result.data;
+        } else if (srv.on) {
+          const row = await srvFetch('/api/custom_values/' + encodeURIComponent(key), { method: 'PUT', body: JSON.stringify({ entity, record_id: String(id), data }) });
+          cv[key] = row.data;
+        } else cv[key] = { ...cv[key], ...data };
         if (!supabaseClient && !srv.on) localStorage.setItem(CV_KEY, JSON.stringify(cv));
         return true;
       } catch (e) { showToast(`${t('saveFailed')} ${e.message || e}`, 'error'); return false; }
@@ -9079,10 +9100,13 @@ ${q}`;
         if (!c) continue; // hidden for this role
         const v = f.type === 'bool' ? c.checked : c.value.trim();
         if (f.required && v === '') { c.focus(); return showToast(t('cfRequired', { name: subLabel(f) }), 'error'); }
+        const original = f.type === 'bool' ? c.defaultChecked : f.type === 'select'
+          ? Array.from(c.options).find(o => o.defaultSelected)?.value || '' : c.defaultValue;
+        if (entity !== 'applicant' && v === original) continue;
         vals[f.key] = f.type === 'number' && v !== '' ? Number(v) : v;
       }
       const data = { ...cfValues(entity, id), ...vals }; // keeps _sub and values of removed fields
-      const ok = entity === 'applicant' ? !!(await patchApplicant(id, { custom_fields: data }, { action: t('evtFields') })) : await cvSave(entity, id, data);
+      const ok = entity === 'applicant' ? !!(await patchApplicant(id, { custom_fields: data }, { action: t('evtFields') })) : await cvSave(entity, id, vals);
       if (!ok) return;
       showToast(t('cfSaved'), 'success');
       if (entity === 'applicant') refreshAllViews();

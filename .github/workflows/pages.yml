@@ -3,16 +3,46 @@ name: pages
 on:
   push:
     branches: [main]
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
   pages: write
   id-token: write
 concurrency:
-  group: pages
+  group: pages-${{ github.ref }}
   cancel-in-progress: false
 jobs:
+  agent-tests:
+    permissions:
+      contents: read
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: choco install ffmpeg -y --no-progress
+      - run: python -m pip install -r requirements-eval.txt requests scipy numpy python-multipart faster-whisper
+      - run: npm run test:agent
+  web-db-tests:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - run: npm run test:db
   deploy:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [agent-tests, web-db-tests]
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -24,9 +54,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm test
-      - run: npm run test:db
+      - run: npm run css
       # only the app: never the scripts, docs or SQL next to it
       - run: mkdir _site && cp index.html admin.html _site/
       - uses: actions/upload-pages-artifact@v3
