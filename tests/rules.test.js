@@ -1,4 +1,4 @@
-// Contract / admission without full documents needs a written reason; the lead source is set once.
+// Contract / admission without full documents needs a written reason; any staff may change the lead source and the change is kept.
 const assert = require('assert');
 const { open } = require('./lib');
 (async () => {
@@ -29,7 +29,7 @@ const { open } = require('./lib');
     out.admitted = [get().stage, get().stage_exceptions.map(x => x.to_stage)];
     currentStaffRole = 'call_center';
     await upsertApplicantRecord({ ...get(), know_us: 'Website' });
-    out.source = get().know_us;
+    out.source = [get().know_us, get().custom_fields.source_changes.map(c => c.from + '>' + c.to)];
     currentStaffRole = 'admin';
     await upsertApplicantRecord({ ...get(), comment: 'Heard about us: Instagram' });
     uc2.range = { key: 'custom', from: '2000-01-01', to: '2100-01-01' };
@@ -37,7 +37,7 @@ const { open } = require('./lib');
     out.heard = document.getElementById('anSources').textContent.includes(t('srcHeard'));
     return out;
   });
-  assert.deepStrictEqual(r, { shortReason: 'Docs Submitted', contract: ['Contract Sent', 1, true], badge: true, noContract: 'Contract Sent', notConfirmed: ['Contract Sent', 'Issued'], signed: ['Signed', true], admitted: ['Admitted', ['Contract Sent']], source: 'Telegram', heard: true });
+  assert.deepStrictEqual(r, { shortReason: 'Docs Submitted', contract: ['Contract Sent', 1, true], badge: true, noContract: 'Contract Sent', notConfirmed: ['Contract Sent', 'Issued'], signed: ['Signed', true], admitted: ['Admitted', ['Contract Sent']], source: ['Website', ['Telegram Channel>Telegram', 'Telegram>Website']], heard: true });
   // the way back from every decision, in the state a real record was left in
   const back = await page.evaluate(async () => {
     setLanguage('en'); currentStaffRole = 'admin';

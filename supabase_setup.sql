@@ -444,7 +444,7 @@ declare
     'reply', 'contract', 'stage', 'admission_status', 'admission_notes',
     'admission_checklist', 'workflow_owner', 'workflow_tasks', 'workflow_events',
     'updated_at', 'lead_score', 'custom_fields',
-    'parent_name', 'parent_phone', 'parent_status', 'visit_at', 'visit_status', 'stage_exceptions'
+    'parent_name', 'parent_phone', 'parent_status', 'visit_at', 'visit_status', 'stage_exceptions', 'know_us'
   ];
   has_completed_admission_task boolean := false;
   has_open_call_task boolean := false;
@@ -536,9 +536,6 @@ begin
       raise exception 'Only a Call Center hand-off may initialise the Admissions review status.';
     end if;
 
-    if old.know_us <> '' and new.know_us is distinct from old.know_us then
-      raise exception 'The lead source is set once. Ask an administrator to correct it.';
-    end if;
     if old.stage in ('Contract Sent', 'Admitted', 'Rejected') and new.stage is distinct from old.stage then
       raise exception 'Call Center cannot amend a protected Admissions decision.';
     end if;
