@@ -145,11 +145,28 @@ class RecorderTests(unittest.TestCase):
             ini.write_bytes(old.encode(encoding))
             recorder.connect_microsip(ini, Path(r"C:\Users\Op One\PTU_UniCall"))
             text = ini.read_bytes().decode(encoding)
-            self.assertIn("cmdCallStart=" + str(Path(r"C:\Users\Op One\PTU_UniCall") / "hooks" / "call_start.pyw"), text)
+            self.assertIn("cmdCallStart=" + str(Path(r"C:\Users\Op One\PTU_UniCall") / "hooks" / "call_start.unicallhook"), text)
             self.assertLess(text.index("cmdCallEnd="), text.index("[Account1]"))
             self.assertIn("volume=7", text)
             self.assertIn("label=Қўнғироқ", text)
             self.assertEqual(ini.with_suffix(".ini.bak").read_bytes(), old.encode(encoding))
+
+    @unittest.skipUnless(os.name == "nt", "Windows only")
+    def test_hook_gets_the_number_the_way_microsip_starts_it(self):
+        import ctypes
+        import winreg
+        root, extension = self.folder / "Op One", ".unicallhooktest"
+        (root / "hooks").mkdir(parents=True)
+        try:
+            recorder.register_hooks(root, extension)
+            ctypes.windll.shell32.ShellExecuteW(None, None, str(root / "hooks" / ("call_start" + extension)), "+998901234567&calc", None, 0)
+            log, until = root / "call_events.log", time.time() + 15
+            while time.time() < until and not (log.exists() and log.read_text().endswith("\n")):
+                time.sleep(0.2)
+            self.assertRegex(log.read_text(), r"^[\d.]+\tstart\t998901234567\n$")
+        finally:
+            for key in (extension, *(f"UniCall{extension}" + tail for tail in (r"\shell\open\command", r"\shell\open", r"\shell", ""))):
+                winreg.DeleteKey(winreg.HKEY_CURRENT_USER, "Software\\Classes\\" + key)
 
     def test_env_has_only_the_public_key(self):
         (self.folder / "index.html").write_bytes((REPO / "index.html").read_bytes())

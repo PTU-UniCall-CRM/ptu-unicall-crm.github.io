@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import os
 import re
+import shutil
 import subprocess
 import sys
 import time
@@ -20,6 +21,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 SESSION_FILE = ROOT / "data" / "session.json"  # inside the person's Windows profile, like the browser's own session
 RECORDINGS = ROOT / "Recordings"
+HOOK = ".unicallhook"
 SIGNED_OUT = 3  # exit code of "watch": the person has to sign in again
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 SIGN_IN = "UniCall: sign in / kirish / вход"
@@ -260,7 +262,7 @@ def connect_microsip(ini: Path, root: Path = ROOT) -> None:
     """Call start / end hooks, so a recording gets the caller's number. The old file is kept as MicroSIP.ini.bak."""
     raw = ini.read_bytes()
     encoding = "utf-16" if raw[:2] in (b"\xff\xfe", b"\xfe\xff") else "utf-8-sig" if raw[:3] == b"\xef\xbb\xbf" else "mbcs" if os.name == "nt" else "utf-8"
-    text = set_ini(raw.decode(encoding), {"cmdCallStart": str(root / "hooks" / "call_start.pyw"), "cmdCallEnd": str(root / "hooks" / "call_end.pyw")})
+    text = set_ini(raw.decode(encoding), {"cmdCallStart": str(root / "hooks" / ("call_start" + HOOK)), "cmdCallEnd": str(root / "hooks" / ("call_end" + HOOK))})
     backup = ini.with_suffix(".ini.bak")
     if not backup.exists():
         backup.write_bytes(raw)
@@ -270,6 +272,17 @@ def connect_microsip(ini: Path, root: Path = ROOT) -> None:
 def microsip_running() -> bool:
     listed = subprocess.run(["tasklist", "/FI", "IMAGENAME eq microsip.exe", "/NH"], capture_output=True, text=True, creationflags=NO_WINDOW).stdout
     return "microsip.exe" in listed.lower()
+
+
+def register_hooks(root: Path = ROOT, extension: str = HOOK) -> None:
+    """MicroSIP can only start a file with the number as its argument. Some Python installations open .pyw files without the
+    arguments, which loses the number, so the hooks get their own file type (this Windows user only)."""
+    import winreg
+    pythonw = Path(sys.executable).with_name("pythonw.exe")
+    for name in ("call_start", "call_end"):
+        shutil.copyfile(ROOT / "hooks" / f"{name}.pyw", root / "hooks" / (name + extension))
+    winreg.SetValue(winreg.HKEY_CURRENT_USER, rf"Software\Classes\{extension}", winreg.REG_SZ, "UniCall" + extension)
+    winreg.SetValue(winreg.HKEY_CURRENT_USER, rf"Software\Classes\UniCall{extension}\shell\open\command", winreg.REG_SZ, f'"{pythonw}" "%1" %*')
 
 
 def setup() -> int:
@@ -285,8 +298,7 @@ def setup() -> int:
     if microsip_running():  # it writes its settings when it closes and would undo ours
         raise SystemExit("MicroSIP is open. Close it (right-click its icon near the clock > Exit), then run this file again.")
     connect_microsip(ini)
-    if subprocess.run(["cmd", "/c", "assoc .pyw"], capture_output=True, creationflags=NO_WINDOW).returncode:
-        print("WARNING: Windows does not open .pyw files with Python, so recordings arrive without the caller's number. Repair Python (py launcher).")
+    register_hooks()
 
     if not SESSION_FILE.exists() and not ask_sign_in():
         raise SystemExit("Not signed in. Run this file again.")
