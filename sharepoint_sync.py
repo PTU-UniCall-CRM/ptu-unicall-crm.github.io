@@ -217,7 +217,7 @@ def existing_keys(env: dict[str, str]) -> tuple[set[str], dict[str, dict[str, An
     phones: dict[str, dict[str, Any]] = {}
     offset = 0
     while True:
-        page = rest(env, "applicants?select=id,applicant_id,normalized_phone,workflow_owner,admission_status,stage,archived,custom_fields"
+        page = rest(env, "applicants?select=id,applicant_id,normalized_phone,workflow_owner,admission_status,stage,archived,know_us,custom_fields"
                          f"&order=id&limit=1000&offset={offset}")
         for item in page:
             ids.add(item["applicant_id"])
