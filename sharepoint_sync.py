@@ -13,11 +13,17 @@ SHAREPOINT_SHEET2 (default "Sheet2") after a backup copy; Sheet1 is not touched.
     python sharepoint_sync.py          # one run, prints the result
     SHAREPOINT_INTAKE=2026 python sharepoint_sync.py   # one-time load of an old intake: unfinished rows go to the "2026 intake" list
     python sharepoint_sync.py --dry-run [file.xlsx]  # counts only: reads the file, needs no database, writes nothing
-    python sharepoint_sync.py --watch  # repeat every SHAREPOINT_INTERVAL seconds (default 60)
+    python sharepoint_sync.py --watch  # repeat every SHAREPOINT_INTERVAL seconds (default 60); also answers the app's "Sync now" button within 5 s
+
+The Call Center Google Sheet (CALLSHEET_ID in .env, shared as "anyone with the link can view") is read in the same loop: each row becomes or updates a
+Call Center lead keyed by phone (applicant_id "CC-<phone>"). Sheet -> UniCall only; a lead that UniCall already has from another channel is never changed.
 """
 
 from __future__ import annotations
 
+import csv
+import hashlib
+import io
 import json
 import os
 import re
@@ -366,6 +372,130 @@ def run(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
     return out
 
 
+CALL_STAGES = (("new", "New Application"), ("call back", "Callback Scheduled"), ("callback", "Callback Scheduled"),
+               ("follow", "Callback Scheduled"), ("contact", "Contacted"), ("called", "Contacted"), ("interest", "Contacted"))
+
+
+TRACKED = ("name", "phone_number", "know_us", "faculty_type", "parent_phone", "comment", "operator_name", "callback_date", "last_contact_at")  # columns the sheet may change
+
+
+def read_callsheet(env: dict[str, str]) -> list[dict[str, str]]:
+    """Rows of the Call Center Google Sheet (header lower-cased and trimmed, empty rows dropped, _row = sheet row number)."""
+    url = env.get("CALLSHEET_URL") or "https://docs.google.com/spreadsheets/d/%s/gviz/tq?tqx=out:csv&gid=%s" % (env["CALLSHEET_ID"], env.get("CALLSHEET_GID", "0"))
+    with urllib.request.urlopen(urllib.request.Request(url, headers={"user-agent": "unicall-sync"}), timeout=60) as response:
+        text = response.read().decode("utf-8-sig")
+    if text.lstrip().lower().startswith("<"):  # Google answers with a sign-in page when the sheet is not shared by link
+        raise ValueError("The Call Center sheet is not shared with 'anyone with the link can view'.")
+    reader = csv.reader(io.StringIO(text))
+    head = [h.strip().lower() for h in next(reader, [])]
+    rows = []
+    for number, cells in enumerate(reader, start=2):
+        row = {h: c.strip() for h, c in zip(head, cells) if h}
+        if any(row.values()):
+            rows.append({**row, "_row": str(number)})
+    return rows
+
+
+def build_call_record(row: dict[str, str]) -> dict[str, Any] | None:
+    """One applicants record from a Call Center sheet row, or None without a usable phone."""
+    phone = normalize_phone(row.get("contact number"))
+    if not phone:
+        return None
+    status = clean(row.get("status tracking"))
+    stage = next((st for key, st in CALL_STAGES if key in status.lower()), "")
+    follow, last = iso_date(row.get("next follow-up date"), today=False), iso_date(row.get("communication date"), today=False)
+    fields = {"sheet_status": status, "school": clean(row.get("school")), "school_grade": clean(row.get("school grade")),
+              "english_level": clean(row.get("level of english")), "next_action": clean(row.get("next follow-up action"))}
+    custom = {k: v for k, v in fields.items() if v}
+    custom["sheet_hash"] = hashlib.sha1(json.dumps({k: v for k, v in sorted(row.items()) if k != "_row"}).encode()).hexdigest()[:12]
+    rec: dict[str, Any] = {
+        "applicant_id": "CC-" + phone, "name": clean(row.get("full name")) or clean(row.get("contact number")), "last_name": "", "phone_number": clean(row.get("contact number")),
+        "normalized_phone": phone, "know_us": clean(row.get("lead source")), "faculty_type": clean(row.get("academic interest")),
+        "parent_phone": clean(row.get("parent's contact number")), "comment": clean(row.get("last communication notes")),
+        "operator_name": clean(row.get("ptu staff name")), "application_date": last or iso_date(None), "custom_fields": custom,
+        "callback_date": follow + "T09:00:00+05:00" if follow else None}
+    rec["last_contact_at"] = last + "T00:00:00+05:00" if last else None
+    if stage:
+        rec["stage"] = stage
+    custom["sheet_prev"] = {**{k: rec[k] for k in TRACKED}, **fields}  # what the sheet said, so a later run changes only what the sheet changed
+    return rec
+
+
+def run_callsheet(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
+    """Create new Call Center leads and update the ones this sheet created when their row changed. Others are never touched."""
+    ids, phones = existing_keys(env)
+    out = {"rows": 0, "created": 0, "updated": 0, "unchanged": 0, "skipped": 0, "invalid": 0}
+    now = datetime.now(timezone.utc).isoformat()
+    fresh: list[dict[str, Any]] = []
+    for row in read_callsheet(env):
+        out["rows"] += 1
+        rec = build_call_record(row)
+        if rec is None:
+            out["invalid"] += 1
+            continue
+        lead = phones.get(rec["normalized_phone"])
+        if lead is None:
+            rec["workflow_events"] = [{"id": "sheet-" + rec["normalized_phone"], "timestamp": now, "actor": "Call Center sheet", "team": "call_center",
+                                       "kind": "lead", "action": "Imported from the Call Center sheet", "note": ""}]
+            phones[rec["normalized_phone"]] = rec
+            fresh.append(rec)
+            out["created"] += 1
+        elif lead.get("applicant_id") != rec["applicant_id"] or "id" not in lead:
+            out["skipped"] += 1  # a phone UniCall has from another channel, or a repeat in the sheet: never overwritten
+        else:
+            old = lead.get("custom_fields") or {}
+            if old.get("sheet_hash") == rec["custom_fields"]["sheet_hash"]:
+                out["unchanged"] += 1
+                continue
+            prev, new = old.get("sheet_prev") or {}, rec["custom_fields"]["sheet_prev"]
+            patch = {k: rec[k] for k in TRACKED if rec[k] != prev.get(k)}  # only what the sheet changed: edits made in UniCall survive
+            custom = dict(old)
+            for k, v in new.items():
+                if k not in TRACKED and v != prev.get(k):  # school, grade, status ...: the sheet changed it (an emptied cell clears it)
+                    custom[k] = v
+                    if not v:
+                        custom.pop(k)
+            custom.update(sheet_hash=rec["custom_fields"]["sheet_hash"], sheet_prev=new)
+            if "know_us" in patch:
+                entry = {"from": lead.get("know_us") or "", "to": patch["know_us"], "reason": "Changed in the Call Center sheet", "by": "Call Center sheet", "at": datetime.now(timezone.utc).isoformat()}
+                custom["source_changes"] = [*(old.get("source_changes") or []), entry]
+            patch["custom_fields"] = custom
+            if "stage" in rec and rec["custom_fields"].get("sheet_status") != prev.get("sheet_status"):
+                patch["stage"] = rec["stage"]  # only when the sheet's own status changed, so work done in UniCall is not undone
+            if not dry:
+                rest(env, "applicants?id=eq." + lead["id"], "PATCH", patch, "return=minimal")
+            out["updated"] += 1
+    if not dry:
+        for start in range(0, len(fresh), 50):
+            rest(env, "applicants?on_conflict=applicant_id", "POST", fresh[start:start + 50], "resolution=ignore-duplicates,return=minimal")
+    return out
+
+
+def sync_once(env: dict[str, str]) -> dict[str, Any]:
+    """Both sources; one failing never stops the other. The result (or the error) of each is kept for the app's status line."""
+    result: dict[str, Any] = {}
+    for name, job, wanted in (("admission", run, True), ("callsheet", run_callsheet, bool(env.get("CALLSHEET_ID") or env.get("CALLSHEET_URL")))):
+        if not wanted:
+            continue
+        try:
+            result[name] = job(env)
+        except Exception as exc:  # SharePoint offline, file busy, sheet not shared ...
+            result[name] = {"error": str(exc)[:200]}
+    return result
+
+
+def sync_request(env: dict[str, str]) -> str | None:
+    """The time of the latest "Sync now" press (the database's clock, compared only with itself), "" when never pressed or migration 011 is missing,
+    None when the database cannot be reached (the caller keeps what it knew)."""
+    try:
+        rows = rest(env, "sync_status?select=requested_at&id=eq.1")
+    except urllib.error.HTTPError:
+        return ""
+    except Exception:  # no internet, DNS, timeout: the watch loop must keep running
+        return None
+    return (rows[0]["requested_at"] or "") if rows else ""
+
+
 def load_env() -> dict[str, str]:
     env = dict(os.environ)
     dotenv = Path(__file__).with_name(".env")
@@ -380,19 +510,34 @@ def load_env() -> dict[str, str]:
     return env
 
 
+def loop(settings: dict[str, str], watch: bool) -> None:
+    """One run, or with watch: a run every SHAREPOINT_INTERVAL seconds and whenever someone presses "Sync now"."""
+    interval, due, seen = int(settings.get("SHAREPOINT_INTERVAL", "60")), 0.0, ""
+    while True:
+        asked = sync_request(settings) if watch else ""
+        if asked is None:
+            asked = seen  # database unreachable: no extra run, no crash
+        if time.time() >= due or asked != seen:
+            seen = asked  # noted before the run, so a press during the run starts another one
+            started = datetime.now(timezone.utc).isoformat()
+            result = sync_once(settings)
+            print(datetime.now().strftime("%H:%M:%S"), result, flush=True)
+            try:
+                rest(settings, "sync_status?id=eq.1", "PATCH", {"last_run": started, "result": result}, "return=minimal")
+            except Exception as exc:  # 404 = migration 011 not applied yet; URLError = offline: the sync itself still counts
+                print("sync status not written:", getattr(exc, "code", exc), flush=True)
+            due = time.time() + interval
+            if not watch:
+                if any("error" in r for r in result.values()):
+                    sys.exit(1)
+                break
+        time.sleep(5)
+
+
 if __name__ == "__main__":
     if "--dry-run" in sys.argv:
         args = [a for a in sys.argv[1:] if not a.startswith("--")]
         print(json.dumps(run({**os.environ, "SHAREPOINT_EXCEL_PATH": args[0] if args else os.environ.get("SHAREPOINT_EXCEL_PATH", "")}, dry=True), indent=1))
         sys.exit(0)
     settings = load_env()
-    while True:
-        try:
-            print(datetime.now().strftime("%H:%M:%S"), run(settings), flush=True)
-        except Exception as exc:  # keep watching: SharePoint may be offline or the file busy
-            print("sync failed:", exc, flush=True)
-            if "--watch" not in sys.argv:
-                raise
-        if "--watch" not in sys.argv:
-            break
-        time.sleep(int(settings.get("SHAREPOINT_INTERVAL", "60")))
+    loop(settings, "--watch" in sys.argv)
