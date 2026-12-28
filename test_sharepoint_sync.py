@@ -170,6 +170,49 @@ class SharepointSync(unittest.TestCase):
             out = sp.run({"SHAREPOINT_EXCEL_PATH": str(path), "SHAREPOINT_SHEETS": "Sheet1,Rejected"}, dry=True)
         self.assertEqual((out["rows"], out["created"], out["stages"], out["problems"]), (3, 2, {"New Application": 1, "Rejected": 1}, {"duplicate_id": 1, "rejected_sheet_conflict": 1}))
 
+    def test_call_center_sheet_creates_updates_and_never_overwrites_other_leads(self):
+        head = "Full name ,Contact number,Lead Source,Status Tracking,Communication Date,Next Follow-up Date,School"
+        text = head + "\nAli,33 404 07 57,Instagram,New lead,24.11.2026,,S1\nVali,90 111 00 02,Friends,Callback,30.11.2026,05.12.2026,\nBad,12,x,,,,\nSame,90 111 00 03,x,New lead,,,\nSame2,90 111 00 03,x,New lead,,,\n"
+        resp = mock.MagicMock()
+        resp.__enter__.return_value.read.return_value = text.encode()
+        with mock.patch.object(sp.urllib.request, "urlopen", return_value=resp):
+            rows = sp.read_callsheet({"CALLSHEET_ID": "abc"})
+        self.assertEqual(len(rows), 5)
+        a = sp.build_call_record(rows[0])
+        self.assertEqual((a["applicant_id"], a["stage"], a["know_us"], a["callback_date"], a["application_date"]), ("CC-998334040757", "New Application", "Instagram", None, "2026-11-24"))
+        self.assertIsNone(sp.build_call_record(rows[2]))
+        b = sp.build_call_record(rows[1])
+        self.assertEqual((b["stage"], b["callback_date"]), ("Callback Scheduled", "2026-12-05T09:00:00+05:00"))
+        # UniCall already has: row 1 unchanged, row 2 from the sheet but edited, row 4 phone owned by the admission list
+        unchanged = {"id": "u1", "applicant_id": a["applicant_id"], "custom_fields": {"sheet_hash": a["custom_fields"]["sheet_hash"]}}
+        edited = {"id": "u2", "applicant_id": b["applicant_id"], "stage": "Contacted", "custom_fields": {"sheet_hash": "old", "sheet_status": "Callback", "x": 1}}
+        other = {"id": "u3", "applicant_id": "ID 9"}
+        writes = []
+
+        def fake_rest(env, query, method="GET", body=None, prefer=""):
+            if method == "GET":
+                return [unchanged | {"normalized_phone": "998334040757", "archived": False}, edited | {"normalized_phone": "998901110002", "archived": False},
+                        other | {"normalized_phone": "998901110003", "archived": False}] if "offset=0" in query else []
+            writes.append((method, query, body))
+        with mock.patch.object(sp, "rest", fake_rest), mock.patch.object(sp, "read_callsheet", return_value=rows):
+            out = sp.run_callsheet({})
+        self.assertEqual(out, {"rows": 5, "created": 0, "updated": 1, "unchanged": 1, "skipped": 2, "invalid": 1})
+        method, query, patch = writes[0]
+        self.assertEqual((method, query, len(writes)), ("PATCH", "applicants?id=eq.u2", 1))
+        self.assertEqual(patch["custom_fields"]["x"], 1)  # other custom fields survive
+        self.assertNotIn("stage", patch)  # the sheet's status did not change, so UniCall's stage stays
+
+    def test_unshared_sheet_fails_loudly_and_manual_sync_is_seen(self):
+        resp = mock.MagicMock()
+        resp.__enter__.return_value.read.return_value = b"<!DOCTYPE html><html>sign in"
+        with mock.patch.object(sp.urllib.request, "urlopen", return_value=resp):
+            with self.assertRaisesRegex(ValueError, "not shared"):
+                sp.read_callsheet({"CALLSHEET_URL": "https://x"})
+        with mock.patch.object(sp, "rest", return_value=[{"requested_at": "2026-12-28T03:01:00+00:00"}]):
+            self.assertEqual(sp.sync_request({}), "2026-12-28T03:01:00+00:00")
+        with mock.patch.object(sp, "rest", return_value=[{"requested_at": None}]):
+            self.assertEqual(sp.sync_request({}), "")
+
     def test_wrong_sheet_name_fails_loudly(self):
         with self.assertRaises(ValueError):
             sp.run({"SHAREPOINT_EXCEL_PATH": str(make_book([])), "SHAREPOINT_SHEETS": "Nope"}, dry=True)
