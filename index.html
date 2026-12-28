@@ -6709,7 +6709,7 @@ ${kb}`;
         <tbody class="divide-y divide-slate-100">${rows.map(a => { const id = escapeHtml(a.id); return `<tr class="hover:bg-blue-50/40" data-row="${id}">
           <td class="${cell} font-bold text-slate-900 whitespace-nowrap"><button type="button" data-act="sheetOpen" data-id="${id}" class="text-left hover:text-blue-700">${isHotLead(a) ? '🔥 ' : ''}${escapeHtml(fullName(a))}</button></td>
           <td class="${cell} font-mono text-[11px] whitespace-nowrap">${escapeHtml(formatPhone(a.phone_number))}</td>
-          <td class="${cell} whitespace-nowrap">${escapeHtml(sourceOf(a))}</td>
+          <td class="${cell}"><select data-act="sheetSource" data-id="${id}" aria-label="${escapeHtml(t('shSource'))}" class="${field} w-36">${sourceOptions(txt(a.know_us), t('srcChoose'))}</select></td>
           <td class="${cell}"><select data-act="sheetGrade" data-id="${id}" aria-label="${escapeHtml(t('shGrade'))}" class="${field} w-20"><option value=""></option>${SHEET_GRADES.map(g => `<option ${a.custom_fields?.grade === g ? 'selected' : ''}>${g}</option>`).join('')}</select></td>
           <td class="${cell}"><input type="text" data-act="sheetEnglish" data-id="${id}" value="${escapeHtml(a.custom_fields?.english || '')}" aria-label="${escapeHtml(t('shEnglish'))}" class="${field} w-24"/></td>
           <td class="${cell} max-w-[160px] truncate">${escapeHtml(a.faculty_type || '—')}</td>
@@ -7917,6 +7917,13 @@ ${q}`;
       toggleCol: el => { const c = el.dataset.col; const cols = uc2.table.cols; if (el.checked && !cols.includes(c)) cols.splice(cols.length - 1, 0, c); if (!el.checked) uc2.table.cols = cols.filter(x => x !== c); saveTablePrefs(); renderApplicants(); },
       audioRate: el => AudioCtl.setRate(el.value),
       attachAudio: el => attachLocalAudio(el.dataset.rec, el.files && el.files[0]),
+      sheetSource: async el => {
+        const a = getApplicantById(el.dataset.id), v = el.value;
+        if (!a || !v || v === txt(a.know_us)) return;
+        try { await upsertApplicantRecord({ ...a, know_us: v }, { sourceReason: '' }); showToast(t('srcChanged'), 'success'); }
+        catch (err) { showToast(`${t('saveFailed')} ${err.message || err}`, 'error'); }
+        renderDialer();
+      },
       sheetNote: el => sheetSave(el.dataset.id, {}, el.value.trim()),
       sheetGrade: el => { const a = getApplicantById(el.dataset.id); if (a) sheetSave(a.id, { custom_fields: { ...(a.custom_fields || {}), grade: el.value } }); },
       sheetEnglish: el => { const a = getApplicantById(el.dataset.id); if (a) sheetSave(a.id, { custom_fields: { ...(a.custom_fields || {}), english: el.value.trim() } }); },
@@ -8763,7 +8770,7 @@ ${q}`;
     const DEFAULT_SOURCES = ['Instagram', 'Telegram', 'Campus visit', 'School visit', 'Phone call', 'Website', 'Friend referral', 'Education fair', 'Walk-in', 'Other', 'Instagram Ads'];
     const DEFAULT_PROGRAMMES = ['International Foundation Year', 'Pre-Foundation', 'MSci Pharmacy', 'BSc Biochemistry', 'BSc Biomedical Science', 'Industrial Pharmacy and Cosmetics', 'Biopharmaceuticals and Biotechnologies', 'Business Management', 'Business Data Analytics'];
     // written by name by the Instagram/Telegram Worker, Lead Ads, the ptu.uz form and list sync, and the call form: always in the list, only their shown name changes
-    const AUTO_SOURCES = ['Admission list', 'Facebook', 'Facebook Ads', 'Meta Ads', 'Unknown', 'Instagram', 'Telegram', 'Phone call', 'Website', 'Other', 'Instagram Ads', 'Excel import'];
+    const AUTO_SOURCES = ['Admission list', 'Facebook', 'Facebook Ads', 'Meta Ads', 'Unknown', 'Instagram', 'Telegram', 'Phone call', 'Website', 'Other', 'Instagram Ads', 'Excel import', 'School consultant', 'PTU staff', 'PTU students'];
     const SOURCE_ALIASES = [
       [/^(instagram|ig) (ads?|lead ads?|реклама)$/i,'Instagram Ads'],
       [/^(facebook|fb) (ads?|lead ads?)$/i,'Facebook Ads'], [/^meta (ads?|lead ads?)$/i,'Meta Ads'],
