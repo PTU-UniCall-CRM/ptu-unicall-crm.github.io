@@ -185,7 +185,9 @@ class SharepointSync(unittest.TestCase):
         self.assertEqual((b["stage"], b["callback_date"]), ("Callback Scheduled", "2026-12-05T09:00:00+05:00"))
         # UniCall already has: row 1 unchanged, row 2 from the sheet but edited, row 4 phone owned by the admission list
         unchanged = {"id": "u1", "applicant_id": a["applicant_id"], "custom_fields": {"sheet_hash": a["custom_fields"]["sheet_hash"]}}
-        edited = {"id": "u2", "applicant_id": b["applicant_id"], "stage": "Contacted", "custom_fields": {"sheet_hash": "old", "sheet_status": "Callback", "x": 1}}
+        prev = {**b["custom_fields"]["sheet_prev"], "comment": "old note", "know_us": "Friends"}  # the sheet's comment changed since the last run
+        edited = {"id": "u2", "applicant_id": b["applicant_id"], "stage": "Contacted", "know_us": "Campus Tour", "operator_name": "Staff edit",
+                  "custom_fields": {"sheet_hash": "old", "sheet_status": "Callback", "x": 1, "sheet_prev": prev}}
         other = {"id": "u3", "applicant_id": "ID 9"}
         writes = []
 
@@ -201,6 +203,19 @@ class SharepointSync(unittest.TestCase):
         self.assertEqual((method, query, len(writes)), ("PATCH", "applicants?id=eq.u2", 1))
         self.assertEqual(patch["custom_fields"]["x"], 1)  # other custom fields survive
         self.assertNotIn("stage", patch)  # the sheet's status did not change, so UniCall's stage stays
+        self.assertNotIn("know_us", patch)  # source set in UniCall survives: the sheet did not change it
+        self.assertNotIn("operator_name", patch)
+        # a source change made in the sheet is applied and kept in the history
+        row = {**rows[1], "lead source": "Instagram"}
+        b2 = sp.build_call_record(row)
+        edited["custom_fields"]["sheet_hash"] = "other"
+        writes.clear()
+        with mock.patch.object(sp, "rest", fake_rest), mock.patch.object(sp, "read_callsheet", return_value=[row]):
+            sp.run_callsheet({})
+        patch = writes[0][2]
+        self.assertEqual(patch["know_us"], "Instagram")
+        self.assertEqual(patch["custom_fields"]["source_changes"][-1]["to"], "Instagram")
+        self.assertEqual(b2["know_us"], "Instagram")
 
     def test_unshared_sheet_fails_loudly_and_manual_sync_is_seen(self):
         resp = mock.MagicMock()
@@ -212,6 +227,23 @@ class SharepointSync(unittest.TestCase):
             self.assertEqual(sp.sync_request({}), "2026-12-28T03:01:00+00:00")
         with mock.patch.object(sp, "rest", return_value=[{"requested_at": None}]):
             self.assertEqual(sp.sync_request({}), "")
+
+    def test_offline_database_does_not_stop_the_watch_loop(self):
+        with mock.patch.object(sp, "rest", side_effect=sp.urllib.error.URLError("offline")):
+            self.assertIsNone(sp.sync_request({}))
+        with mock.patch.object(sp, "rest", side_effect=sp.urllib.error.HTTPError("u", 404, "x", {}, None)):
+            self.assertEqual(sp.sync_request({}), "")  # migration 011 missing: same as never pressed
+        calls = []
+
+        def fake_sleep(_):
+            calls.append(1)
+            if len(calls) == 3:
+                raise KeyboardInterrupt
+        with mock.patch.object(sp, "rest", side_effect=sp.urllib.error.URLError("offline")), mock.patch.object(sp, "sync_once", return_value={}), \
+                mock.patch.object(sp.time, "sleep", fake_sleep):
+            with self.assertRaises(KeyboardInterrupt):
+                sp.loop({}, True)  # the status write and the press check fail offline; the loop goes on to the next pass
+        self.assertEqual(len(calls), 3)
 
     def test_wrong_sheet_name_fails_loudly(self):
         with self.assertRaises(ValueError):

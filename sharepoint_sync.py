@@ -376,6 +376,9 @@ CALL_STAGES = (("new", "New Application"), ("call back", "Callback Scheduled"), 
                ("follow", "Callback Scheduled"), ("contact", "Contacted"), ("called", "Contacted"), ("interest", "Contacted"))
 
 
+TRACKED = ("name", "phone_number", "know_us", "faculty_type", "parent_phone", "comment", "operator_name", "callback_date", "last_contact_at")  # columns the sheet may change
+
+
 def read_callsheet(env: dict[str, str]) -> list[dict[str, str]]:
     """Rows of the Call Center Google Sheet (header lower-cased and trimmed, empty rows dropped, _row = sheet row number)."""
     url = env.get("CALLSHEET_URL") or "https://docs.google.com/spreadsheets/d/%s/gviz/tq?tqx=out:csv&gid=%s" % (env["CALLSHEET_ID"], env.get("CALLSHEET_GID", "0"))
@@ -406,15 +409,15 @@ def build_call_record(row: dict[str, str]) -> dict[str, Any] | None:
     custom = {k: v for k, v in fields.items() if v}
     custom["sheet_hash"] = hashlib.sha1(json.dumps({k: v for k, v in sorted(row.items()) if k != "_row"}).encode()).hexdigest()[:12]
     rec: dict[str, Any] = {
-        "applicant_id": "CC-" + phone, "name": clean(row.get("full name")), "last_name": "", "phone_number": clean(row.get("contact number")),
+        "applicant_id": "CC-" + phone, "name": clean(row.get("full name")) or clean(row.get("contact number")), "last_name": "", "phone_number": clean(row.get("contact number")),
         "normalized_phone": phone, "know_us": clean(row.get("lead source")), "faculty_type": clean(row.get("academic interest")),
         "parent_phone": clean(row.get("parent's contact number")), "comment": clean(row.get("last communication notes")),
         "operator_name": clean(row.get("ptu staff name")), "application_date": last or iso_date(None), "custom_fields": custom,
         "callback_date": follow + "T09:00:00+05:00" if follow else None}
-    if last:
-        rec["last_contact_at"] = last + "T00:00:00+05:00"
+    rec["last_contact_at"] = last + "T00:00:00+05:00" if last else None
     if stage:
         rec["stage"] = stage
+    custom["sheet_prev"] = {**{k: rec[k] for k in TRACKED}, **fields}  # what the sheet said, so a later run changes only what the sheet changed
     return rec
 
 
@@ -444,10 +447,21 @@ def run_callsheet(env: dict[str, str], dry: bool = False) -> dict[str, Any]:
             if old.get("sheet_hash") == rec["custom_fields"]["sheet_hash"]:
                 out["unchanged"] += 1
                 continue
-            patch = {k: v for k, v in rec.items() if k not in ("applicant_id", "stage")}
-            patch["custom_fields"] = {**old, **rec["custom_fields"]}
-            if "stage" in rec and rec["custom_fields"].get("sheet_status") != old.get("sheet_status"):
-                patch["stage"] = rec["stage"]  # only when the sheet's status itself changed, so work done in UniCall is not undone
+            prev, new = old.get("sheet_prev") or {}, rec["custom_fields"]["sheet_prev"]
+            patch = {k: rec[k] for k in TRACKED if rec[k] != prev.get(k)}  # only what the sheet changed: edits made in UniCall survive
+            custom = dict(old)
+            for k, v in new.items():
+                if k not in TRACKED and v != prev.get(k):  # school, grade, status ...: the sheet changed it (an emptied cell clears it)
+                    custom[k] = v
+                    if not v:
+                        custom.pop(k)
+            custom.update(sheet_hash=rec["custom_fields"]["sheet_hash"], sheet_prev=new)
+            if "know_us" in patch:
+                entry = {"from": lead.get("know_us") or "", "to": patch["know_us"], "reason": "Changed in the Call Center sheet", "by": "Call Center sheet", "at": datetime.now(timezone.utc).isoformat()}
+                custom["source_changes"] = [*(old.get("source_changes") or []), entry]
+            patch["custom_fields"] = custom
+            if "stage" in rec and rec["custom_fields"].get("sheet_status") != prev.get("sheet_status"):
+                patch["stage"] = rec["stage"]  # only when the sheet's own status changed, so work done in UniCall is not undone
             if not dry:
                 rest(env, "applicants?id=eq." + lead["id"], "PATCH", patch, "return=minimal")
             out["updated"] += 1
@@ -470,12 +484,15 @@ def sync_once(env: dict[str, str]) -> dict[str, Any]:
     return result
 
 
-def sync_request(env: dict[str, str]) -> str:
-    """The time of the latest "Sync now" press (the database's clock, compared only with itself), or "" (needs migration 011)."""
+def sync_request(env: dict[str, str]) -> str | None:
+    """The time of the latest "Sync now" press (the database's clock, compared only with itself), "" when never pressed or migration 011 is missing,
+    None when the database cannot be reached (the caller keeps what it knew)."""
     try:
         rows = rest(env, "sync_status?select=requested_at&id=eq.1")
     except urllib.error.HTTPError:
         return ""
+    except Exception:  # no internet, DNS, timeout: the watch loop must keep running
+        return None
     return (rows[0]["requested_at"] or "") if rows else ""
 
 
@@ -493,15 +510,13 @@ def load_env() -> dict[str, str]:
     return env
 
 
-if __name__ == "__main__":
-    if "--dry-run" in sys.argv:
-        args = [a for a in sys.argv[1:] if not a.startswith("--")]
-        print(json.dumps(run({**os.environ, "SHAREPOINT_EXCEL_PATH": args[0] if args else os.environ.get("SHAREPOINT_EXCEL_PATH", "")}, dry=True), indent=1))
-        sys.exit(0)
-    settings = load_env()
+def loop(settings: dict[str, str], watch: bool) -> None:
+    """One run, or with watch: a run every SHAREPOINT_INTERVAL seconds and whenever someone presses "Sync now"."""
     interval, due, seen = int(settings.get("SHAREPOINT_INTERVAL", "60")), 0.0, ""
     while True:
-        asked = sync_request(settings) if "--watch" in sys.argv else ""
+        asked = sync_request(settings) if watch else ""
+        if asked is None:
+            asked = seen  # database unreachable: no extra run, no crash
         if time.time() >= due or asked != seen:
             seen = asked  # noted before the run, so a press during the run starts another one
             started = datetime.now(timezone.utc).isoformat()
@@ -509,11 +524,20 @@ if __name__ == "__main__":
             print(datetime.now().strftime("%H:%M:%S"), result, flush=True)
             try:
                 rest(settings, "sync_status?id=eq.1", "PATCH", {"last_run": started, "result": result}, "return=minimal")
-            except urllib.error.HTTPError as exc:
-                print("sync status not written:", exc.code, flush=True)  # migration 011 not applied yet: the sync itself still counts
+            except Exception as exc:  # 404 = migration 011 not applied yet; URLError = offline: the sync itself still counts
+                print("sync status not written:", getattr(exc, "code", exc), flush=True)
             due = time.time() + interval
-            if "--watch" not in sys.argv:
+            if not watch:
                 if any("error" in r for r in result.values()):
                     sys.exit(1)
                 break
         time.sleep(5)
+
+
+if __name__ == "__main__":
+    if "--dry-run" in sys.argv:
+        args = [a for a in sys.argv[1:] if not a.startswith("--")]
+        print(json.dumps(run({**os.environ, "SHAREPOINT_EXCEL_PATH": args[0] if args else os.environ.get("SHAREPOINT_EXCEL_PATH", "")}, dry=True), indent=1))
+        sys.exit(0)
+    settings = load_env()
+    loop(settings, "--watch" in sys.argv)
