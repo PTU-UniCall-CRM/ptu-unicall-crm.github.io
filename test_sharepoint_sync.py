@@ -193,6 +193,7 @@ class SharepointSync(unittest.TestCase):
 
         def fake_rest(env, query, method="GET", body=None, prefer=""):
             if method == "GET":
+                self.assertIn("know_us", query)  # the history entry needs the source UniCall has now
                 return [unchanged | {"normalized_phone": "998334040757", "archived": False}, edited | {"normalized_phone": "998901110002", "archived": False},
                         other | {"normalized_phone": "998901110003", "archived": False}] if "offset=0" in query else []
             writes.append((method, query, body))
@@ -215,6 +216,7 @@ class SharepointSync(unittest.TestCase):
         patch = writes[0][2]
         self.assertEqual(patch["know_us"], "Instagram")
         self.assertEqual(patch["custom_fields"]["source_changes"][-1]["to"], "Instagram")
+        self.assertEqual(patch["custom_fields"]["source_changes"][-1]["from"], "Campus Tour")
         self.assertEqual(b2["know_us"], "Instagram")
 
     def test_unshared_sheet_fails_loudly_and_manual_sync_is_seen(self):
