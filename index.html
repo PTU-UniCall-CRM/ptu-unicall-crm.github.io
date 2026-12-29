@@ -7707,7 +7707,7 @@ ${kb}
 CALLER QUESTION:
 ${q}`;
       const staff=currentStaffProfile, lang=currentLang, client=supabaseClient;
-      const active=()=>staff===currentStaffProfile && lang===currentLang && client===supabaseClient &&
+      const active=()=>staff?.user_id===currentStaffProfile?.user_id && lang===currentLang && client===supabaseClient &&
         out.isConnected && (!applicant || uc2.dialerAiFor===applicant.id) && getConfig().kb===kb;
       const show=value=>{if(active()) out.textContent=value;};
       try { show(await quickCopilot(prompt,kb,q,applicant,show,active)); }
@@ -7717,7 +7717,7 @@ ${q}`;
         const status = err.context && err.context.status;
         const why = err.message === 'NO_AI' ? 'aiNoKey' : status === 403 ? 'aiErr403' : status === 429 ? 'aiErr429' : status === 504 ? 'aiErr504' : status ? 'aiErrDown' : 'aiErrNet';
         out.textContent = `${t(why)}\n\n${t('aiKbNote')}\n${aiKbLines(kb, q)}`;
-      } finally { btn.disabled = false; }
+      } finally { btn.disabled = false; if(out.isConnected && out.textContent===t('aiThinking')) out.textContent=''; }
     }
 
     // Answer from the saved official knowledge base when the AI is away: only lines that exist in it, picked by topic words (UZ/RU/EN).
