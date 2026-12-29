@@ -4277,6 +4277,37 @@ ${combinedNotes}`;
   "wrongNumber": "Wrong number",
   "wsDialer": "Power Dialer",
   "wsAnalytics": "Analytics",
+  "wsReport": "Staff report",
+  "repTitle": "Staff activity report",
+  "repSub": "What a staff member did in the chosen period",
+  "repStaff": "Staff member",
+  "repFrom": "From",
+  "repTo": "To",
+  "rep_today": "Today",
+  "rep_yesterday": "Yesterday",
+  "rep_7d": "7 days",
+  "rep_30d": "30 days",
+  "rep_custom": "Custom",
+  "repExport": "Download Excel",
+  "repCalls": "Calls",
+  "repConnected": "Connected",
+  "repTalk": "Talk time (min)",
+  "repMsgs": "Messages sent",
+  "repActions": "Other actions",
+  "repByDay": "By day",
+  "repByStaff": "By staff member",
+  "repDay": "Day",
+  "repWhen": "Time",
+  "repType": "Type",
+  "repApplicant": "Applicant",
+  "repNote": "Details",
+  "repLog": "Activity log",
+  "repLimit": "Shows the latest 300 rows; the Excel file has all. Each applicant keeps its latest 100 events.",
+  "repEmpty": "No activity in this period.",
+  "repAllStaff": "All staff",
+  "repTypeCall": "Call",
+  "repTypeMsg": "Message",
+  "repTypeAction": "Action",
   "wsDenied": "Your PTU staff role does not have access to that workspace.",
   "colColumns": "Columns",
   "qHot": "Hot leads (score ≥ 70)",
@@ -4856,6 +4887,37 @@ ${combinedNotes}`;
   "wrongNumber": "Неверный номер",
   "wsDialer": "Power Dialer",
   "wsAnalytics": "Аналитика",
+  "wsReport": "Отчёт сотрудников",
+  "repTitle": "Отчёт об активности сотрудников",
+  "repSub": "Что сотрудник сделал за выбранный период",
+  "repStaff": "Сотрудник",
+  "repFrom": "С",
+  "repTo": "По",
+  "rep_today": "Сегодня",
+  "rep_yesterday": "Вчера",
+  "rep_7d": "7 дней",
+  "rep_30d": "30 дней",
+  "rep_custom": "Период",
+  "repExport": "Скачать Excel",
+  "repCalls": "Звонки",
+  "repConnected": "Дозвонились",
+  "repTalk": "Время разговоров (мин)",
+  "repMsgs": "Отправлено сообщений",
+  "repActions": "Другие действия",
+  "repByDay": "По дням",
+  "repByStaff": "По сотрудникам",
+  "repDay": "День",
+  "repWhen": "Время",
+  "repType": "Тип",
+  "repApplicant": "Абитуриент",
+  "repNote": "Подробности",
+  "repLog": "Журнал действий",
+  "repLimit": "Показаны последние 300 строк; в Excel — все. У каждого абитуриента хранятся последние 100 событий.",
+  "repEmpty": "За этот период активности нет.",
+  "repAllStaff": "Все сотрудники",
+  "repTypeCall": "Звонок",
+  "repTypeMsg": "Сообщение",
+  "repTypeAction": "Действие",
   "wsDenied": "Ваша роль не имеет доступа к этому разделу.",
   "colColumns": "Колонки",
   "qHot": "Горячие лиды (скор ≥ 70)",
@@ -5435,6 +5497,37 @@ ${combinedNotes}`;
   "wrongNumber": "Noto‘g‘ri raqam",
   "wsDialer": "Power Dialer",
   "wsAnalytics": "Analitika",
+  "wsReport": "Xodimlar hisoboti",
+  "repTitle": "Xodimlar faoliyati hisoboti",
+  "repSub": "Xodim tanlangan davrda nima qilgani",
+  "repStaff": "Xodim",
+  "repFrom": "Dan",
+  "repTo": "Gacha",
+  "rep_today": "Bugun",
+  "rep_yesterday": "Kecha",
+  "rep_7d": "7 kun",
+  "rep_30d": "30 kun",
+  "rep_custom": "Davr",
+  "repExport": "Excel yuklab olish",
+  "repCalls": "Qo‘ng‘iroqlar",
+  "repConnected": "Ulangan",
+  "repTalk": "Suhbat vaqti (daq)",
+  "repMsgs": "Yuborilgan xabarlar",
+  "repActions": "Boshqa amallar",
+  "repByDay": "Kunlar bo‘yicha",
+  "repByStaff": "Xodimlar bo‘yicha",
+  "repDay": "Kun",
+  "repWhen": "Vaqt",
+  "repType": "Turi",
+  "repApplicant": "Abituriyent",
+  "repNote": "Tafsilot",
+  "repLog": "Faoliyat jurnali",
+  "repLimit": "Oxirgi 300 qator ko‘rsatiladi; Excelda hammasi bor. Har bir abituriyentda oxirgi 100 ta hodisa saqlanadi.",
+  "repEmpty": "Bu davrda faoliyat yo‘q.",
+  "repAllStaff": "Barcha xodimlar",
+  "repTypeCall": "Qo‘ng‘iroq",
+  "repTypeMsg": "Xabar",
+  "repTypeAction": "Amal",
   "wsDenied": "Sizning rolingiz bu bo‘limga kira olmaydi.",
   "colColumns": "Ustunlar",
   "qHot": "Qaynoq lidlar (ball ≥ 70)",
@@ -7124,6 +7217,119 @@ ${kb}`;
     }
 
     // =========================================================================
+    // UC2-15. STAFF ACTIVITY REPORT (own day for staff; any staff and period for admin)
+    // =========================================================================
+    uc2.rep = { key: 'today', from: '', to: '', who: '' };
+    function repBounds() {
+      const r = uc2.rep, now = new Date(), to = new Date(now); to.setHours(23, 59, 59, 999);
+      let from = startOfDay(now);
+      if (r.key === 'yesterday') { from.setDate(from.getDate() - 1); to.setDate(to.getDate() - 1); }
+      else if (r.key === '7d') from.setDate(from.getDate() - 6);
+      else if (r.key === '30d') from.setDate(from.getDate() - 29);
+      else if (r.key === 'custom') {
+        const f = r.from ? new Date(r.from + 'T00:00:00') : from, e = r.to ? new Date(r.to + 'T23:59:59.999') : to;
+        return { from: Number.isNaN(f.getTime()) ? from : f, to: Number.isNaN(e.getTime()) ? to : e };
+      }
+      return { from, to };
+    }
+    function repDayKey(ms) { const d = new Date(ms); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+    function repSelfNames() { const p = currentStaffProfile || {}; return [p.full_name, p.email].map(x => txt(x).trim().toLowerCase()).filter(Boolean); }
+    // Calls come from call_history, messages and other actions from workflow_events (each applicant keeps its latest 100).
+    function repActivity(b) {
+      const out = [], put = (ms, who, type, a, extra) => { if (!Number.isNaN(ms) && inRange(ms, b) && txt(who).trim()) out.push({ ms, who: txt(who).trim(), type, a, ...extra }); };
+      for (const a of applicants) {
+        for (const h of (Array.isArray(a.call_history) ? a.call_history : [])) {
+          if (!isCallEntry(h)) continue;
+          put(new Date(h.timestamp).getTime(), h.operator || a.operator_name, 'call', a, { connected: isConnectedEntry(h), dur: Number(h.duration_sec) || 0, note: [h.disposition, h.note].map(txt).filter(Boolean).join(' · ') });
+        }
+        for (const e of (Array.isArray(a.workflow_events) ? a.workflow_events : [])) {
+          if (!e || e.kind === 'call') continue;
+          put(new Date(e.timestamp).getTime(), e.actor, e.kind === 'outreach' ? 'msg' : 'action', a, { note: [e.action, e.note].map(txt).filter(Boolean).join(' · ') });
+        }
+      }
+      return out.sort((x, y) => y.ms - x.ms);
+    }
+    function repScope(b) {
+      const all = repActivity(b), admin = userRole() === 'admin';
+      const mine = repSelfNames();
+      const rows = admin ? all : all.filter(r => mine.includes(r.who.toLowerCase()));
+      const staff = new Map();
+      for (const r of rows) if (!staff.has(r.who.toLowerCase())) staff.set(r.who.toLowerCase(), r.who);
+      const pick = admin ? uc2.rep.who.toLowerCase() : '';
+      return { rows: pick ? rows.filter(r => r.who.toLowerCase() === pick) : rows, staff, admin };
+    }
+    function repSummarise(rows, keyFn) {
+      const m = new Map();
+      for (const r of rows) {
+        const k = keyFn(r);
+        if (!m.has(k)) m.set(k, { key: k, calls: 0, connected: 0, talk: 0, msgs: 0, actions: 0 });
+        const g = m.get(k);
+        if (r.type === 'call') { g.calls++; if (r.connected) g.connected++; g.talk += r.dur; }
+        else if (r.type === 'msg') g.msgs++; else g.actions++;
+      }
+      return [...m.values()].sort((x, y) => String(y.key).localeCompare(String(x.key)));
+    }
+    function buildReportShell() {
+      return `<div class="space-y-4">
+        <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3 flex flex-wrap items-center justify-between gap-3">
+          <div><h2 class="text-sm font-bold text-slate-900" data-i18n="repTitle">${escapeHtml(t('repTitle'))}</h2><p class="text-[10px] text-slate-500" data-i18n="repSub">${escapeHtml(t('repSub'))}</p></div>
+          <div class="flex flex-wrap items-center gap-2">
+            <label id="repStaffWrap" class="hidden items-center gap-1 text-xs text-slate-600"><span data-i18n="repStaff">${escapeHtml(t('repStaff'))}</span><select id="repStaff" data-act="repWho" class="px-2 py-1 text-xs border border-slate-300 rounded-lg"></select></label>
+            <div id="repChips" class="inline-flex flex-wrap rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group"></div>
+            <span id="repCustom" class="hidden items-center gap-1"><input id="repFrom" type="date" data-act="repDate" aria-label="${escapeHtml(t('repFrom'))}" class="px-2 py-1 text-xs border border-slate-300 rounded-lg"/><span class="text-slate-400">–</span><input id="repTo" type="date" data-act="repDate" aria-label="${escapeHtml(t('repTo'))}" class="px-2 py-1 text-xs border border-slate-300 rounded-lg"/></span>
+            <button type="button" data-act="repExport" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">⬇ ${escapeHtml(t('repExport'))}</button>
+          </div>
+        </div>
+        <div id="repKpis" class="grid grid-cols-2 lg:grid-cols-5 gap-3"></div>
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 overflow-x-auto"><h3 id="repGroupTitle" class="text-sm font-bold text-slate-900 mb-3"></h3><table class="min-w-full text-xs"><thead id="repGroupHead" class="text-slate-500"></thead><tbody id="repGroupRows" class="divide-y divide-slate-100"></tbody></table></section>
+        <section class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 overflow-x-auto"><h3 class="text-sm font-bold text-slate-900 mb-1" data-i18n="repLog">${escapeHtml(t('repLog'))}</h3><p class="text-[10px] text-slate-500 mb-3" data-i18n="repLimit">${escapeHtml(t('repLimit'))}</p><table class="min-w-full text-xs"><thead id="repLogHead" class="text-slate-500"></thead><tbody id="repLogRows" class="divide-y divide-slate-100"></tbody></table><p id="repEmpty" class="hidden text-xs text-slate-400 py-3" data-i18n="repEmpty">${escapeHtml(t('repEmpty'))}</p></section>
+      </div>`;
+    }
+    function repTypeLabel(type) { return t(type === 'call' ? 'repTypeCall' : type === 'msg' ? 'repTypeMsg' : 'repTypeAction'); }
+    function renderReport() {
+      if (currentWorkspace !== 'report' || !document.getElementById('repKpis')) return;
+      const b = repBounds(), sc = repScope(b), rows = sc.rows;
+      document.getElementById('repChips').innerHTML = ['today', 'yesterday', '7d', '30d', 'custom'].map(k => `<button type="button" data-act="repRange" data-range="${k}" aria-pressed="${uc2.rep.key === k}" class="px-2.5 py-1 rounded-md text-xs font-semibold ${uc2.rep.key === k ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-600'}">${escapeHtml(t('rep_' + k))}</button>`).join('');
+      const custom = document.getElementById('repCustom');
+      custom.classList.toggle('hidden', uc2.rep.key !== 'custom'); custom.classList.toggle('inline-flex', uc2.rep.key === 'custom');
+      const fe = document.getElementById('repFrom'), te = document.getElementById('repTo');
+      if (document.activeElement !== fe) fe.value = uc2.rep.from || repDayKey(b.from.getTime());
+      if (document.activeElement !== te) te.value = uc2.rep.to || repDayKey(b.to.getTime());
+      const wrap = document.getElementById('repStaffWrap'), sel = document.getElementById('repStaff');
+      wrap.classList.toggle('hidden', !sc.admin); wrap.classList.toggle('inline-flex', sc.admin);
+      if (sc.admin) {
+        sel.innerHTML = `<option value="">${escapeHtml(t('repAllStaff'))}</option>` + [...sc.staff.entries()].sort((x, y) => x[1].localeCompare(y[1])).map(([k, name]) => `<option value="${escapeHtml(k)}">${escapeHtml(name)}</option>`).join('');
+        sel.value = [...sc.staff.keys()].includes(uc2.rep.who.toLowerCase()) ? uc2.rep.who.toLowerCase() : '';
+      }
+      const tot = repSummarise(rows, () => 'all')[0] || { calls: 0, connected: 0, talk: 0, msgs: 0, actions: 0 };
+      const kpi = (label, val) => `<div class="bg-white rounded-xl border border-slate-200 shadow-sm p-3"><div class="text-[11px] text-slate-500">${escapeHtml(t(label))}</div><div class="text-xl font-bold text-slate-900">${escapeHtml(String(val))}</div></div>`;
+      document.getElementById('repKpis').innerHTML = kpi('repCalls', tot.calls) + kpi('repConnected', tot.connected) + kpi('repTalk', Math.round(tot.talk / 60)) + kpi('repMsgs', tot.msgs) + kpi('repActions', tot.actions);
+      const byStaff = sc.admin && !uc2.rep.who;
+      const groups = repSummarise(rows, byStaff ? r => r.who : r => repDayKey(r.ms));
+      document.getElementById('repGroupTitle').textContent = t(byStaff ? 'repByStaff' : 'repByDay');
+      const th = c => `<th class="text-left font-semibold px-2 py-1.5">${escapeHtml(t(c))}</th>`;
+      document.getElementById('repGroupHead').innerHTML = `<tr>${th(byStaff ? 'repStaff' : 'repDay')}${th('repCalls')}${th('repConnected')}${th('repTalk')}${th('repMsgs')}${th('repActions')}</tr>`;
+      document.getElementById('repGroupRows').innerHTML = groups.map(g => `<tr><td class="px-2 py-1.5 font-semibold">${escapeHtml(g.key)}</td><td class="px-2 py-1.5">${g.calls}</td><td class="px-2 py-1.5">${g.connected}</td><td class="px-2 py-1.5">${Math.round(g.talk / 60)}</td><td class="px-2 py-1.5">${g.msgs}</td><td class="px-2 py-1.5">${g.actions}</td></tr>`).join('');
+      document.getElementById('repLogHead').innerHTML = `<tr>${th('repWhen')}${sc.admin ? th('repStaff') : ''}${th('repType')}${th('repApplicant')}${th('repNote')}</tr>`;
+      document.getElementById('repLogRows').innerHTML = rows.slice(0, 300).map(r => `<tr><td class="px-2 py-1.5 whitespace-nowrap text-slate-500">${escapeHtml(fmtDateTime(new Date(r.ms).toISOString()))}</td>${sc.admin ? `<td class="px-2 py-1.5">${escapeHtml(r.who)}</td>` : ''}<td class="px-2 py-1.5">${escapeHtml(repTypeLabel(r.type))}</td><td class="px-2 py-1.5">${escapeHtml(fullName(r.a))}</td><td class="px-2 py-1.5 text-slate-600">${escapeHtml(r.note)}</td></tr>`).join('');
+      document.getElementById('repEmpty').classList.toggle('hidden', rows.length > 0);
+    }
+    function exportStaffReport() {
+      const b = repBounds(), sc = repScope(b), rows = sc.rows;
+      const gh = [t('repDay'), t('repStaff'), t('repCalls'), t('repConnected'), t('repTalk'), t('repMsgs'), t('repActions')];
+      const grouped = repSummarise(rows, r => repDayKey(r.ms) + '|' + r.who).map(g => { const [d, who] = g.key.split('|'); return { [gh[0]]: d, [gh[1]]: who, [gh[2]]: g.calls, [gh[3]]: g.connected, [gh[4]]: Math.round(g.talk / 60), [gh[5]]: g.msgs, [gh[6]]: g.actions }; });
+      const lh = [t('repWhen'), t('repStaff'), t('repType'), t('repApplicant'), 'ID', t('repTalk'), t('repNote')];
+      const log = rows.map(r => ({ [lh[0]]: new Date(r.ms).toISOString(), [lh[1]]: r.who, [lh[2]]: repTypeLabel(r.type), [lh[3]]: fullName(r.a), ID: r.a.applicant_id || '', [lh[5]]: r.type === 'call' ? Math.round(r.dur / 60 * 10) / 10 : '', [lh[6]]: r.note }));
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, sheetFromRows(grouped, gh), 'Summary');
+      XLSX.utils.book_append_sheet(wb, sheetFromRows(log, lh), 'Activity');
+      const who = sc.admin ? (uc2.rep.who || 'all') : 'me';
+      const filename = `UniCall_Staff_Report_${who.replace(/[^\w.-]+/g, '_')}_${repDayKey(b.from.getTime())}_${repDayKey(b.to.getTime())}.xlsx`;
+      XLSX.writeFile(wb, filename);
+      showToast(t('exported', { n: rows.length, file: filename }), 'success');
+    }
+
+    // =========================================================================
     // UC2-7. SMART EXCEL / CSV IMPORTER (column mapping, validation, duplicate handling)
     // =========================================================================
     const IMPORT_EXTRA_FIELDS = [
@@ -7432,7 +7638,7 @@ ${kb}`;
     function ensureWorkspaces() {
       const main = document.querySelector('main');
       if (!main) return;
-      for (const [id, builder] of [['dialerWorkspace', buildDialerShell], ['analyticsWorkspace', buildAnalyticsShell], ['intakeWorkspace', buildIntakeShell]]) {
+      for (const [id, builder] of [['dialerWorkspace', buildDialerShell], ['analyticsWorkspace', buildAnalyticsShell], ['reportWorkspace', buildReportShell], ['intakeWorkspace', buildIntakeShell]]) {
         let sec = document.getElementById(id);
         if (!sec) { sec = document.createElement('section'); sec.id = id; sec.className = 'workspace-view hidden space-y-4'; main.appendChild(sec); }
         sec.innerHTML = builder();
@@ -8006,6 +8212,8 @@ ${q}`;
       range: el => { uc2.range.key = el.dataset.range; renderAnalytics(); },
       opSort: el => { const k = el.dataset.key; uc2.opSort = { key: k, dir: uc2.opSort.key === k && uc2.opSort.dir === 'desc' ? 'asc' : 'desc' }; renderAnalytics(); },
       exportWorkbook: () => exportWorkbook(),
+      repRange: el => { uc2.rep.key = el.dataset.range; renderReport(); },
+      repExport: () => exportStaffReport(),
       mergeGroup: el => mergeSelectGroup(Number(el.dataset.i)),
       mergeConfirm: mergeConfirm,
       closeUc2: el => closeUc2Modal(el.dataset.modal),
@@ -8054,6 +8262,8 @@ ${q}`;
       importMap: el => { uc2.imp.map[el.dataset.field] = Number(el.value); importAnalyse(); renderImportModal(); },
       importDupMode: el => { uc2.imp.dupMode = el.value; renderImportModal(); },
       importBadPhone: el => { uc2.imp.badPhone = el.value; renderImportModal(); },
+      repWho: el => { uc2.rep.who = el.value; renderReport(); },
+      repDate: () => { uc2.rep.from = document.getElementById('repFrom').value; uc2.rep.to = document.getElementById('repTo').value; renderReport(); },
       rangeDate: () => { uc2.range.from = document.getElementById('anFrom').value; uc2.range.to = document.getElementById('anTo').value; renderAnalytics(); },
       mergePrimary: el => mergeSetPrimary(el.dataset.id),
       mergePick: el => mergePick(el.dataset.field, el.dataset.id),
@@ -8152,6 +8362,7 @@ ${q}`;
       { key: 'pipeline', tab: 'workspaceTabPipeline', view: 'pipelineWorkspace', badge: 'pipelineWorkspaceBadge', icon: 'users', label: 'navApplicants', textId: 'workspaceTabPipelineText', roles: ['call_center', 'admissions', 'admin'] },
       { key: 'inbox', tab: 'workspaceTabInbox', view: 'igWorkspace', badge: 'igWorkspaceBadge', icon: 'instagram', label: 'navInbox', textId: 'workspaceTabInboxText', roles: ['call_center', 'admissions', 'admin'] },
       { key: 'intake', tab: 'workspaceTabIntake', view: 'intakeWorkspace', badge: 'intakeWorkspaceBadge', icon: 'archive', label: 'wsIntake', more: true, textId: 'workspaceTabIntakeText', roles: ['call_center', 'admissions', 'admin'] },
+      { key: 'report', tab: 'workspaceTabReport', view: 'reportWorkspace', badge: 'reportWorkspaceBadge', icon: 'file-text', label: 'wsReport', more: true, textId: 'workspaceTabReportText', roles: ['call_center', 'admissions', 'admin'] },
       { key: 'analytics', tab: 'workspaceTabAnalytics', view: 'analyticsWorkspace', badge: 'analyticsWorkspaceBadge', icon: 'bar-chart-3', label: 'wsAnalytics', more: true, textId: 'workspaceTabAnalyticsText', roles: ['admin'] },
       { key: 'admin', tab: 'workspaceTabAdmin', view: 'adminWorkspace', badge: 'adminWorkspaceBadge', icon: 'shield', label: 'wsAdmin', more: true, textId: 'workspaceTabAdminText', roles: ['admin'] }
     ];
@@ -8170,6 +8381,7 @@ ${q}`;
         admission: act.filter(a => a.workflow_owner === 'admissions' && !isClosed(a)).length,
         pipeline: act.length,
         inbox: igUnread(),
+        report: 0,
         analytics: act.filter(a => slaState(a).level === 2).length,
         admin: getCfg().sources.length
       };
@@ -8245,6 +8457,7 @@ ${q}`;
       if (key === 'intake') renderIntake();
       if (key === 'inbox') renderInbox();
       if (key === 'analytics') renderAnalytics();
+      if (key === 'report') renderReport();
       if (key === 'admin') { adm.draft = null; renderAdmin(); }
       if (!initial) window.scrollTo({ top: 0, behavior: 'smooth' });
     }
