@@ -14,8 +14,9 @@ Assert-Ok "Speech model download"
 if (Test-Path remote_ai_server.py) { Copy-Item remote_ai_server.py "remote_ai_server.$(Get-Date -Format yyyyMMdd_HHmmss).bak.py" }
 Copy-Item "$PSScriptRoot\remote_ai_server.py", "$PSScriptRoot\Modelfile.unicall" $Target -Force
 
-# An 8-bit attention cache gives the 8192-token context in about the memory 4096 took before
-$settings = @{ UNICALL_API_TOKEN = $Token; OLLAMA_FLASH_ATTENTION = "1"; OLLAMA_KV_CACHE_TYPE = "q8_0"; OLLAMA_KEEP_ALIVE = "-1" }
+# No flash attention / q8_0 cache: with gemma4 they made Ollama hang on the first answer (29 Dec 2026). Clear them if an older run set them.
+foreach ($old in "OLLAMA_FLASH_ATTENTION", "OLLAMA_KV_CACHE_TYPE") { [Environment]::SetEnvironmentVariable($old, $null, "User"); Remove-Item "env:$old" -ErrorAction SilentlyContinue }
+$settings = @{ UNICALL_API_TOKEN = $Token; OLLAMA_KEEP_ALIVE = "-1" }
 foreach ($name in $settings.Keys) {
   [Environment]::SetEnvironmentVariable($name, $settings[$name], "User")
   Set-Item "env:$name" $settings[$name]
